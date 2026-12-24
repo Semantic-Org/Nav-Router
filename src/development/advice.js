@@ -1,0 +1,328 @@
+import { each, isArray, isFunction, isObject, isPlainObject, isPromise, isString } from '../internal-helpers/utils.js';
+import { Navigator } from '../navigator.js';
+import { Route } from '../route.js';
+import { Router } from '../router.js';
+import { View } from '../view.js';
+
+// development warnings for mistakes the router can see
+// * wraps router methods the way a plugin does, so the router itself ships none of this
+// * only watches and never changes a result, so an app behaves the same once built
+// * loaded through package.json's development condition, never by a production build
+const said = new Set();
+const warnOnce = (message) => {
+  if (!said.has(message)) {
+    said.add(message);
+    console.warn(`[nav-router] ${message}`);
+  }
+};
+
+const nameOf = (route) => route.name ?? route.path ?? 'root';
+
+const { documentLoad } = Navigator.prototype;
+const { evaluateData, getData, href, resolveView, routeAdded, updateData } = Router.prototype;
+const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
+const { findSlot, start: startView } = View.prototype;
+
+/*******************************
+              Data
+*******************************/
+
+// data that isnt a plain object reaches views as {}. a rejected promise is the router's to report
+const checkData = async (route, value) => {
+  const data = await Promise.resolve(value).catch(() => null);
+  if (isObject(data) && !isPlainObject(data)) {
+    const kind = isArray(data) ? 'an array' : `a ${data.constructor?.name ?? 'class instance'}`;
+    warnOnce(
+      `route '${
+        nameOf(route)
+      }': \`data()\` returned ${kind}, which is ignored because data must be a plain object. Return one, such as \`{ items }\``,
+    );
+  }
+};
+
+// warn only when data() directly reads a query key the route (and its ancestors) did not declare,
+// so stray keys like ?utm_source never trigger noise and spreads ({ ...query }) stay quiet.
+// a Proxy cannot be passed directly to structuredClone() or postMessage() in development (spread
+// first: { ...query }), which is the one observable difference from production
+const watchQuery = (route, query) => {
+  if (!isObject(query)) {
+    return query;
+  }
+  let enumerating = null;
+  return new Proxy(query, {
+    ownKeys(target) {
+      const keys = Reflect.ownKeys(target);
+      // spread ({ ...query }), Object.assign/entries/values and JSON.stringify list own keys right
+      // before reading them; mark those keys so enumerating the bag never fires on stray URL params
+      enumerating = new Set(keys);
+      queueMicrotask(() => {
+        enumerating = null;
+      });
+      return keys;
+    },
+    get(target, prop) {
+      if (
+        isString(prop)
+        && !Object.hasOwn(route.querySpecs, prop)
+        && !(prop in Object.prototype)
+        && prop !== 'toJSON'
+        && prop !== 'then'
+        && !enumerating?.delete(prop)
+      ) {
+        warnOnce(
+          `route '${
+            nameOf(route)
+          }': \`data()\` read undeclared query key '${prop}', so changes to '?${prop}=...' will not re-run \`data()\`. Declare it in \`query: { ${prop}: '' }\` on the route`,
+        );
+      }
+      return Reflect.get(target, prop);
+    },
+  });
+};
+
+Router.prototype.evaluateData = function(route, fn, context) {
+  const watched = isFunction(fn) && context ? { ...context, query: watchQuery(route, context.query) } : context;
+  const value = evaluateData.call(this, route, fn, watched);
+  checkData(route, value);
+  return value;
+};
+
+Router.prototype.updateData = function(route, value) {
+  checkData(route, value);
+  return updateData.call(this, route, value);
+};
+
+// a child route's data key replaces its parent's without a word, so warn
+Router.prototype.getData = function(activeRoutes) {
+  const owners = new Map();
+  for (const { route, data } of activeRoutes) {
+    if (isPlainObject(data)) {
+      for (const key of Object.keys(data)) {
+        const owner = owners.get(key);
+        if (owner && owner !== route) {
+          warnOnce(
+            `route '${nameOf(route)}': \`data()\` key '${key}' replaces '${key}' from parent route '${
+              nameOf(owner)
+            }'. Rename one if views need both`,
+          );
+        }
+        owners.set(key, route);
+      }
+    }
+  }
+  return getData.call(this, activeRoutes);
+};
+
+/*******************************
+              Views
+*******************************/
+
+// a bare () => import() is a plain function, so the router takes it for a view
+// the pattern also matches what webpack and esbuild compile import() to
+const BARE_IMPORT = /^\(\)\s*=>\s*(import\(|__webpack_require__\.e\(|Promise\.resolve\(\)\.then\()/;
+
+Router.prototype.resolveView = function(view) {
+  if (isFunction(view) && BARE_IMPORT.test(view)) {
+    warnOnce(
+      "a view is a bare `() => import(...)`, which is treated as the view itself, so the view it exports never renders. Wrap it in `lazy()`, as in `view: lazy(() => import('./page.js'))`",
+    );
+  }
+  return resolveView.call(this, view);
+};
+
+// the fix to add. a layout component that takes the prop looks as if it has the slot, but its route must list it
+const howToFind = ({ slot, parent }) => {
+  if (slot) {
+    return `. If the layout is a component, add \`slots: { ${slot}: null }\` to its route. If it is HTML, add \`<slot name="${slot}"></slot>\` to it`;
+  }
+  return parent
+    ? '. Add `<slot></slot>` to the layout where the child view should render'
+    : '. Add it to your HTML, or call `start()` after the element exists';
+};
+
+// two dom layouts have a slot of the same name, and only the one nearest the root is filled
+const checkSlot = ({ slot, ancestors }) => {
+  const selector = `slot[name="${CSS.escape(slot)}"]`;
+  const wrote = ({ nodes }) =>
+    nodes.some((node) => node.matches?.(selector) || (node.shadowRoot ?? node).querySelector?.(selector));
+  const layouts = ancestors.reverse().filter((layout) => layout.findSlot === View.prototype.findSlot && wrote(layout));
+  if (layouts.length > 1) {
+    const [first, second] = layouts.map((layout) => nameOf(layout.route));
+    warnOnce(
+      `slot '${slot}' is defined in the layouts of '${first}' and '${second}', and only the one nearest the root is filled. Rename the other`,
+    );
+  }
+};
+
+View.prototype.start = function(context) {
+  try {
+    return startView.call(this, context);
+  }
+  catch (error) {
+    if (!globalThis.document && error instanceof ReferenceError) {
+      error.message =
+        '`nav-router` needs a browser DOM to render views. Call `start()` in the browser, not on the server';
+    }
+    throw error;
+  }
+};
+
+View.prototype.findSlot = function() {
+  let found;
+  try {
+    found = findSlot.call(this);
+  }
+  catch (error) {
+    // only the router's own errors get a hint. the browser's error for an invalid selector says enough
+    if (error.message.startsWith('view: ')) {
+      error.message += howToFind(this);
+    }
+    throw error;
+  }
+  if (this.slot) {
+    checkSlot(this);
+  }
+  return found;
+};
+
+/*******************************
+            Targets
+*******************************/
+
+// a string that isnt a route name is read as a url, so a mistyped name becomes a relative path
+// a url starts with /, ?, #, a dot or a scheme. a bare word is a mistyped name
+const ADDRESS = /^([/?#]|\.\.?(\/|$)|[a-z][a-z\d+.-]*:)/i;
+
+Router.prototype.href = function(target, args, options) {
+  if (isString(target) && target && !this.routeFor(target) && !ADDRESS.test(target)) {
+    warnOnce(`no route is named '${target}', so it was treated as a path. Check the name, or start a path with \`/\``);
+  }
+  return href.call(this, target, args, options);
+};
+
+/*******************************
+            Options
+*******************************/
+
+// routes carry an app's own keys and plugins add more, so an unknown key cant be flagged
+// only known options in the wrong place are: a status view outside statusViews, a router setting on a route
+const STATUS_VIEWS = new Set(['notFound', 'forbidden', 'error', 'loading']);
+const rawPaths = new WeakMap();
+
+Route.prototype.normalizePath = function(rawPath, parent) {
+  if (rawPath != null) {
+    rawPaths.set(this, rawPath);
+  }
+  return normalizePath.call(this, rawPath, parent);
+};
+
+Route.prototype.assertPathPrefix = function(path, parent) {
+  try {
+    return assertPathPrefix.call(this, path, parent);
+  }
+  catch (error) {
+    const raw = rawPaths.get(this) ?? path;
+    // a path with no leading slash was meant as relative, so the full path is known
+    const full = raw.startsWith('/') ? '' : ` '${parent.path}${path}'`;
+    error.message =
+      `Route: path '${raw}' must start with its parent's path '${parent.path}' because relative child paths are not supported. Write the full path${full} so any URL can be found with one search`;
+    throw error;
+  }
+};
+
+Route.prototype.resolveId = function(routeOptions, parent) {
+  const prefix = !parent && !this.name ? 'router' : `route '${nameOf(this)}'`;
+  const routerDefaults = this.router?.constructor.defaults ?? Router.defaults;
+  each(routeOptions, (_, key) => {
+    if (STATUS_VIEWS.has(key)) {
+      warnOnce(`${prefix}: \`${key}\` belongs inside \`statusViews: { ${key}: ... }\``);
+    }
+    else if (parent && key in routerDefaults) {
+      warnOnce(`${prefix}: \`${key}\` is a router setting, not a route option. Pass it to \`router({ ${key}: ... })\``);
+    }
+  });
+  return resolveId.call(this, routeOptions, parent);
+};
+
+/*******************************
+            Shapes
+*******************************/
+
+// two leaf routes whose paths differ only in param names leave the second unreachable, since the first wins ties
+// routes with param specs are skipped, as a spec can tell them apart
+const plainShape = (route) =>
+  route.ancestors.some((ancestor) => Object.keys(ancestor.params).length)
+    ? null
+    : route.segments.map((segment) => (segment.startsWith(':') ? (segment.endsWith('?') ? ':?' : ':') : `=${segment}`))
+      .join('/');
+
+const shapesByRouter = new WeakMap();
+
+Router.prototype.routeAdded = function() {
+  const leaf = this.leaves.at(-1);
+  const shape = leaf && plainShape(leaf);
+  if (shape != null) {
+    let shapes = shapesByRouter.get(this);
+    if (!shapes) {
+      shapes = new Map();
+      shapesByRouter.set(this, shapes);
+    }
+    const prior = shapes.get(shape);
+    if (!prior) {
+      shapes.set(shape, leaf);
+    }
+    else if (prior !== leaf) {
+      warnOnce(
+        `route '${nameOf(leaf)}' ('${leaf.path}') can never match, because '${
+          nameOf(prior)
+        }' ('${prior.path}') matches the same URLs and was added first. Remove one, or add a \`params\` spec that tells them apart`,
+      );
+    }
+  }
+  return routeAdded.call(this);
+};
+
+/*******************************
+          Environment
+*******************************/
+
+// without window.navigation, navigate(), reload() and back() fall back to a full page load and
+// return promises that never settle. a real browser unloads the page. jsdom and happy-dom hang the test
+Navigator.prototype.documentLoad = function(load) {
+  warnOnce(
+    '`window.navigation` is missing, so `navigate()`, `reload()` and `back()` fall back to a full page load and their promises never settle, which hangs a test in jsdom or happy-dom. Test navigation in a real browser, such as Playwright or Vitest browser mode',
+  );
+  return documentLoad.call(this, load);
+};
+
+/*******************************
+             Access
+*******************************/
+
+// when a route or ancestor has an async permission guard, canAccess() returns a Promise, which is
+// truthy in `if (canAccess(...))` or `{#if canAccess(...)}` and leaks restricted links.
+// both `await` and `.then()`/`Promise.all()` read `promise.constructor` (ECMAScript
+// PromiseResolve / SpeciesConstructor), whereas truthiness checks do not. an own getter on
+// `constructor` tells waited-for promises apart from ones used as a boolean without changing values
+export const watchAccess = (canAccess) => (target, args) => {
+  const result = canAccess(target, args);
+  if (isPromise(result)) {
+    let used = false;
+    Object.defineProperty(result, 'constructor', {
+      configurable: true,
+      get() {
+        used = true;
+        return Promise;
+      },
+    });
+    setTimeout(() => {
+      if (!used) {
+        const label = isString(target) ? `'${target}'` : `'${target ? nameOf(target) : String(target)}'`;
+        warnOnce(
+          `\`canAccess(${label})\` returned a Promise because a \`permission\` guard is async, so using it in an \`if\` treats it as true. Await it, or keep guards checked by \`canAccess()\` synchronous`,
+        );
+      }
+    }, 0);
+  }
+  return result;
+};
