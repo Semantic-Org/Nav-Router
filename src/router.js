@@ -659,7 +659,9 @@ export class Router {
     );
   }
 
+  // asks for everything afresh, so a visit behind or ahead of this one is not shown as it was
   reload(options) {
+    this.entryCache?.clear();
     return this.navigator.reload(options);
   }
 
