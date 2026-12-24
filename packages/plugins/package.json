@@ -1,24 +1,46 @@
 {
   "name": "@nav-router/plugins",
   "version": "0.1.0",
-  "description": "The plugins of Nav Router, each installed by importing it",
+  "description": "Opt-in subpath plugins for nav-router, each installed by importing it",
   "author": "Jack Lukic",
-  "homepage": "https://navrouter.dev",
   "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "packages/plugins"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "nav-router",
+    "plugins"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": [
     "./src/*.js"
   ],
-  "exports": {
-    "./*": "./src/*.js"
+  "engines": {
+    "node": ">=20"
   },
-  "dependencies": {
-    "@semantic-ui/utils": "^0.18.0"
+  "exports": {
+    "./*": {
+      "types": "./src/*.d.ts",
+      "default": "./src/*.js"
+    }
   },
   "peerDependencies": {
-    "nav-router": "^0.1.0"
+    "nav-router": "0.1.0"
   },
   "files": [
-    "src"
+    "src",
+    "README.md",
+    "LICENSE"
   ]
 }
