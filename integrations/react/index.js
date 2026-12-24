@@ -1,13 +1,23 @@
 import { getRouter, Router, View } from 'nav-router';
-import { Component, createElement, memo, useSyncExternalStore } from 'react';
+import { Component, createElement, memo, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
-// a slot of a layout. it renders whatever view fills the slot now, so one view taking another's place
-// in a slot renders the slot and not the layout around it
+// active react roots, and the views leaving during a batch. kept here so they stay off window.router
+const rootViews = new Set();
+let endedViews = null;
+
+// the top view's component. its layout effect fires once the root's render is on screen
+const Root = ({ view }) => {
+  useLayoutEffect(() => view.shown());
+  return createElement(Outlet, { view });
+};
+
+// one slot of a layout. it subscribes on its own, so a view replacing another re-renders the slot
+// and not the layout around it
 const Slot = ({ layout, name }) => {
-  const fill = useSyncExternalStore(layout.subscribe, () => layout.fills[name]);
-  return fill ? createElement(Outlet, { view: fill }) : null;
+  const views = useSyncExternalStore(layout.subscribe, () => layout.fills[name]);
+  return views?.map((view) => createElement(Outlet, { key: view.id, view }));
 };
 
 // one view as a react component. it renders when its own view is told, or when a slot of its own
@@ -15,32 +25,27 @@ const Slot = ({ layout, name }) => {
 const Outlet = memo(({ view }) => {
   useSyncExternalStore(view.subscribe, view.getSnapshot);
   const props = { ...view.context };
-  for (const name of Object.keys(view.fills)) {
+  for (const name of view.filled) {
     props[name] = view.slots[name] ??= createElement(Slot, { layout: view, name });
   }
-  return createElement(Boundary, { view }, createElement(view.view, props));
+  return createElement(Boundary, { view }, view.ended ? null : createElement(view.view, props));
 });
 
-// a view that throws as it renders goes to onError and renders nothing, and the layouts around it
-// stand, where react alone would empty the whole mount. it is tried again on the next page: the
-// router does not update a layout kept through a navigation, so the boundary listens for one
+// catches a view that throws while rendering, reports it to view.fail() and renders nothing
+// the layouts around it stay, where react alone would unmount the whole root
 class Boundary extends Component {
   state = {};
 
-  componentDidCatch(error) {
-    const { router, context } = this.props.view;
-    this.setState({ failed: router.page });
-    this.stop ??= router.subscribe(() => this.forceUpdate());
-    router.onError(error, context);
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
-  componentWillUnmount() {
-    this.stop?.();
+  componentDidCatch(error) {
+    this.props.view.fail(error);
   }
 
   render() {
-    const { view, children } = this.props;
-    return this.state.failed === view.router.page ? null : children;
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -49,10 +54,17 @@ class Boundary extends Component {
 // ({ children, sidebar }) => ..., and what a layout provides reaches the views inside it
 export class ReactView extends View {
   static place = 'element';
+  static count = 0;
 
-  // what each slot of this layout holds, by name, and the element handed to the layout for each
+  // a key per view, so two routes that share a component dont share its state
+  id = ReactView.count++;
+
+  // the views in each slot by name, and the element passed to the layout for each
   fills = {};
   slots = {};
+
+  // the promises waiting for this view's root to be on screen
+  waiting = [];
 
   // what this view's component renders from: how many times it was told, and which slots are filled
   version = 0;
@@ -61,7 +73,7 @@ export class ReactView extends View {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
-  getSnapshot = () => `${this.version} ${Object.keys(this.fills).sort()}`;
+  getSnapshot = () => `${this.version} ${this.filled}`;
 
   changed() {
     for (const listener of this.listeners) {
@@ -69,14 +81,9 @@ export class ReactView extends View {
     }
   }
 
-  // a slot in react is a prop of the layout that takes the view: the nearest layout above whose
-  // route declares the name, or the layout the view hangs in. the top view goes in the mount
+  // in react a slot is a prop of the layout. the top view goes in the mount
   findSlot() {
-    const { parent, slot } = this;
-    if (!(parent instanceof ReactView)) {
-      return super.findSlot();
-    }
-    return (slot && this.ancestors.find((view) => view instanceof ReactView && slot in view.route.slots)) || parent;
+    return this.findLayout() ?? super.findSlot();
   }
 
   // the layout this view is rendered by, when it has one
@@ -84,16 +91,33 @@ export class ReactView extends View {
     return this.target instanceof ReactView ? this.target : null;
   }
 
+  get prop() {
+    return this.slot ?? 'children';
+  }
+
   create({ context }) {
+    const { layout, prop } = this;
     this.context = context;
-    if (this.layout) {
-      this.layout.fills[this.slot ?? 'children'] = this;
-      this.layout.changed();
+    if (layout) {
+      layout.fills[prop] = [...(layout.fills[prop] ?? []), this];
+      layout.changed();
     }
     else {
-      this.root = createRoot(this.target);
-      this.root.render(createElement(Outlet, { view: this }));
+      // an error thrown while the root unmounts has no boundary left to catch it
+      this.root = createRoot(this.target, { onUncaughtError: (error) => this.fail(error) });
+      rootViews.add(this);
     }
+  }
+
+  // resolves once the root is on screen. called at every batch
+  // a page that suspends outside any <Suspense> holds the root back until it is ready
+  render() {
+    this.root.render(createElement(Root, { view: this }));
+    return new Promise((resolve) => this.waiting.push(resolve));
+  }
+
+  shown() {
+    this.waiting.splice(0).forEach((resolve) => resolve());
   }
 
   update(context) {
@@ -102,33 +126,113 @@ export class ReactView extends View {
     this.changed();
   }
 
+  // slots with a view in them. one whose view failed is left out, so its fallback shows
+  get filled() {
+    return Object.keys(this.fills).filter((name) => this.fills[name].some((view) => !view.failed)).sort();
+  }
+
+  fail(error) {
+    if (!this.failed) {
+      super.fail(error);
+      this.layout?.changed();
+    }
+  }
+
+  // a view in a layout renders null first and leaves its slot after the page commits
+  // removed at once, its boundary goes with it, so a cleanup that throws would reach the layout's
+  // boundary and take the whole layout down
   destroy() {
-    const { layout } = this;
-    const name = this.slot ?? 'children';
-    if (!layout) {
-      this.root?.unmount();
+    if (this.layout) {
+      this.ended = true;
+      this.version++;
+      this.changed();
+      endedViews?.push(this);
+    }
+    else {
+      // an error from a cleanup goes to onUncaughtError in react 19. react 18 throws it from unmount
+      try {
+        this.root?.unmount();
+      }
+      catch (error) {
+        this.fail(error);
+      }
+      this.root = null;
+      rootViews.delete(this);
+      this.shown();
       super.destroy();
     }
-    else if (layout.fills[name] === this) {
-      delete layout.fills[name];
-      layout.changed();
-    }
+  }
+
+  leaveSlot() {
+    const { layout, prop } = this;
+    layout.fills[prop] = layout.fills[prop].filter((view) => view !== this);
+    layout.changed();
   }
 }
 
-// the page is committed once, as the router's moment ends, whatever number of views it told
+// commits a page in one flushSync however many views changed, and waits until it is on screen
+// the views that ended with it leave their slots after
 export class ReactRouter extends Router {
   static View = ReactView;
 
-  batch(fn) {
-    return flushSync(fn);
+  async batch(fn) {
+    const leaving = [];
+    let onScreen;
+    flushSync(() => {
+      const previous = endedViews;
+      endedViews = leaving;
+      try {
+        const rendering = fn();
+        const renders = [...rootViews].filter((view) => view.router === this).map((view) => view.render());
+        onScreen = Promise.all([rendering, ...renders]);
+      }
+      finally {
+        endedViews = previous;
+      }
+    });
+    await onScreen;
+    if (leaving.length) {
+      flushSync(() => leaving.forEach((view) => view.leaveSlot()));
+    }
   }
 }
 
+// counts router changes, which tells useRouter when to read again
+// subscribing counts too, to pick up what changed since the component rendered
+let changes = 0;
+const subscribe = (listener) => {
+  changes++;
+  return getRouter().subscribe(() => {
+    changes++;
+    listener();
+  });
+};
+
 // the router's state, read in a component and kept current: useRouter((router) => router.pending).
-// one function for every component, so react subscribes once and not again at each render
-const subscribe = (listener) => getRouter().subscribe(listener);
-export const useRouter = (read) => useSyncExternalStore(subscribe, () => read(getRouter()));
+// read runs once per change, so it may build a new object or list. a result equal to the last
+// is returned as the last, so the component doesnt re-render
+export const useRouter = (read) => {
+  const last = useRef({});
+  return useSyncExternalStore(subscribe, () => {
+    const { current } = last;
+    if (current.read !== read || current.changes !== changes) {
+      const value = read(getRouter());
+      last.current = { read, changes, value: isSame(value, current.value) ? current.value : value };
+    }
+    return last.current.value;
+  });
+};
+
+// shallow equality for plain objects and arrays. never deep, since data can be large or circular
+const isSame = (value, other) => {
+  const kind = value?.constructor;
+  if (kind !== other?.constructor || (kind !== Object && kind !== Array)) {
+    return Object.is(value, other);
+  }
+  const keys = Object.keys(value);
+  return keys.length === Object.keys(other).length
+    && keys.every((key) => key in other && Object.is(value[key], other[key]));
+};
 
 export * from 'nav-router';
 export const reactRouter = (options) => new ReactRouter(options);
