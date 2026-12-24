@@ -1,7 +1,7 @@
 # solid
 
-the console app on the Solid integration: every layout, page and slot a Solid component, the
-app's state as signals the routes read, so an edit reaches the page through the router's
+the console app on the Solid integration, for Solid 2: every layout, page and slot a Solid component,
+the app's state as signals the routes read, so an edit reaches the page through the router's
 reactive seams.
 
 ## run
@@ -22,8 +22,9 @@ installs from npm)
 - `client/views/` — a Solid component per layout, page and slot, in jsx
 - `client/app.js` — installs the plugins and mounts
 
-## context
+## layouts and context
 
-a Solid context provider inside a layout does not reach the pages in its slots: each view is its
-own render root. a provider that must reach every view wraps the app above `solidRouter`, and the
-state the routes and views share is module-scoped signals and stores, as `store.js` does.
+a layout takes `props.children` and a prop for each slot its route declares, `props.sidebar`, say. a
+slot nothing fills is `undefined`, so its fallback is `{props.sidebar ?? <p>...</p>}`. what a layout
+provides reaches the pages and slots inside it: `team-layout.jsx` provides the org, and
+`settings-page.jsx` reads it.

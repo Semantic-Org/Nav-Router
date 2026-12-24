@@ -1,5 +1,4 @@
-import { createSignal } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createSignal, createStore } from 'solid-js';
 
 // the app's own state as solid signals: the routes' data() and guards read them, so a change
 // reaches the page through the router's reactive seams rather than through a reload
@@ -30,13 +29,18 @@ export const [removed, setRemoved] = createSignal([]);
 
 export const signIn = (role) => setUser(role ? { ...people[role] } : null);
 
-export const renameMember = (id, name) => setTeam('members', (member) => member.id === id, 'name', name);
+export const renameMember = (id, name) =>
+  setTeam((draft) => {
+    draft.members.find((member) => member.id === id).name = name;
+  });
 
 export const removeMember = (id) => {
   const gone = members().find((member) => member.id === id);
   if (gone) {
     setRemoved((list) => [{ ...gone }, ...list]);
-    setTeam('members', (list) => list.filter((member) => member.id !== id));
+    setTeam((draft) => {
+      draft.members.splice(draft.members.findIndex((member) => member.id === id), 1);
+    });
   }
 };
 
@@ -44,14 +48,15 @@ export const restoreMember = () => {
   const [back, ...rest] = removed();
   if (back) {
     setRemoved(rest);
-    setTeam('members', (list) => [...list, back]);
+    setTeam((draft) => {
+      draft.members.push(back);
+    });
   }
 };
 
 export const addMember = (org) => {
   const count = members().length + 1;
-  setTeam(
-    'members',
-    (list) => [...list, { id: `new${count}`, org, name: `New Member ${count}`, role: 'Trial', access: 'member' }],
-  );
+  setTeam((draft) => {
+    draft.members.push({ id: `new${count}`, org, name: `New Member ${count}`, role: 'Trial', access: 'member' });
+  });
 };

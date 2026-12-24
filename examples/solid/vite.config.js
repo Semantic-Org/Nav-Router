@@ -1,5 +1,5 @@
+import solid from '@solidjs/vite-plugin';
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
 
 // vite with solid's compiler, so the views are the jsx a solid app is written in. the router and
 // the integration are workspace packages of this repo, linked in node_modules, so vite serves them
@@ -9,6 +9,6 @@ export default defineConfig({
   root: 'client',
   plugins: [solid()],
   resolve: {
-    dedupe: ['solid-js', 'solid-js/web', 'solid-js/store'],
+    dedupe: ['solid-js', '@solidjs/web'],
   },
 });
