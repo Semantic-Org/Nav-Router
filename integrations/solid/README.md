@@ -1,0 +1,104 @@
+# @nav-router/solid
+
+Solid 2 integration for [`nav-router`](https://www.npmjs.com/package/nav-router). Layouts, views and slots are plain Solid components, links are plain `<a href>`, and whatever a component reads of the router stays current.
+
+```sh
+npm install nav-router @nav-router/solid solid-js @solidjs/web
+```
+
+```jsx
+// app.jsx
+import { href, isCurrent, router } from '@nav-router/solid';
+import { createContext, createMemo, createSignal, Loading, useContext } from 'solid-js';
+
+const [user, setUser] = createSignal(null);
+const Theme = createContext('light');
+
+const NavLink = (props) => (
+  <a href={href(props.to, props.args)} aria-current={isCurrent(props.to, props.args) ? 'page' : undefined}>
+    {props.children}
+  </a>
+);
+
+const Layout = (props) => (
+  <Theme value='dark'>
+    <nav>
+      <NavLink to='home'>Home</NavLink>
+      <NavLink to='member' args={{ id: 'ada' }}>Ada</NavLink>
+      <NavLink to='settings'>Settings</NavLink>
+      <button onClick={() => setUser(user() ? null : { name: 'Ada' })}>{user() ? 'Sign out' : 'Sign in'}</button>
+    </nav>
+    <aside>{props.sidebar ?? <p>No sidebar on this page.</p>}</aside>
+    <main>{props.children}</main>
+  </Theme>
+);
+
+const Member = (props) => {
+  // this view loads something of its own, and shows its fallback until it has loaded
+  const posts = createMemo(() => fetchPosts(props.params.id));
+  return (
+    <>
+      <h1>{props.data.name}</h1>
+      <Loading fallback={<p>Loading posts</p>}>
+        <p>{posts().length} posts</p>
+      </Loading>
+    </>
+  );
+};
+const MemberSidebar = (props) => <p>About {props.params.id}, in the {useContext(Theme)} theme</p>;
+
+const fetchPosts = (id) => new Promise((resolve) => setTimeout(resolve, 300, [`Hello from ${id}`]));
+
+export const app = router({
+  mount: '#app',
+  layout: Layout,
+  slots: { sidebar: null }, // a named slot the layout takes, with nothing in it until a route fills it
+  index: { name: 'home', path: '/', view: () => <h1>Home</h1> },
+  routes: {
+    member: {
+      path: '/members/:id',
+      data: ({ params }) => ({ name: params.id === 'ada' ? 'Ada Lovelace' : params.id }),
+      slots: { sidebar: MemberSidebar },
+      view: Member,
+    },
+    settings: {
+      path: '/settings',
+      permission: () => user() !== null, // runs again when the signal changes, and the page follows
+      statusViews: { forbidden: () => <h1>Sign in to see your settings</h1> },
+      view: () => <h1>Settings</h1>,
+    },
+  },
+});
+
+app.start();
+```
+
+- **Solid 2 only.** It needs `solid-js` and `@solidjs/web` 2.0 or later, and JSX compiled by `@solidjs/vite-plugin`. Solid 1 won't work.
+- **Paths.** Child routes write their full path, so any URL can be found with one search.
+- **Props.** Every component is handed `params`, `query`, `data`, `user`, `page`, `route` and `router`, and they are live. Read them where you use them, as `props.params.id`, and don't destructure them. `({ data }) => ...` keeps the data it first had, and a layout written `({ children }) => ...` never shows the next page.
+- **Layouts.** The view is `props.children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. The route with the layout lists the slot, with `null` when there is no default, and any route below can fill it or clear it with `null`. Filling a name that no route lists is an error. A name is one place on the page, so nested layouts need different names. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it.
+- **Signals.** `data`, `permission`, `redirect`, `title` and `identity` can read signals, and run again when one changes.
+- **Async memos.** To wait for a memo that is still loading, read it in a plain function and pass its value to the async one: `data: ({ params }) => loadTeam(params.id, session())`. Solid can run a plain function again once the memo has loaded, and can't do that for an async one, so `data: async () => loadTeam(session())` is an error while `session` loads.
+- **A view's own data.** A view that reads an async memo with no `<Loading>` around it leaves the previous page on screen until the memo has loaded.
+- **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./page.jsx'))`.
+- **The router in a component.** `getRouter()`, `isCurrent()` and `isActive()` stay current in JSX, a memo or an effect.
+- **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
+- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
+
+```tsx
+declare module 'nav-router' {
+  interface Register { router: typeof app }
+}
+
+export default function MemberPage(props: ViewContext<'member'>) { ... }
+function TeamLayout(props: LayoutContext<'team'>) { ... }   // a prop for each slot the route lists
+```
+
+  Write such a component as a `function`, or give the constant a type (`const Page: Component<ViewContext<'member'>> = ...`).
+
+  `data` is typed from what the route's `data` function returns, with nothing to add. One case is loose: a component written inside `router({...})`, beside a `data` function that takes its argument as it comes (`data: ({ params }) => ...`), reads that data as `any`. Give the component a function of its own, as above, and its `data` is typed.
+
+  A guard or a redirect written inside `router({...})` reads the router from its argument: `redirect: ({ router }) => router.href('home')`. Reading `app` itself there asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
+
+- **The `loading` view on a first visit** is drawn before the layout, so it can't read a context the layout provides.

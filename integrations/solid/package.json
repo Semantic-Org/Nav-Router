@@ -1,16 +1,50 @@
 {
   "name": "@nav-router/solid",
   "version": "0.1.0",
-  "description": "Nav Router for Solid: views are Solid components of the router's live context, the reactive scaffold on Solid's signals",
+  "description": "Solid 2 integration for nav-router",
+  "author": "Jack Lukic",
   "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "integrations/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "nav-router",
+    "solid",
+    "solid-js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "main": "index.js",
+  "types": "./index.d.ts",
   "exports": {
-    ".": "./index.js"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
   },
   "peerDependencies": {
-    "nav-router": "^0.1.0",
-    "solid-js": ">=1.9"
-  }
+    "@solidjs/web": "^2.0.0",
+    "nav-router": "0.1.0",
+    "solid-js": "^2.0.0"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ]
 }
