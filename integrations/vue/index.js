@@ -1,0 +1,282 @@
+import { View } from 'nav-router';
+import { ReactiveRouter } from 'nav-router/reactive';
+import {
+  computed,
+  createApp,
+  customRef,
+  effectScope,
+  getCurrentInstance,
+  h,
+  nextTick,
+  onErrorCaptured,
+  ReactiveEffect,
+  shallowReactive,
+} from 'vue';
+
+// one slot of a layout, or the one an app is mounted with. a view replacing another re-renders the slot
+// and not the layout around it. keyed, so two routes that share a component dont share its state
+const Slot = {
+  props: ['fills', 'name', 'root'],
+  setup(props) {
+    return () => {
+      const view = props.fills[props.name];
+      const outlet = view && h(Outlet, { key: view.id, view });
+      // vue can't go on from a view that failed halfway onto the page unless something else is there. a
+      // layout takes an empty slot away, and nothing does that for the root, so it holds a list
+      return props.root ? [outlet] : outlet;
+    };
+  },
+};
+
+// one view as a vue component. a function with no declared props is called with the context itself
+// as a component it would get a copy, and re-render for every key in it and not only those it read
+const Outlet = {
+  props: ['view'],
+  setup({ view }) {
+    const component = view.view;
+    catchErrors(view.router, view);
+    return () =>
+      typeof component === 'function' && !component.props
+        ? component(view.live, { slots: view.slots, attrs: {} })
+        : h(component, view.props, view.slots);
+  },
+};
+
+// an error that stops a component rendering fails its view, and the layouts around it stay
+// one in a handler, a hook or a watcher leaves its view up, as in any vue app, and goes to onError
+// or to the app's own errorHandler. unhandled, vue throws it in development and stops rendering
+const catchErrors = (router, around) => {
+  const { config } = getCurrentInstance().appContext;
+  onErrorCaptured((error, instance, info) => {
+    // for an error vue doesnt expect, such as an options api data() that throws, the instance is the
+    // component that was updating, which can be Slot or Outlet around the failed view
+    // for a function there is no instance
+    const { type, props } = instance?.$ ?? {};
+    let view = around;
+    if (type === Slot) {
+      view = props.fills[props.name];
+    }
+    else if (type === Outlet) {
+      view = props.view;
+    }
+    if (renderErrors.test(info)) {
+      view?.fail(error);
+    }
+    if (view?.failed) {
+      return false;
+    }
+    if (!config.errorHandler) {
+      router.onError(error, view?.context);
+      return false;
+    }
+  });
+};
+
+// vue's names for the errors that stop a component rendering: words in development, a code in production
+const renderErrors = /^(setup function|render function|component update)$|#runtime-(0|1|15)$/;
+
+// a view inside a layout renders where its template has <slot />, or <slot name="sidebar" /> for a named
+// slot, so a layout is plain vue and what it provides reaches the views inside it
+// a view with no vue layout above it gets a vue app
+export class VueView extends View {
+  static place = 'element';
+  static count = 0;
+
+  // a key of its own, for the slot it fills
+  id = VueView.count++;
+
+  slotName = this.slot ?? 'default';
+
+  // the views inside this one, by the name of the slot each fills
+  fills = shallowReactive({});
+
+  // their names as one string, so a slot passing from one view to another doesnt re-render the layout
+  filled = computed(() => Object.keys(this.fills).sort().join(' '));
+
+  findSlot() {
+    return this.findLayout() ?? super.findSlot();
+  }
+
+  // rendered by its layout, or by an app: one app for every view at the mount, so plugin state outlives
+  // the page, and one of its own for a view in a dom layout's slot
+  create({ context }) {
+    const { parent, router, target } = this;
+    const { context: live, update } = router.liveContext(context);
+    this.live = live;
+    this.tell = update;
+    if (target instanceof VueView) {
+      this.holder = target;
+    }
+    else if (parent) {
+      this.holder = this.ownApp = router.mountApp(this);
+    }
+    else {
+      this.holder = router.app ??= router.mountApp(this);
+    }
+    this.holder.fills[this.slotName] = this;
+  }
+
+  update(context) {
+    this.tell(context);
+  }
+
+  fail(error) {
+    super.fail(error);
+    this.leaveSlot();
+  }
+
+  // the mount belongs to the router's app, which lives until the router stops
+  destroy() {
+    this.leaveSlot();
+    this.ownApp?.unmount();
+    if (this.parent) {
+      super.destroy();
+    }
+  }
+
+  // the slot it filled shows its fallback, until another view fills it
+  leaveSlot() {
+    const { holder, slotName } = this;
+    if (holder?.fills[slotName] === this) {
+      delete holder.fills[slotName];
+    }
+  }
+
+  // only the props the component declares, since vue would write any other on its element as an attribute
+  get props() {
+    const { live } = this;
+    const { props = [] } = this.view;
+    const names = Array.isArray(props) ? props : Object.keys(props);
+    return Object.fromEntries(names.filter((name) => name in live).map((name) => [name, live[name]]));
+  }
+
+  // only the slots a view fills, so an empty one shows the layout's own fallback
+  get slots() {
+    const { fills, filled } = this;
+    const names = filled.value.split(' ').filter(Boolean);
+    return Object.fromEntries(names.map((name) => [name, () => [h(Slot, { fills, name })]]));
+  }
+}
+
+// reactions held back by a batch, each run once when the outermost batch ends. one queue per page, like vue's
+let batchDepth = 0;
+const heldReactions = new Set();
+
+// ReactiveRouter on vue's reactivity
+export class VueRouter extends ReactiveRouter {
+  static View = VueView;
+
+  // inherits ReactiveRouter.defaults by prototype, so a plugin's default is a setting whenever it is imported
+  static defaults = {
+    __proto__: ReactiveRouter.defaults,
+    // called with a vue app before it mounts, for what every view shares: plugins, global components,
+    // provides. there is one app, and another for each slot of a layout that is plain dom
+    setupApp: null,
+  };
+
+  app = null;
+
+  // a vue app where a view goes. it has fills, as a layout does, for the view there now
+  mountApp({ target, slotName }) {
+    const app = createApp({
+      setup: () => {
+        catchErrors(this);
+        return () => h(Slot, { fills: app.fills, name: slotName, root: true });
+      },
+    });
+    app.fills = shallowReactive({});
+    this.config.setupApp?.(app);
+    app.mount(target);
+    return app;
+  }
+
+  stop() {
+    super.stop();
+    this.app?.unmount();
+    this.app = null;
+  }
+
+  /*******************************
+            Provider
+  *******************************/
+
+  // a ref that tracks and triggers by hand, so equals decides what counts as a change
+  createSignal(initialValue, { equals }) {
+    let value = initialValue;
+    const cell = customRef((track, trigger) => ({
+      get() {
+        track();
+        return value;
+      },
+      set(next) {
+        if (!equals(value, next)) {
+          value = next;
+          trigger();
+        }
+      },
+    }));
+    return {
+      get: () => cell.value,
+      set: (next) => {
+        cell.value = next;
+      },
+      peek: () => value,
+    };
+  }
+
+  // an effect in a detached scope, so a router started inside a component isnt disposed with it
+  // it runs as soon as what it read changes, as ReactiveRouter expects, and not on vue's next tick
+  createReaction(fn) {
+    let isFirst = true;
+    const scope = effectScope(true);
+    const reaction = scope.run(() =>
+      new ReactiveEffect(() => {
+        const first = isFirst;
+        isFirst = false;
+        fn(first);
+      })
+    );
+    reaction.scheduler = () => (batchDepth ? heldReactions.add(reaction) : this.runReaction(reaction));
+    reaction.run();
+    return () => scope.stop();
+  }
+
+  runReaction(reaction) {
+    if (reaction.dirty) {
+      reaction.run();
+    }
+  }
+
+  // vue has no untracked read, so fn runs in an effect of its own that is stopped at once
+  untrack(fn) {
+    const reader = new ReactiveEffect(fn);
+    try {
+      return reader.run();
+    }
+    finally {
+      reader.stop();
+    }
+  }
+
+  // vue renders on its next tick, so a batch is on screen only after that tick
+  batch(fn) {
+    let result;
+    batchDepth++;
+    try {
+      result = fn();
+    }
+    finally {
+      if (--batchDepth === 0) {
+        for (const reaction of heldReactions) {
+          heldReactions.delete(reaction);
+          this.runReaction(reaction);
+        }
+      }
+    }
+    return Promise.all([result, nextTick()]);
+  }
+}
+
+export * from 'nav-router';
+export const vueRouter = (options) => new VueRouter(options);
+export { vueRouter as router };
