@@ -1,5 +1,5 @@
-import { each, noop } from '@semantic-ui/utils';
 import { Navigator, Router } from 'nav-router';
+import { each, noop } from 'nav-router/internal/utils';
 
 // warms a link's view chunks on hover, focus or touch, and adds router.preload() for warming one
 // by hand. data and guards belong to the navigation; the module cache is the cache

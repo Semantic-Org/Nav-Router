@@ -1,11 +1,13 @@
-import { isDevelopment, markTimeline, measureTimeline } from '@semantic-ui/utils';
 import { Router } from 'nav-router';
+import { markTimeline, measureTimeline } from './helpers/timeline.js';
 
-// draws navigation and cascade spans on the devtools performance panel through @semantic-ui/utils.
+import { isDevelopment } from 'nav-router/internal/environment';
+
+// draws navigation and cascade spans on the devtools performance panel.
 // every entry point is throw-safe, and tooltip prose folds at the callsite in production builds
 Router.defaults.timelineGroup ??= 'router';
 const proto = Router.prototype;
-const { start, intercepted, settled, failed, runGuards, runData, renderPage, updateData, stop } = proto;
+const { start, intercepted, settled, failed, runGuards, runData, commitPage, updateData, stop } = proto;
 
 const routeLabel = (target) => target?.route?.name || target?.pathname || target?.url || 'unknown';
 
@@ -136,13 +138,15 @@ proto.runData = async function(matched, navigation) {
   }
 };
 
-proto.renderPage = async function(page, event = null) {
-  const status = page?.status ?? 'ok';
+proto.commitPage = async function(write, event = null) {
+  let page = null;
   const close = measureTimeline('router:render');
   try {
-    return await renderPage.call(this, page, event);
+    page = await commitPage.call(this, write, event);
+    return page;
   }
   finally {
+    const status = page?.status ?? 'overtaken';
     close({
       detail: () => detail(this, 'cascade', 'primary', [['status', status]], isDevelopment ? `Render (${status})` : 0),
     });

@@ -1,5 +1,5 @@
-import { each, isString } from '@semantic-ui/utils';
 import { Router } from 'nav-router';
+import { each, isString } from 'nav-router/internal/utils';
 
 // every route in the tree as a page a crawler or a generator can read. paths keep their patterns,
 // so a generator expands the params it knows. adds router.sitemap()

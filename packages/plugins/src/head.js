@@ -1,5 +1,5 @@
-import { each, extend, isArray, isFunction, isPlainObject, isPromise } from '@semantic-ui/utils';
 import { Router } from 'nav-router';
+import { each, extend, isArray, isFunction, isPlainObject, isPromise } from 'nav-router/internal/utils';
 
 const PROPERTY_PREFIX = /^(og|article|profile|book|fb):/;
 
