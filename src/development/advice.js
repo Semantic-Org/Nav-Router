@@ -1,4 +1,13 @@
-import { each, isArray, isFunction, isObject, isPlainObject, isPromise, isString } from '../internal-helpers/utils.js';
+import {
+  each,
+  isArray,
+  isFunction,
+  isObject,
+  isPlainObject,
+  isPromise,
+  isString,
+  toDuration,
+} from '../internal-helpers/utils.js';
 import { Navigator } from '../navigator.js';
 import { Route } from '../route.js';
 import { Router } from '../router.js';
@@ -13,8 +22,20 @@ import { warnOnce } from './warn-once.js';
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
 const { documentLoad } = Navigator.prototype;
-const { commitPage, evaluateData, getData, href, invalidate, resolveView, routeAdded, start, updateData } =
-  Router.prototype;
+const {
+  afterCommit,
+  begin,
+  commitPage,
+  evaluateData,
+  getData,
+  href,
+  invalidate,
+  loadRoute,
+  resolveView,
+  routeAdded,
+  start,
+  updateData,
+} = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
 const { create: createDomView } = DomView.prototype;
 const { findSlot, start: startView } = View.prototype;
@@ -574,4 +595,136 @@ export const watchUpdate = (update, getRouter) => (args, options) => {
     );
   }
   return update(args, options);
+};
+
+/*******************************
+           Load Times
+*******************************/
+
+const now = () => globalThis.performance?.now() ?? Date.now();
+const navTimings = new WeakMap();
+const dataTimes = new WeakMap();
+const visitsByRouter = new WeakMap();
+const warnedHeldRouters = new WeakSet();
+const warnedSlowRouters = new WeakSet();
+
+const recordVisit = (router, route, visit) => {
+  let byRoute = visitsByRouter.get(router);
+  if (!byRoute) {
+    byRoute = new WeakMap();
+    visitsByRouter.set(router, byRoute);
+  }
+  let history = byRoute.get(route);
+  if (!history) {
+    history = [];
+    byRoute.set(route, history);
+  }
+  history.push(visit);
+  if (history.length > 5) {
+    history.shift();
+  }
+  return history;
+};
+
+const warnSlowOnce = (router, message) => {
+  if (!warnedSlowRouters.has(router)) {
+    warnedSlowRouters.add(router);
+    console.warn(`[nav-router] ${message}`);
+  }
+};
+
+// start the clock where the router does (ahead of guards), and note when ready settles before stay()
+Router.prototype.begin = function(matched, event, isQueryOnly, isSamePage, identity) {
+  const startedAt = now();
+  const work = begin.call(this, matched, event, isQueryOnly, isSamePage, identity);
+  if (!event?.initial && !isSamePage && !this.hydrating) {
+    const timing = { startedAt, readyAt: null };
+    navTimings.set(work, timing);
+    work.ready.then(
+      (result) => {
+        if (result?.status === 'ok') {
+          timing.readyAt = now();
+        }
+      },
+      () => {},
+    );
+  }
+  return work;
+};
+
+// measure data() alone so a dev server compiling a lazy view chunk never triggers a slow-data warning
+Router.prototype.loadRoute = async function(route, matched, options) {
+  if (route.data === undefined || this.hydrating || !options?.page) {
+    return loadRoute.call(this, route, matched, options);
+  }
+  const startedAt = now();
+  const activeRoute = await loadRoute.call(this, route, matched, options);
+  const signal = options.signal;
+  if (signal && !this.isAborted(signal)) {
+    const elapsed = Math.round(now() - startedAt);
+    dataTimes.set(signal, Math.max(dataTimes.get(signal) ?? 0, elapsed));
+  }
+  return activeRoute;
+};
+
+Router.prototype.afterCommit = async function(work, event, options) {
+  try {
+    return await afterCommit.call(this, work, event, options);
+  }
+  finally {
+    const signal = event?.signal;
+    const dataMs = signal ? dataTimes.get(signal) : undefined;
+    if (signal) {
+      dataTimes.delete(signal);
+    }
+    const active = work?.redirected ?? work;
+    const timing = active && navTimings.get(active);
+    if (timing) {
+      navTimings.delete(active);
+    }
+    if (
+      !event?.initial
+      && !active?.isSamePage
+      && signal
+      && !this.isAborted(signal)
+      && this.page?.status === 'ok'
+    ) {
+      const route = active.matched.route;
+      const loadingView = this.getStatusView(route, 'loading');
+      if (loadingView && timing?.readyAt != null) {
+        const delay = toDuration(this.config.loadingDelay);
+        const min = toDuration(this.config.loadingMin);
+        const readyMs = Math.round(timing.readyAt - timing.startedAt);
+        const shownMs = Math.round(now() - timing.startedAt);
+        const waited = shownMs - readyMs;
+        const held = waited >= 35 && readyMs > delay && delay + min - readyMs >= 35;
+        const history = recordVisit(this, route, { held, readyMs, shownMs });
+        if (held && !warnedHeldRouters.has(this)) {
+          const heldCount = history.filter((item) => item.held).length;
+          if (heldCount >= 2 && heldCount * 2 >= history.length) {
+            warnedHeldRouters.add(this);
+            const suggestedDelay = Math.ceil((readyMs + 15) / 50) * 50;
+            const advice = suggestedDelay <= 300 && suggestedDelay > delay
+              ? `If your server answers like this in production, \`loadingDelay: '${suggestedDelay}ms'\` shows the page as soon as it's ready. A slower page then says that it's loading ${
+                suggestedDelay - delay
+              }ms later`
+              : 'A lower `loadingMin` would show it sooner';
+            console.warn(
+              `[nav-router] route '${
+                nameOf(route)
+              }' was ready after ${readyMs}ms and shown at ${shownMs}ms, on ${heldCount} of its last ${history.length} visits. The loading view came at \`loadingDelay\` (${delay}ms) and stayed for \`loadingMin\` (${min}ms). ${advice}`,
+            );
+          }
+        }
+      }
+      else if (loadingView === undefined && dataMs >= 500) {
+        warnSlowOnce(
+          this,
+          `route '${
+            nameOf(route)
+          }' took ${dataMs}ms to load its data, and nothing on the screen said so. Give it a loading view with \`statusViews: { loading: ... }\`, on the route or on one above it`,
+        );
+      }
+    }
+  }
 };
