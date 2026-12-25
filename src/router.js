@@ -1454,8 +1454,9 @@ export class Router {
 
   async permissionChanged(route, allowed) {
     const page = this.page;
-    // a navigation or another answer meanwhile brings its own page, which is not this answer's to change
-    const stale = () => this.page !== page;
+    // a navigation or another answer meanwhile brings its own routes, which are not this answer's to change
+    // new data or a new title does not, so a refusal that came with one still lands
+    const stale = () => this.page?.activeRoutes !== page.activeRoutes;
     if (!inArray(route, this.matchedRoutes(page))) {
       return;
     }
