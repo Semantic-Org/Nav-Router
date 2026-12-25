@@ -49,9 +49,9 @@ const announce = (announcer, text) => {
   announcer.lastText = text;
 };
 
-proto.start = function() {
+proto.start = function(...args) {
   this.ensureAnnouncer();
-  return start.call(this);
+  return start.apply(this, args);
 };
 
 proto.intercepted = function(matched, event) {

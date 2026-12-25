@@ -180,8 +180,8 @@ export interface RenderEvent {
 export interface RouterSettings {
   /** The base path, for an app that is not served at `'/'`: `'/docs'`. */
   base?: string;
-  /** Where the app renders: a selector or an element. `'body'` when left out. */
-  mount?: string | Element;
+  /** Where the app renders: a selector, an element, or `false` when rendered by a framework `RouterView` or server. `'body'` when left out. */
+  mount?: string | Element | false;
   /** The route a signed-out user is redirected to, with `?returnTo=`, when a `permission` guard says no. */
   signInRoute?: string | Route | null;
   /** The user, or a function that resolves the user before the guards run. What it gives is `router.user`. */
@@ -384,6 +384,30 @@ export interface Page {
 declare const ROUTES: unique symbol;
 
 /**
+ * Options for `router.start()`.
+ *
+ * @see {@link https://navrouter.dev/api/router/#start start}
+ */
+export interface StartOptions {
+  /** The initial URL to resolve in place of `location.href`, for server rendering or tests. */
+  url?: string | URL;
+}
+
+/**
+ * Options for `router.hydrate()`.
+ *
+ * @see {@link https://navrouter.dev/api/router/#start start}
+ */
+export interface HydrateOptions {
+  /** Server-resolved route data keyed by `route.id`, used in place of re-running `data()` on the initial page. */
+  data?: Record<string, any>;
+  /** Optional initial URL override. */
+  url?: string | URL;
+  /** Pass `false` when a framework `<RouterView>` renders the hydrated tree instead of `mount`. */
+  mount?: false;
+}
+
+/**
  * Matches URLs against your routes and renders the active page.
  *
  * `Routes` is every named route with its params, query and args. `router()` reads it from the
@@ -456,6 +480,8 @@ export class Router<Routes = AnyRoutes> {
   /**
    * Renders the current URL and begins intercepting links and history navigation.
    *
+   * @param options - Optional initial `url` override and `server` flag
+   *
    * @example
    * ```ts
    * await app.start(); // settles once the first page has rendered
@@ -463,7 +489,7 @@ export class Router<Routes = AnyRoutes> {
    *
    * @see {@link https://navrouter.dev/api/router/#start start}
    */
-  start(): Promise<this>;
+  start(options?: StartOptions): Promise<this>;
   /**
    * Unmounts the rendered views and stops listening for navigation. For a test, or an app
    * embedded in a page that outlives it.

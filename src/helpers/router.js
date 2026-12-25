@@ -4,13 +4,19 @@
 // implemented here, so only the pages that use it carry it; the instance keeps the methods the
 // flow itself calls
 
-let current = null;
+// where the current router is kept: one box for a page, and on a server one for each request
+const page = { router: null };
+let scope = () => page;
 
-export const setRouter = (instance) => {
-  current = instance;
+export const setRouterScope = (find) => {
+  scope = () => find() ?? page;
 };
 
-export const getRouter = () => current ?? globalThis.router;
+export const setRouter = (instance) => {
+  scope().router = instance;
+};
+
+export const getRouter = () => scope().router ?? globalThis.router;
 
 // reads
 export const href = (...args) => getRouter().href(...args);

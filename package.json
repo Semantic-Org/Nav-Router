@@ -43,6 +43,9 @@
       ],
       "types/reactive-router.d.ts": [
         "types/loose/reactive-router.d.ts"
+      ],
+      "types/server.d.ts": [
+        "types/loose/server.d.ts"
       ]
     }
   },
@@ -58,6 +61,11 @@
       "types": "./types/reactive-router.d.ts",
       "development": "./src/development/reactive.js",
       "default": "./src/reactive-router.js"
+    },
+    "./server": {
+      "types@<6.0": "./types/loose/server.d.ts",
+      "types": "./types/server.d.ts",
+      "default": "./src/server.js"
     },
     "./internal/environment": {
       "development": "./src/development/environment.js",

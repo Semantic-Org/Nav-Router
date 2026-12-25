@@ -150,17 +150,16 @@ export class Router {
              Lifecycle
   *******************************/
 
-  async start() {
+  async start({ url } = {}) {
     this.documentTitle = globalThis.document?.title;
     this.navigator.attach();
-    // the helpers reach the started router. one per document is the common case, so it also lives
-    // on window under this name for the console; a second router names itself otherwise
+    // the helpers reach the started router; on a server, setRouter writes into the request's scope box
     setRouter(this);
     if (this.config.attachGlobal && globalThis.window) {
       globalThis[this.config.attachGlobal] = this;
     }
 
-    const initialUrl = this.navigator.entry?.url
+    const initialUrl = url ?? this.navigator.entry?.url
       ?? globalThis.location?.href
       ?? (this.config.base || '/');
 
@@ -274,8 +273,8 @@ export class Router {
     let urlSegments;
     try {
       parsed = url instanceof URL ? url : new URL(String(url), origin);
-      // another origin is never ours, and a malformed escape is no path of ours either
-      if (parsed.origin !== origin) {
+      // another origin is never ours in a browser, and a non-http scheme or malformed escape is no path of ours
+      if (globalThis.location ? parsed.origin !== origin : !/^https?:$/.test(parsed.protocol)) {
         return null;
       }
       const pathname = this.stripBase(parsed.pathname);
@@ -679,6 +678,8 @@ export class Router {
     // the initial load is the one navigation the platform holds no signal for
     this.initialAbort?.abort();
     this.initialAbort = null;
+    this.hydrating?.clear?.();
+    delete this.hydrating;
     this.setPending(matched, event.navigationType, event.signal);
     this.notify();
   }
@@ -882,7 +883,7 @@ export class Router {
     const minMs = toDuration(this.config.loadingMin) ?? 0;
     let loadingShownAt = null;
 
-    if (!active.settled) {
+    if (!active.settled && !this.hydrating) {
       if (!this.getStatusView(matched.route, 'loading') && this.mountPage?.status === 'loading') {
         this.clearMountView();
       }
@@ -997,6 +998,9 @@ export class Router {
   }
 
   evaluateData(route, fn, context) {
+    if (this.hydrating && Object.hasOwn(this.hydrating.data, route.id)) {
+      return this.hydrating.data[route.id];
+    }
     return this.evaluateHook(route, fn, context, {
       kind: 'data',
       changed: (value) => this.updateData(route, value),
@@ -1308,6 +1312,7 @@ export class Router {
         key,
         user: this.user,
       };
+      this.hydrating?.adopt(activeRoutes);
       this.settleRoutes(previous, this.page);
       if (key && resolved.status === 'ok') {
         this.entryCache?.set(key, { resolved, user: this.user });

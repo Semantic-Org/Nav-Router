@@ -30,10 +30,10 @@ proto.closeNavigationSpan = function(status, color, tooltipText = 0) {
   });
 };
 
-proto.start = async function() {
+proto.start = async function(...args) {
   const close = measureTimeline('router:start');
   try {
-    const result = await start.call(this);
+    const result = await start.apply(this, args);
     const label = routeLabel(this.page);
     close({
       detail: () =>

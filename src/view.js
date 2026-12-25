@@ -104,25 +104,29 @@ export class View {
   open() {
     let { target } = this;
     // a slot that is not an element is its kind's own, and has no place in the dom to open
-    if (!(target instanceof Node)) {
+    if (!target?.nodeType) {
       return;
     }
     const anchored = this.constructor.place === 'anchor';
+    const hydrating = this.router.hydrating?.dom;
     if (this.host && !anchored) {
       this.wrapper = this.target = target = target.appendChild(document.createElement('div'));
       target.style.display = 'contents';
     }
     if (target.localName === 'slot') {
-      this.fallback = [...target.childNodes];
-      target.replaceChildren();
+      this.fallback = hydrating ? (target._fb ?? []) : [...target.childNodes];
+      delete target._fb;
+      if (!hydrating) {
+        target.replaceChildren();
+      }
     }
     if (anchored) {
       // anchors are empty text nodes, which take no space and serialize to nothing
       // in a shadow host they are comments, since any text fills the default slot and hides its fallback
       const makeAnchor = () => this.host ? document.createComment('') : document.createTextNode('');
-      this.startAnchor = target.insertBefore(makeAnchor(), this.parent ? null : target.firstChild);
+      this.startAnchor = target.insertBefore(makeAnchor(), !hydrating && this.parent ? null : target.firstChild);
       this.endAnchor = makeAnchor();
-      this.startAnchor.after(this.endAnchor);
+      hydrating ? target.append(this.endAnchor) : this.startAnchor.after(this.endAnchor);
     }
   }
 
@@ -140,6 +144,9 @@ export class View {
     const { parent, slot } = this;
     if (!parent && !slot) {
       const { mount } = this.router.config;
+      if (mount === false) {
+        return this.router;
+      }
       const element = isString(mount) ? document.querySelector(mount) : mount;
       if (!element) {
         throw new Error(`view: nothing on the page matches the mount '${mount}'`);
@@ -198,7 +205,7 @@ export class View {
   // what this view rendered
   get nodes() {
     if (!this.startAnchor) {
-      return this.target instanceof Node ? [...this.target.childNodes] : [];
+      return this.target?.nodeType ? [...this.target.childNodes] : [];
     }
     const nodes = [];
     for (let node = this.startAnchor.nextSibling; node && node !== this.endAnchor; node = node.nextSibling) {
@@ -212,6 +219,9 @@ export class View {
 // cannot be told, so an update makes it again, with the focus put back where it was
 export class DomView extends View {
   create({ view, context, target, anchor }) {
+    if (this.router.hydrating?.dom || !target?.nodeType) {
+      return;
+    }
     let result = isFunction(view) ? view(context) : view;
     if (isString(result)) {
       const template = document.createElement('template');

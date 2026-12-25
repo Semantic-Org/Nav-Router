@@ -23,6 +23,15 @@ export function getRouter(): RegisteredRouter;
  * @see {@link https://navrouter.dev/api/router/#getrouter getRouter}
  */
 export function setRouter(instance: Router<any> | null): void;
+/**
+ * Supplies a per-request holder for the active router, used by `nav-router/server` so concurrent
+ * server requests keep their own router across `await` boundaries.
+ *
+ * @param find - Returns the current request's `{ router }` box, or `null` outside a request
+ *
+ * @see {@link https://navrouter.dev/api/router/#getrouter getRouter}
+ */
+export function setRouterScope(find: (() => { router: Router<any> | null } | null | undefined) | null): void;
 
 /**
  * Builds a URL for a route of the registered router. A key in `args` that the route declares as a
