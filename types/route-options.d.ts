@@ -86,7 +86,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   data: Shown<Above['data'] & DataOf<Options, Returned>>;
   dataAbove: Above['data'];
   dataOwn: DataOf<Options, Returned>;
-  slots: Copied<Options> extends { slots: infer Slots } ? keyof Slots : never;
+  slots: Options extends unknown ? (Copied<Options> extends { slots: infer Slots } ? keyof Slots : never) : never;
   routes: RoutesOf<Tree>;
 }
 
@@ -98,9 +98,13 @@ type RoutesOf<Tree> = unknown extends Tree ? any : RouteMap<Tree>;
  * @internal The declarations work out a route's params and query with it.
  */
 export interface MatchingOf<Options, Above extends Matching> extends Matching {
-  path: Copied<Options> extends { path: infer Path extends string } ? Path : Above['path'];
-  params: Copied<Options> extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'];
-  query: Copied<Options> extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'];
+  path: Options extends unknown ? (Copied<Options> extends { path: infer Path extends string } ? Path : Above['path']) : never;
+  params: Options extends unknown
+    ? (Copied<Options> extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'])
+    : never;
+  query: Options extends unknown
+    ? (Copied<Options> extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'])
+    : never;
 }
 
 /**
@@ -120,12 +124,13 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
  */
 export type DataOf<Options, Returned = never> = unknown extends Options
   ? ([Returned] extends [never] ? {} : DataReturned<Awaited<Returned>>)
-  : Copied<Options> extends { data: infer Data }
-    ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
-    : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
-    : Data extends object ? Data
-    : {}
-  : {};
+  : Options extends unknown ? (Copied<Options> extends { data: infer Data }
+      ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
+      : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
+      : Data extends object ? Data
+      : {}
+    : {})
+  : never;
 
 // what a `data` function gave when it was written and nobody has read it: any key. the keys of the routes
 // above keep their types beside it

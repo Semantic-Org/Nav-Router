@@ -69,13 +69,19 @@ interface RouteEntry {
   page: Reads;
 }
 
-type NameOf<Options, DefaultName> = Copied<Options> extends { name: infer Name extends string } ? Name : DefaultName;
+type NameOf<Options, DefaultName> = Options extends unknown
+  ? (Copied<Options> extends { name: infer Name extends string } ? Name : DefaultName)
+  : never;
 
 type Named<Name, Route extends Reads, Page extends Reads> = Name extends string ? { name: Name; route: Route; page: Page }
   : never;
 
 // a route under its own name, an index route under a name of its own, and every route below
-type RouteEntries<Options, Above extends Reads, DefaultName, Tree> =
+type RouteEntries<Options, Above extends Reads, DefaultName, Tree> = Options extends unknown ? RouteEntriesOfOne<Options, Above, DefaultName, Tree>
+  : never;
+
+// the same for one route, where `Options` is no longer a union
+type RouteEntriesOfOne<Options, Above extends Reads, DefaultName, Tree> =
   | (Copied<Options> extends { index: infer Index } ? Named<
       NameOf<Options, DefaultName>,
       ReadsOf<Options, Above, Tree>,

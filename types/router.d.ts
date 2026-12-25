@@ -829,10 +829,11 @@ export function router<const Tree, const Written>(options?: RouterOptions<Tree, 
  */
 export type RoutesOf<Tree, Written = Tree> = NamedRoutes<unknown extends Written ? Tree : Written>;
 
-type NamedRoutes<Tree> = Copied<Tree> extends { index: unknown } ? RouteMap<Tree>
-  : Copied<Tree> extends { routes: infer Children }
-    ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : RouteMap<Tree>
-  : AnyRoutes;
+type NamedRoutes<Tree> = Tree extends unknown ? (Copied<Tree> extends { index: unknown } ? RouteMap<Tree>
+    : Copied<Tree> extends { routes: infer Children }
+      ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : RouteMap<Tree>
+    : AnyRoutes)
+  : never;
 
 /**
  * The same function as `router()`, for a module that exports its own `router`.

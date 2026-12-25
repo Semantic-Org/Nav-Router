@@ -23,6 +23,10 @@ export interface Matching {
  * state is turned away for every other key it has. A copy is never in that state. Unlike a pattern
  * that allows any key, a copy also reads an object typed by an interface.
  *
+ * A conditional type that asks a copy does not take a union one member at a time, as one that asks
+ * a type parameter does. So wherever the routes may be a union, as in a list put together with a
+ * condition, the copy is asked inside `Options extends unknown ? ... : never`.
+ *
  * @internal The declarations ask a copy wherever they look for one key of what was written.
  */
 export type Copied<Type> = { [Key in keyof Type]: Type[Key] };
