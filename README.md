@@ -46,7 +46,7 @@ router.start();
 ## Requirements
 
 - **Browsers:** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
-- **TypeScript:** Route-name, param, query, and `data` type inference requires **TypeScript 6.0+** (TypeScript 5.x resolves `types/loose/index.d.ts` so builds still succeed without strict route inference).
+- **TypeScript:** Route names, params, query and `data` are checked on **TypeScript 6.0 or later**. On TypeScript 5.x the packages fall back to loose declarations: `params`, `query` and `data` are `any` and route names aren't checked, so a `strict` build needs a type on a callback over `data`, as in `data.members.map((m: Member) => ...)`.
 
 ## Packages
 

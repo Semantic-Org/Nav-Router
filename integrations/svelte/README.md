@@ -45,7 +45,7 @@ const app = router({
 app.start();
 ```
 
-It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app. Server rendering and client hydration are available via `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`.
+It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app, and have it answer not found, `data: ({ notFound }) => notFound()`, with the page to show in `statusViews: { notFound: NotFound }` on the router. A server then sends a 404 for it too. Server rendering and client hydration are available via `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`.
 
 Routes can live in files of their own. A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 
@@ -106,7 +106,7 @@ const app = createApp();
 await hydrate(app, { data: window.__NAV_DATA__ });
 ```
 
-With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ shell: App }` to `renderPage()` on the server, and on the client call `await hydrate(app, { data, mount: false })` before `svelteHydrate(App, { target })`. What `data()` returns must survive JSON serialization; external signals read only inside `data()` start tracking on the next navigation or `reload()`.
+With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ shell: App }` to `renderPage()` on the server, and on the client call `await hydrate(app, { data, mount: false })` before `svelteHydrate(App, { target })`. What `data()` returns must survive JSON serialization; external signals read only inside `data()` start tracking when that route next loads, or on `reload()`.
 
 ## TypeScript
 
