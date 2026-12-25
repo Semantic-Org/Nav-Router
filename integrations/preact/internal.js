@@ -424,8 +424,9 @@ export const RouterView = (props) => {
       let fresh = false;
       if (this.place.waiting) {
         this.place.waiting = false;
-        fresh = 'served' in this.place && this.place.served !== router.page;
+        fresh = 'served' in this.place && (this.place.served !== router.page || this.place.user !== router.user);
         delete this.place.served;
+        delete this.place.user;
         if (router.navigator.attached) {
           hookUnmount();
           this.activeRouter = router;
@@ -496,7 +497,11 @@ export const RouterView = (props) => {
         const found = places.get(router);
         this.place = found?.waiting ? found : new PreactView({ router, view: passthrough, placement: {} });
       }
-      if (this.place.waiting && 'served' in this.place && this.place.served !== router.page) {
+      if (
+        this.place.waiting
+        && 'served' in this.place
+        && (this.place.served !== router.page || this.place.user !== router.user)
+      ) {
         return h('router-view', { ref: (el) => (this.marker = el) });
       }
       return h(Outlet, { key: this.place.id, view: this.place });
