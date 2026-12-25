@@ -203,7 +203,7 @@ export class Router {
     try {
       if (matched) {
         this.setPending(matched, event.navigationType, controller.signal);
-        await this.afterCommit(this.begin(matched, event), event, { precommitRan: false });
+        await this.afterCommit(this.begin(matched, event), event);
       }
       else {
         await this.applyNotFound(initialUrl, event);
@@ -270,8 +270,7 @@ export class Router {
     this.initialAbort?.abort();
     this.initialAbort = null;
 
-    each(this.timers, (timer) => clearTimeout(timer));
-    this.timers.clear();
+    this.clearTimers();
 
     each(
       [...(this.page?.activeRoutes ?? [])].reverse(),
@@ -738,6 +737,8 @@ export class Router {
   // the navigator hands each platform moment here by name: the only writers of the router's state
 
   intercepted(matched, event) {
+    // a redirect that still waits is for a page they have left again
+    this.clearTimers();
     // the initial load is the one navigation the platform holds no signal for
     this.initialAbort?.abort();
     this.initialAbort = null;
@@ -788,7 +789,18 @@ export class Router {
     }
   }
 
+  clearTimers() {
+    each(this.timers, (timer) => clearTimeout(timer));
+    this.timers.clear();
+  }
+
   settled(event) {
+    // it landed on a page that sends them on, and that navigation is about to begin. so this one ends as one that was
+    // overtaken: nothing is loaded again for it, and a loading view stays up
+    if (this.timers.size) {
+      this.failed();
+      return;
+    }
     const { pending } = this;
     this.pending = null;
     this.error = null;
@@ -816,8 +828,8 @@ export class Router {
     const pending = this.pending;
     this.pending = null;
     this.checkUser(pending);
-    // a superseded, cancelled or refused navigation is not an error to show
-    if (error?.name === 'AbortError') {
+    // a superseded, cancelled or refused navigation is not an error to show, nor is one that was sent on
+    if (!error || error.name === 'AbortError') {
       // a loading view it showed stays up for whoever goes on to another page, until that one takes its place. the
       // page behind it comes back when it is the one they go to, or when they go nowhere
       const { page } = this;
@@ -954,20 +966,15 @@ export class Router {
     let active = work;
     for (let hop = 0; hop < 5; hop++) {
       const guard = await active.guards;
-      if (guard?.status !== 'redirect') {
+      // a back or forward and a reload land where they were going, and afterCommit puts the redirect in that place. a
+      // refused back would leave there the page that turns away whoever presses once more
+      if (guard?.status !== 'redirect' || !inArray(event.navigationType, ['push', 'replace'])) {
         break;
       }
-      const isRewrite = inArray(event.navigationType, ['push', 'replace']);
       const redirectedMatch = this.match(guard.redirect);
-      if (!isRewrite || !redirectedMatch) {
-        // a traverse or reload cannot be redirected before commit, and a target outside the routes is
-        // the browser's: stay put, then go where the guard says
-        // a reload or a replace meant to stay, so the redirect replaces. a refused traverse leaves the user where they stood, so it pushes
-        this.navigator.deferNavigate(guard.redirect, {
-          history: inArray(event.navigationType, ['reload', 'replace'])
-            ? 'replace'
-            : 'push',
-        });
+      if (!redirectedMatch) {
+        // a target outside the routes is the browser's: stay put, then go where the guard says
+        this.navigator.deferNavigate(guard.redirect, { history: event.navigationType });
         throw new DOMException('Navigation refused', 'AbortError');
       }
       controller.redirect(guard.redirect);
@@ -986,7 +993,7 @@ export class Router {
     }
   }
 
-  async afterCommit(work, event, { precommitRan = false } = {}) {
+  async afterCommit(work, event) {
     const active = work.redirected ?? work;
     const { matched } = active;
     // the handler runs only once the url has moved, so this is a commit even where the platform's
@@ -1047,9 +1054,9 @@ export class Router {
       }
 
       if (resolved.status === 'redirect' && resolved.redirect) {
-        if (!precommitRan) {
-          // no precommit on this browser: the refused url has shown, its slot becomes the redirect target,
-          // a task later so this handler is not aborted by its own replacement
+        if (!work.redirected) {
+          // nothing could be redirected before commit, so the refused url has shown. its slot becomes the redirect
+          // target, a task later so this handler is not aborted by its own replacement
           this.navigator.deferNavigate(resolved.redirect, {
             history: 'replace',
           });
