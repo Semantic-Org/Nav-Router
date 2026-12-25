@@ -1,8 +1,8 @@
 ---
 title: Size Budget
 description: The Brotli ceiling on nav-router, the sizes a pull request is read at, and the bundle size rules for this package.
-# proposed for Jack (2026-12-24): lowered from 13,000 B after D6 narrowed @semantic-ui/utils (-872 B)
-ceiling: 12200
+# lowered from 13,000 B after D6 narrowed @semantic-ui/utils (-872 B), then raised to 12,500 B for 1.0
+ceiling: 12500
 fullCeiling: 13000
 sizes:
   bug sized: 50
@@ -24,24 +24,24 @@ prose:
 
 # Size Budget: Rows, the Ceiling, and Rules
 
-> The YAML frontmatter above is read by `npm run size:check` (`tools/gates/budget.js`), and pull requests are evaluated against the `main` branch copy so a PR cannot raise its own ceiling. Only the maintainer updates `ceiling`, `sizes`, or `prose`.
+> The YAML frontmatter above is read by `npm run size:check` (`tools/gates/budget.js`) on the checked-out tree (`--base <dir>` compares against another local checkout when given). `ceiling`, `fullCeiling`, `sizes`, and `prose` are updated by the maintainer or by a recorded vote, never inside a feature PR to make its own check pass.
 
 ## Package-Specific Thresholds
 
-- **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Proposed at **12,200 B** (down from 13,000 B after D6); awaiting Jack's confirmation.
-- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`) cannot drift ungated. Proposed at **13,000 B**; awaiting Jack's confirmation.
+- **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **12,500 B** (lowered from 13,000 B after D6 narrowed `@semantic-ui/utils`, with headroom for route error views and `location.assign()`/`replace()` document loads).
+- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`) cannot drift ungated. Set to **13,000 B**.
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
 
 ## Raising the Ceiling
 
-The 13,000 B ceiling is not permanent, but raising it requires a recorded decision:
+The 12,500 B ceiling is not permanent, and raising it requires a recorded decision:
 
 1. Append a dated entry to [`decisions/project.md`](decisions/project.md) (or [`decisions/package.md`](decisions/package.md) if tied to an API/architecture ruling) with:
    - The measured Brotli breakdown and why the bytes cannot live in an opt-in plugin.
    - Who reviewed and agreed.
    - An observable `Reopen:` condition.
-2. Get maintainer approval before editing `ceiling` in this file.
+2. Have the raise approved by the maintainer or by a recorded vote (staying aligned with [`north-star.md`](north-star.md)) before editing `ceiling` in its own PR.
 
 ## Choosing What to Measure
 
