@@ -412,6 +412,22 @@ const getSignatures = async (project, file, offset) => {
   return length > LONGEST_SIGNATURE ? null : help;
 };
 
+// TypeScript takes a half-typed key for one of the app's own, and would offer `per` before `permission`
+const getCompletions = async (project, file, offset) => {
+  const { content } = project.getFile(file);
+  const word = content.slice(0, offset).match(/[\w$]*$/)[0];
+  const result = await project.getCompletions(file, offset);
+  // a word the file has elsewhere is a name somebody means
+  const isNew = word && content.match(/[\w$]+/g).filter((name) => name === word).length === 1;
+  if (!isNew || !result?.entries.some(({ name }) => name !== word && name.startsWith(word))) {
+    return result;
+  }
+  const detail = await project.getCompletionDetail(file, offset, word);
+  return detail?.text === `(property) ${word}: any`
+    ? { ...result, entries: result.entries.filter(({ name }) => name !== word) }
+    : result;
+};
+
 // detects which UI integration an example imports so JSX runtime and SFC compilers match
 const detectFramework = (files) => {
   const list = Array.isArray(files) ? files : Object.entries(files).map(([name, content]) => ({ name, content }));
@@ -649,7 +665,7 @@ export function mountPlayground(root) {
         tooltips({ tooltipSpace: popupSpace }),
         intelligence({
           fileName,
-          completions: (file, offset) => project.getCompletions(file, offset),
+          completions: (file, offset) => getCompletions(project, file, offset),
           completionDetail: (file, offset, name) => project.getCompletionDetail(file, offset, name),
           signatures: (file, offset) => getSignatures(project, file, offset),
           hover: (file, offset) => project.getHover(file, offset),
