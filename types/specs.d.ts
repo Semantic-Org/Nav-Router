@@ -66,7 +66,7 @@ export type SpecInputOf<S> = SpecValueOf<S> extends infer Value ? (string extend
 
 /**
  * What a spec may hold as it is written: a `validator` is given the value its spec coerces to.
- * Any function but the four constructors, and any list, is refused: the router would take either
+ * Any function but the four constructors, and any list, is an error: the router would take either
  * for a default value.
  */
 export type SpecChecked<S> = S extends SpecConstructor | SpecValue ? S

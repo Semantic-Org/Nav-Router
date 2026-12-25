@@ -5,46 +5,82 @@ import type { ComponentChildren, ComponentClass } from 'preact';
 export * from 'nav-router';
 
 declare module 'nav-router' {
-  /** A Preact component is a view. It is rendered with the view's context as its props. */
   interface ViewKinds<Context> {
+    /**
+     * A Preact component is a view. It is rendered with the view's context as its props.
+     *
+     * @see {@link https://navrouter.dev/api/preact/#preactview PreactView}
+     */
     preact: ((props: Context) => ComponentChildren) | ComponentClass<Context>;
   }
 
-  /**
-   * A layout is plain Preact: what goes inside it arrives as `children`. A named slot arrives as
-   * a prop of that name, and `LayoutContext` has one for each slot the route lists:
-   *
-   * @example
-   * ```tsx
-   * // the route says `slots: { sidebar: null }`
-   * function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
-   *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
-   * }
-   * ```
-   */
   interface ViewProps {
+    /**
+     * What goes inside a layout. A layout is plain Preact: the routes below it arrive as
+     * `children`, and a named slot that a route fills arrives as a prop of that name.
+     * `LayoutContext` takes any name.
+     *
+     * @example
+     * ```tsx
+     * // a route below says `slots: { sidebar: TeamMenu }`
+     * function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
+     *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
+     * }
+     * ```
+     *
+     * @see {@link https://navrouter.dev/api/preact/#preactview PreactView}
+     */
     children?: ComponentChildren;
   }
 }
 
-/** A view that renders a Preact component. */
+/**
+ * The view that renders Preact components. A view that throws is handed to `onError`, and the
+ * layouts around it stay mounted.
+ *
+ * @see {@link https://navrouter.dev/api/preact/#preactview PreactView}
+ */
 export class PreactView extends View {}
 
 /**
- * The router for a Preact app. It flushes every queued component update synchronously inside the
- * router's moment.
+ * The router for a Preact app. It renders every queued component update as it commits a page,
+ * so that what is on screen stays in step with the URL and scroll.
  *
- * @see {@link https://navrouter.dev/api/preact/ Preact Documentation}
+ * @see {@link https://navrouter.dev/api/preact/#preactrouter PreactRouter}
  */
 export class PreactRouter<Routes = AnyRoutes> extends Router<Routes> {
+  /**
+   * Runs `fn`, and renders every component update it queued before it returns. The router
+   * calls it around each page it commits.
+   *
+   * @param fn - The work whose updates are rendered at once
+   *
+   * @see {@link https://navrouter.dev/api/preact/#preactrouter PreactRouter}
+   */
   static flush<Result>(fn: () => Result): Result;
 }
 
 /**
  * Creates a router whose views are Preact components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
+ * Also exported as `preactRouter`.
  *
- * @see {@link https://navrouter.dev/api/preact/ Preact Documentation}
+ * @param options - The settings, and the root route's options beside them
+ *
+ * @example
+ * ```tsx
+ * const app = router({
+ *   mount: '#app',
+ *   layout: AppLayout,
+ *   routes: {
+ *     member: { path: '/teams/:org/members/:id', params: { id: Number }, view: MemberPage },
+ *   },
+ * });
+ *
+ * await app.start();
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/preact/#router router}
  */
 export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
@@ -55,6 +91,8 @@ export { router as preactRouter };
 /**
  * Reads the router's state in a component and keeps it current. The component renders again
  * only when what `read` returns has changed.
+ *
+ * @param read - Reads what the component needs from the router
  *
  * @example
  * ```tsx
