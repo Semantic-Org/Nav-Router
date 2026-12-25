@@ -8,12 +8,7 @@ npm install nav-router @nav-router/preact preact
 
 ```jsx
 // app.jsx
-import { href, isCurrent, lazy, router, useRouter } from '@nav-router/preact';
-
-const NavLink = ({ to, args, children }) => {
-  const current = useRouter(() => isCurrent(to, args));
-  return <a href={href(to, args)} aria-current={current ? 'page' : undefined}>{children}</a>;
-};
+import { lazy, NavLink, router } from '@nav-router/preact';
 
 const Layout = ({ children, sidebar }) => (
   <>
@@ -67,10 +62,11 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **Layouts.** The child view is `children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./page.jsx'))`.
+- **`<NavLink to="team" args={{ org: 'acme' }}>`** renders an `<a>` for menus with `aria-current="page"` on that page and `aria-current="true"` on pages inside that section, so `a[aria-current]` styles both.
 - **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
 - **`@nav-router/preact/signals`** pairs with `@preact/signals` (`npm install @preact/signals`) so signals read inside `data()`, `permission`, `title` or view props update in place.
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layouts around it stay.
-- **TypeScript** (5.9 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
+- **TypeScript** (5.9 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()`, `isActive()` and `<NavLink>` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
 
 ```tsx
 declare module 'nav-router' {
@@ -118,8 +114,8 @@ render(
 - **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
 - **Another shell.** When your app puts the same router in another `<RouterView>`, the router starts again there, and its data loads again.
 - **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
-- **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
-- **Tests.** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode. jsdom has no Navigation API.
+- **Components beside it**, like `Header`, can use `<NavLink>`, `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
+- **Tests.** `render(<RouterView router={app} />)` from `@testing-library/preact` works in jsdom with `@nav-router/polyfill/sync`, or in a real browser such as Vitest's browser mode.
 
 ## Rendering on a server
 

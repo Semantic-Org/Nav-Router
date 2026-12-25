@@ -1,15 +1,6 @@
-import { href, isCurrent, useRouter } from '@nav-router/preact';
+import { NavLink } from '@nav-router/preact';
 
 import { orgs } from '../store.js';
-
-const Tab = ({ route, args, children }) => {
-  const current = useRouter(() => isCurrent(route, args));
-  return (
-    <a href={href(route, args)} class='tab' aria-current={current ? 'page' : undefined}>
-      {children}
-    </a>
-  );
-};
 
 export const TeamLayout = ({ params, sidebar, children }) => {
   const { org } = params;
@@ -20,12 +11,12 @@ export const TeamLayout = ({ params, sidebar, children }) => {
           {orgs[org]?.name ?? org} <small>{orgs[org]?.region ?? ''}</small>
         </h2>
         <nav class='tabs' aria-label='Team'>
-          <Tab route='team' args={{ org, tab: 'overview' }}>Overview</Tab>
-          <Tab route='team' args={{ org, tab: 'members' }}>Members</Tab>
-          <Tab route='team' args={{ org, tab: 'activity' }}>Activity</Tab>
-          <Tab route='analytics' args={{ org }}>Analytics</Tab>
-          <Tab route='settings' args={{ org }}>Settings</Tab>
-          <Tab route='print' args={{ org }}>Print</Tab>
+          <NavLink to='team' args={{ org, tab: 'overview' }} class='tab'>Overview</NavLink>
+          <NavLink to='team' args={{ org, tab: 'members' }} class='tab'>Members</NavLink>
+          <NavLink to='team' args={{ org, tab: 'activity' }} class='tab'>Activity</NavLink>
+          <NavLink to='analytics' args={{ org }} class='tab'>Analytics</NavLink>
+          <NavLink to='settings' args={{ org }} class='tab'>Settings</NavLink>
+          <NavLink to='print' args={{ org }} class='tab'>Print</NavLink>
         </nav>
       </div>
       <div class='team-body'>

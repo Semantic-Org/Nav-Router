@@ -1,4 +1,4 @@
-import { href, isActive, isCurrent, useRouter } from '@nav-router/preact';
+import { href, NavLink } from '@nav-router/preact';
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 
@@ -6,17 +6,6 @@ import { signIn } from '../store.js';
 
 export const ConsoleContext = createContext({ appName: 'Acme Console' });
 export const useConsole = () => useContext(ConsoleContext);
-
-// a link by route name: href builds it, and isCurrent or isActive is read through useRouter, so
-// aria-current follows every navigation while the layout around it is kept
-const NavLink = ({ to, args, under, children, ...rest }) => {
-  const ariaCurrent = useRouter(() => isCurrent(to, args) ? 'page' : under && isActive(to, args) ? 'true' : undefined);
-  return (
-    <a href={href(to, args)} aria-current={ariaCurrent} {...rest}>
-      {children}
-    </a>
-  );
-};
 
 export const RootLayout = ({ user, breadcrumbs, children }) => (
   <ConsoleContext.Provider value={{ appName: 'Acme Console' }}>
@@ -26,11 +15,11 @@ export const RootLayout = ({ user, breadcrumbs, children }) => (
         {breadcrumbs}
         <nav class='links' aria-label='Primary'>
           <NavLink to='home'>Overview</NavLink>
-          <NavLink to='team' args={{ org: 'acme' }} under>Acme</NavLink>
-          <NavLink to='team' args={{ org: 'globex' }} under>Globex</NavLink>
+          <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
+          <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>
           <NavLink to='analytics' args={{ org: 'acme' }}>Analytics</NavLink>
           <NavLink to='settings' args={{ org: 'acme' }}>Settings</NavLink>
-          <NavLink to='legacyDocs'>Old docs</NavLink>
+          <a href={href('legacyDocs')}>Old docs</a>
         </nav>
         <div class='who'>
           <span class='badge' data-role={user?.role ?? 'none'}>

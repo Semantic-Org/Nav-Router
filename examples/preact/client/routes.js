@@ -19,7 +19,6 @@ import { TeamOverviewPage } from './views/team-overview-page.jsx';
 import { TeamSidebar } from './views/team-sidebar.jsx';
 
 export const app = createRouter({
-  name: 'home',
   title: 'Acme Console',
   layout: RootLayout,
   slots: { breadcrumbs: Breadcrumbs },
@@ -34,6 +33,7 @@ export const app = createRouter({
   meta: { description: 'Acme Console, a Preact app on nav-router' },
 
   index: {
+    name: 'home',
     path: '/',
     title: 'Overview',
     data: () => ({ memberCount: store.members.length }),

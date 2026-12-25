@@ -1,4 +1,4 @@
-import { href } from '@nav-router/preact';
+import { NavLink } from '@nav-router/preact';
 
 import { addMember, restoreMember } from '../store.js';
 
@@ -10,10 +10,10 @@ export const TeamSidebar = ({ data, params }) => (
     <ul class='list'>
       {data.members.map((member) => (
         <li key={member.id}>
-          <a href={href('member', { org: member.org, id: member.id })} class='item'>
+          <NavLink to='member' args={{ org: member.org, id: member.id }} class='item'>
             <span class='dot' data-access={member.access}></span>
             {member.name}
-          </a>
+          </NavLink>
         </li>
       ))}
     </ul>

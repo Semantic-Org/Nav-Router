@@ -1,7 +1,7 @@
 ---
 title: '@nav-router/preact'
 lede: Renders Preact components as route views and nested layouts, with an optional entry point for Preact Signals.
-import: import { createRouter, useRouter } from '@nav-router/preact'
+import: import { createRouter, NavLink, RouterView, useRouter } from '@nav-router/preact'
 updated: 2026-12-25
 ---
 
@@ -11,7 +11,7 @@ npm install nav-router @nav-router/preact
 
 Requires matching versions of `nav-router` alongside Preact 10.28.4 or later. Optional subpaths support Preact Signals and server-side string rendering.
 
-Re-exports core navigation and matching helpers from [`nav-router`](/api/router/) alongside Preact's router factory, hook, and view component.
+Re-exports core navigation and matching helpers from [`nav-router`](/api/router/) alongside Preact's router factory, hook, link, and view components.
 
 ## Router and hooks
 
@@ -106,22 +106,48 @@ description: Current value returned by `read(router)`.
 
 **Example**
 
-```jsx title="nav-link.jsx"
-import { href, isCurrent, useRouter } from '@nav-router/preact';
-
-export function NavLink({ to, args, children }) {
-  const current = useRouter(() => isCurrent(to, args));
-  return (
-    <a href={href(to, args)} aria-current={current ? 'page' : undefined}>
-      {children}
-    </a>
-  );
-}
+```jsx title="loading-bar.jsx"
+import { useRouter } from '@nav-router/preact';
 
 export function LoadingBar() {
   const loading = useRouter((r) => Boolean(r.pending?.loading));
   return loading ? <div class="loading-bar" role="status" /> : null;
 }
+```
+:::
+
+:::entry
+### `NavLink` :kind[component]
+
+```jsx signature
+<NavLink to="member" args={{ org: 'acme', id: 1 }}>Ada</NavLink>
+```
+
+Renders an anchor link for navigation menus that sets `aria-current="page"` on exact matches and `aria-current="true"` on active parent sections. Also exported from `@nav-router/preact/signals`.
+
+For regular content links, render a standard anchor with [`href()`](/api/router/#href).
+
+**Props**
+
+- `to` — Name of the target route or section.
+- `args` — Route parameters and query values, matching `href()`. When omitted, matches any parameter values on that route.
+- Standard anchor attributes and `ref`, overriding generated attributes when supplied.
+
+**Example**
+
+```jsx title="menu.jsx"
+import { NavLink } from '@nav-router/preact';
+
+export const Menu = () => (
+  <nav>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" args={{ org: 'acme' }} class="tab">Team</NavLink>
+  </nav>
+);
+```
+
+```css
+nav a[aria-current] { font-weight: 600; }
 ```
 :::
 
@@ -153,9 +179,9 @@ render(
 ```
 
 - **Context** — Preact context from surrounding providers reaches every layout, slot, page, and status view.
-- **Sibling components** — Components rendered beside `RouterView` can call navigation helpers and `useRouter()` immediately, though the rendered page stays null until first commit.
+- **Sibling components** — Components rendered beside `RouterView` can render `<NavLink>` and call navigation helpers or `useRouter()` immediately, though the rendered page stays null until first commit.
 - **Single active view** — Mounting the same router in another `<RouterView>` restarts the router and reloads route data there.
-- **Testing** — Render `<RouterView router={app} />` with `@testing-library/preact` inside a real browser runner such as Vitest browser mode.
+- **Testing** — Render `<RouterView router={app} />` with `@testing-library/preact`, in jsdom with `@nav-router/polyfill/sync` or in a real browser.
 :::
 
 ## Server rendering
@@ -173,7 +199,7 @@ Renders the page at `url` to HTML on the server using a fresh router per request
 
 **Returns** a promise resolving to:
 
-- **`status`** — HTTP status code from 200 through 500 reflecting matches, redirects, guard refusals, missing routes, or errors.
+- **`status`** — HTTP status code: 200, 302, 403, 404, or 500.
 - **`location`** — Redirect destination URL, or `null`.
 - **`html`** and **`title`** — Rendered page markup and unescaped document title string.
 - **`data`** — Loaded route data keyed by route ID for [`hydrate()`](#hydrate).
@@ -230,7 +256,7 @@ import { createApp, Shell } from './app.jsx';
 await hydrate(createApp(), { data, shell: (app) => <Shell app={app} /> });
 ```
 
-- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup cleanly.
+- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup.
 - **Protected content** — Protect user-specific pages with a `permission` or `redirect` guard, since hydration adopts server markup as rendered.
 - **JSON serialization** — Values returned by `data()` pass through JSON, so instances like `Date` arrive in the browser as strings.
 - **Signals in `data()`** — Signals read inside `data()` begin tracking reactive updates once that route loads in the browser.
@@ -263,7 +289,7 @@ Import from `@nav-router/preact/signals` when your app uses Preact Signals. Expo
 new SignalsRouter(options?)
 ```
 
-[`ReactiveRouter`](/api/reactive-router/) subclass powered by `@preact/signals`. View props and router state are signal-backed, and route hooks re-evaluate automatically whenever a signal they read changes.
+[`ReactiveRouter`](/api/reactive-router/) subclass powered by `@preact/signals`. View props and router state are signal-backed, and route hooks re-evaluate whenever a signal they read changes.
 
 Because `router.current` updates on every navigation including query changes, derive single fields so effects only re-run when that part changes:
 
