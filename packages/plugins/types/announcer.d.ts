@@ -5,7 +5,15 @@ declare module 'nav-router' {
     /**
      * The live region that tells a screen reader of each page.
      *
-     * @see {@link https://navrouter.dev/plugins/announcer/ announcer Documentation}
+     * @example
+     * ```ts
+     * router({
+     *   announcer: { format: (page) => (page.title ? `Showing ${page.title}` : '') },
+     *   routes,
+     * });
+     * ```
+     *
+     * @see {@link https://navrouter.dev/plugins/announcer/#settings Settings}
      */
     announcer?: {
       /** The region's `aria-live`. `'polite'` when left out. */

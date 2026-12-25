@@ -3,7 +3,14 @@ import type {} from 'nav-router';
 declare module 'nav-router' {
   interface RouterSettings {
     /**
-     * @see {@link https://navrouter.dev/plugins/view-transitions/ view-transitions Documentation}
+     * How a navigation waits for its view transition.
+     *
+     * @example
+     * ```ts
+     * router({ viewTransitions: { waitFor: 'updateCallbackDone' }, routes });
+     * ```
+     *
+     * @see {@link https://navrouter.dev/plugins/view-transitions/#settings Settings}
      */
     viewTransitions?: {
       /**

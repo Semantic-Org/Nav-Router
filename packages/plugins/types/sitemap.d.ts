@@ -4,9 +4,14 @@ declare module 'nav-router' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface Router<Routes> {
     /**
-     * Every route in the tree, in tree order, with `base` in front of each path.
+     * Every route in the route tree, in tree order, with the base path in front of each path.
      *
-     * @see {@link https://navrouter.dev/plugins/sitemap/ sitemap Documentation}
+     * @example
+     * ```ts
+     * const paths = app.sitemap().filter((entry) => entry.type !== 'section').map((entry) => entry.path);
+     * ```
+     *
+     * @see {@link https://navrouter.dev/plugins/sitemap/#sitemap sitemap}
      */
     sitemap(): SitemapEntry[];
   }
