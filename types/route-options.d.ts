@@ -534,7 +534,14 @@ export type HooksUnread<Above extends Reads, Tree, Returned = never> =
   & Partial<Hooks<ReadsOf<unknown, Above, Tree, Returned>, Tree>>
   & RouteExtensions<ViewContextWith<ReadsOf<unknown, Above, Tree, Returned>>>;
 
-type IndexHooks<Options, Above extends Reads, Tree> = HooksUnread<ReadsOf<Options, Above, Tree>, Tree>;
+/*
+  An index page written under `index` with functions alone reads what its section reads, and no
+  data of its own. So a wrong key of the section's data is still an error there, and a `data`
+  function of its own beside its view is not seen: the view is told the key does not exist.
+*/
+type IndexHooks<Options, Above extends Reads, Tree> =
+  & Partial<Hooks<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>, Tree>>
+  & RouteExtensions<ViewContextWith<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>>>;
 
 type SlotView<Options, Above extends Reads, Tree> = Hooks<ReadsOf<Options, Above, Tree>, Tree>['view'] | null | false;
 
