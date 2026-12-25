@@ -335,10 +335,15 @@ export type LayoutContextWith<Read extends Reads = AnyReads> =
   & ViewContextWith<Read>
   & ([SlotContent] extends [never] ? unknown : { [Slot in Read['slots']]?: SlotContent } & SlotProps);
 
-// a filled slot goes to the nearest layout, whatever its name. the slots the layout's own route gives a view
-// are listed by name above, and this takes any other. with no integration there is no content to hand over,
-// `SlotContent` is `unknown`, and a layout is handed nothing more
-type SlotProps = unknown extends SlotContent ? unknown : { [slot: string]: SlotContent | undefined };
+/**
+ * A prop for any slot. A filled slot goes to the nearest layout, whatever its name. The slots the
+ * layout's own route gives a view are listed by name above, and this takes any other. With no
+ * integration there is no content to hand over, `SlotContent` is `unknown`, and a layout is
+ * handed nothing more.
+ *
+ * @internal `LayoutContext` names it, for a layout typed by its route's name.
+ */
+export type SlotProps = unknown extends SlotContent ? unknown : { [slot: string]: SlotContent | undefined };
 
 /**
  * What `onCreated`, `onUpdated` and `onDestroyed` are called with.
