@@ -169,7 +169,7 @@ With the type on the arrow's own parameters, `({ query }: ViewContext<'signin'>)
 - **Safari and iOS** — 26.4+
 
 :::note[Server rendering]
-The first page can be rendered on a server and taken over in the browser, with the same routes: see [Server rendering](/guides/server-rendering/). Plain `nav-router`, React, Svelte and Vue have it. The Preact and Solid packages render in the browser only for now.
+The first page can be rendered on a server and taken over in the browser, with the same routes: see [Server rendering](/guides/server-rendering/). Plain `nav-router`, React, Preact, Svelte and Vue have it. The Solid package renders in the browser only for now.
 :::
 
 In older browsers without `window.navigation`, `app.start()` still matches and renders the initial URL, while `<a href>` clicks and `navigate()` fall back to standard full-page browser loads. To gate client-side navigation features explicitly, check `'navigation' in window`:

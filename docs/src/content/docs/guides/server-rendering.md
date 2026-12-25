@@ -10,6 +10,10 @@ The server renders the one document a person arrives at, by a link or a reload. 
 `@nav-router/react` has the same pair, at `@nav-router/react/server` and `@nav-router/react/hydrate`. The page is rendered with React's own `renderToString`, and taken over with its `hydrateRoot`.
 :::
 
+:::for[preact]
+`@nav-router/preact` has the same pair, at `@nav-router/preact/server` and `@nav-router/preact/hydrate`, and an app on signals takes them from `@nav-router/preact/signals/server` and `@nav-router/preact/signals/hydrate`. The server needs `preact-render-to-string` installed.
+:::
+
 :::for[svelte]
 `@nav-router/svelte` has the same pair, at `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`. The page is rendered with Svelte's own `render`, and taken over with its `hydrate`. Each view is a component in a file of its own:
 
@@ -86,6 +90,53 @@ export const createApp = ({ user = null } = {}) =>
 ```jsx for="react" label="React"
 // app.jsx
 import { createRouter } from '@nav-router/react';
+import { loadMember } from './members.js';
+
+const Layout = ({ children }) => (
+  <>
+    <nav>
+      <a href="/">Home</a> <a href="/members/7">Ada</a> <a href="/account">Account</a>
+    </nav>
+    <main>{children}</main>
+  </>
+);
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: {
+      notFound: () => <h1>No such page</h1>,
+      forbidden: () => <h1>Sign in to see this</h1>,
+      error: () => <h1>Something went wrong</h1>,
+    },
+    index: { name: 'home', view: () => <h1>Home</h1> },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: ({ data }) => <h1>{data.member.name}</h1>,
+      },
+      account: {
+        path: '/account',
+        permission: ({ user }) => Boolean(user),
+        view: ({ user }) => <h1>Account of {user.name}</h1>,
+      },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter } from '@nav-router/preact';
 import { loadMember } from './members.js';
 
 const Layout = ({ children }) => (
@@ -238,8 +289,8 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // a page drawn for somebody is not to be kept and handed to somebody else
-    ...(user && { 'cache-control': 'private, no-store' }),
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
 ```
@@ -276,8 +327,46 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // a page drawn for somebody is not to be kept and handed to somebody else
-    ...(user && { 'cache-control': 'private, no-store' }),
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
+  }).end(document(page, user));
+}).listen(3000);
+```
+
+```js for="preact" label="Preact"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/preact/server';
+import { createApp } from './app.jsx';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, {
+    'content-type': 'text/html; charset=utf-8',
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
 ```
@@ -315,8 +404,8 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // a page drawn for somebody is not to be kept and handed to somebody else
-    ...(user && { 'cache-control': 'private, no-store' }),
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
 ```
@@ -353,8 +442,8 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // a page drawn for somebody is not to be kept and handed to somebody else
-    ...(user && { 'cache-control': 'private, no-store' }),
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
 ```
@@ -392,6 +481,16 @@ await hydrate(createApp({ user }), { data });
 ```js for="react" label="React"
 // client.js
 import { hydrate } from '@nav-router/react/hydrate';
+import { createApp } from './app.jsx';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
+```js for="preact" label="Preact"
+// client.js
+import { hydrate } from '@nav-router/preact/hydrate';
 import { createApp } from './app.jsx';
 
 const { data, user } = JSON.parse(document.querySelector('#page').textContent);
@@ -439,11 +538,37 @@ hydrateRoot(document.querySelector('#app'), <App router={app} />);
 Where the browser's page isn't the server's, as when a session has ended, React reports a hydration error that names `<router-view>`, or error #418 in production. That is how the server's page is cleared in an app with a root of its own, and there is nothing to fix. Without `<router-view>` in it, the error is a real mismatch in your views.
 :::
 
+:::for[preact]
+An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with Preact's own `hydrate`. Put the `<RouterView>` in an element of its own:
+
+```jsx
+// shell.jsx
+export const Shell = ({ app }) => (
+  <>
+    <header>Team</header>
+    <main><RouterView router={app} /></main>
+  </>
+);
+
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), {
+  shell: (app) => <Shell app={app} />,
+});
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, mount: false });
+preactHydrate(<Shell app={app} />, document.querySelector('#app'));
+```
+
+`preactHydrate` here is `hydrate` from `preact`, under another name beside the router's. The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data`.
+:::
+
 ## What to know before you ship
 
 - **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
 - **A page is taken over as the server drew it, for whoever the server read.** What only a signed-in person may see belongs on a page with a guard. A view with no guard that shows more to somebody signed in is not drawn again when the browser has nobody: the routes are the same on both sides, so the server's HTML stays. Give the browser the same user the server read, as `client.js` does above, and the guards answer the same way on both sides.
-- **A page with somebody's data in it is not for a cache.** Send it with `cache-control: private, no-store`, as `server.js` does above. A page that a cache keeps and hands to the next person is the first person's HTML before any script runs. And `hydrate()` doesn't ask for the data again, so a guard that lets both people in still leaves the first person's data on the second person's page, until they go to another page or reload.
+- **A page drawn for one person is not for a shared cache.** `server.js` above sends every page with `cache-control: private, no-store`, since each one says who is signed in, even when that is nobody. A page that a cache keeps and hands to the next person is the first person's HTML before any script runs. And `hydrate()` doesn't ask for the data again, so a guard that lets both people in still leaves the first person's data on the second person's page, until they go to another page or reload. The other way round, a page kept from when nobody was signed in tells a signed-in person's browser that nobody is.
 - **Where the two sides disagree, the browser wins.** If a guard lets the reader in on the server and refuses in the browser, or a load that failed on the server works in the browser, the server's HTML is cleared and the page is drawn as `start()` would draw it.
 - **A signal read only inside `data` isn't followed until `data` runs in the browser.** In the packages with signals, a `data` function runs again when a signal it read changes. For the first page `data` ran on the server only, so the browser follows none of its signals yet. It starts when that route next loads, for another member say, or on `reload()`. A navigation that keeps the route as it is doesn't run `data`, and the signal still moves nothing. Signals read in a view, a guard or a `title` are followed from the start.
 - **A string view writes out whatever it is given.** That is as true on the server as in the browser. Escape text from `data` and from the address, as `text()` does above.
