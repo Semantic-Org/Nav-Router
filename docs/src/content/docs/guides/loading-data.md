@@ -176,7 +176,7 @@ A view reads the team as `data.team`, next to its own data. A `data` function ru
 
 ## Avoiding waterfalls
 
-The routes of a page load side by side. A section that takes 200 ms and a page inside it that takes 200 ms are both there after 200 ms.
+The routes of a page load side by side. A section that takes 200 ms and a page inside it that takes 200 ms are both there after 200 ms. Every [guard](/guides/guards/) on the way to the page has answered before any `data` starts.
 
 Inside one `data` function, awaiting two independent requests one after the other forces the second to wait on the first. Return an object of promises instead so both start immediately in parallel:
 
@@ -218,7 +218,7 @@ A route that stays on the page keeps its loaded data unless:
 
 A route that somebody left loads again when they come back to it, by a link or with Back.
 
-Declare any query parameter your `data` function reads in `query` on that route so changes to it trigger a refresh without re-running parent layouts above it. When only your views read a key, declare it with `load: false`, and changing it leaves the data alone:
+Declare in `query` each key your `data` reads, on the route that reads it. A change to it loads that route again and leaves the routes above alone. When only your views read a key, declare it with `load: false`, and changing it leaves the data alone:
 
 ```js
 query: {
@@ -227,17 +227,17 @@ query: {
 },
 ```
 
-:::for[solid]
-In `@nav-router/solid`, `data` runs inside a reactive computation. Any Solid signal read inside `data` is tracked, and changing that signal re-runs `data` in place.
+:::for[solid vue svelte preact]
+In the Solid, Vue and Svelte packages, and in Preact with signals, a signal your `data` reads is followed. When it changes, that route loads again in place.
 :::
 
 ### Keeping data longer
 
-`cache` on a route says whether what it loaded last time will do. The routes below it take the same answer unless they have a `cache` of their own, and [`router()`](/api/router/#router) takes one for the whole app.
+`cache` on a route says whether what it loaded last time will do. The routes below it take the same answer unless they have a `cache` of their own, and [`createRouter()`](/api/router/#router) takes one for the whole app.
 
 - **`cache: true`** — keeps the data for a later visit too, so Back shows the page at once. The same params, query and user are still needed.
 - **`cache: false`** — loads on every navigation.
-- **A function** — is asked at each visit after the first, and returns whether to keep the data. `changed` says whether the params, the query or the user did, and `previous` is what was loaded and when:
+- **A function** — is asked at each visit after the first, and returns whether to keep the data. `changed` is true when the params, the query or the user changed, and `previous` is what was loaded and when:
 
 ```js title="routes.js"
 {

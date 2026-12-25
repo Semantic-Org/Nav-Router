@@ -1,15 +1,15 @@
 ---
 title: Back and forward
-description: Each page counts how many times its data loaded. Going back shows what was there, without loading it again.
+description: Two pages count how many times their data loaded. One loads again when you come back to it, and the other keeps what it had.
 tabs: [routes.js, app.js]
 try:
-  - 'Open **One**, **Two** and **Three**. Each says its data loaded once.'
-  - 'Press back twice, then forward. The counts stay at 1: each page comes back from its history entry.'
-  - 'Click **One** in the page. That’s a new navigation, so it loads again and says 2.'
+  - 'Open **Reports**, then **News**. Each says its data loaded once.'
+  - 'Press back. **Reports** still says 1, because its route says `cache: true`.'
+  - 'Press forward. **News** says 2, since it loaded again.'
 related:
   - { title: Loading data, href: /guides/loading-data/ }
 ---
 
-A route's result rides on its history entry. When you go back or forward, the router shows what that
-entry already had, so `data` doesn't run again and the counter doesn't move. Following a link to the
-same page is a new navigation, so it loads afresh.
+A page that somebody left loads its data again when they come back to it, by a link or with Back, so
+they never look at yesterday's list. A route with `cache: true` keeps what it loaded instead, and is
+there at once, until its params, its query or the user is another one.

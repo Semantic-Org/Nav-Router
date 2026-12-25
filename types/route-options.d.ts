@@ -420,8 +420,8 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
   router: Router<Read['routes']>;
   /** Whether the route is on the page now. */
   active: boolean;
-  /** How the navigation moves through history. */
-  navigationType: 'push' | 'replace' | 'reload' | 'traverse';
+  /** How the navigation moves through history. Never `reload`: a page that loads again in place asks no `cache`. */
+  navigationType: 'push' | 'replace' | 'traverse';
   /** Whether anything the route's `data` reads has changed since it last loaded: its params, its declared query keys, or the user. */
   changed: boolean;
   /** Which of the three changed. */

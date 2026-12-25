@@ -133,8 +133,8 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
       type: boolean
       description: Whether the route is on the page now.
     - name: navigationType
-      type: "'push' | 'replace' | 'reload' | 'traverse'"
-      description: How the navigation moves through history. The function is also given `params`, `query`, `url`, `user`, `route`, and `router`.
+      type: "'push' | 'replace' | 'traverse'"
+      description: How the navigation moves through history. The function is also given `params`, `query`, `url`, `user`, `route`, and `router`. It isn't called by `reload()` or `invalidate()`.
 - name: redirect
   type: "string | Route | ((context) => string | Route | null | undefined | Promise<string | Route | null | undefined>)"
   description: Redirects to a route name, `Route`, or path before `permission` and `data` run, carrying over matching `:params` automatically. Returning `null` or `undefined` from a function lets navigation proceed to the route. The function is given the same context as `permission`.
