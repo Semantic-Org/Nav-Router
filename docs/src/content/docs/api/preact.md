@@ -154,6 +154,7 @@ render(
 
 - **Context:** Context from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
+- **Another shell:** When your app puts the same router in another `<RouterView>`, the router starts again there, and its data loads again.
 - **Tests:** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode.
 :::
 

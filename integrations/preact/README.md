@@ -116,6 +116,7 @@ render(
 ```
 
 - **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
+- **Another shell.** When your app puts the same router in another `<RouterView>`, the router starts again there, and its data loads again.
 - **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Tests.** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode. jsdom has no Navigation API.
