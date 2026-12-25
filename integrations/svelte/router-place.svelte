@@ -14,7 +14,7 @@
 
   const self = {};
   const existing = places.get(router);
-  // adopt a place filled by renderPage() or hydrate({ mount: false }), or reuse the live place of a router moving here
+  // adopt a place filled by renderPage() or hydrate({ shell }), or reuse the live place of a router moving here
   const waiting = existing?.isWaiting ? existing : null;
   const moving = !waiting && existing && router.navigator.attached ? existing : null;
   let place = $state.raw(
@@ -24,16 +24,12 @@
       owner: router.createSignal(null, { equals: Object.is }),
     },
   );
-  let isReady = $state(waiting?.isServed?.() ?? true);
-  $effect(() => {
-    isReady = true;
-  });
   const shown = $derived.by(() => {
     const owner = place.owner.get();
     if (owner && owner !== self) {
       return null;
     }
-    const view = isReady && !place.leaving.has('children') && place.fills.get('children');
+    const view = !place.leaving.has('children') && place.fills.get('children');
     return view && !view.failed ? view : null;
   });
 
@@ -60,7 +56,7 @@
       if (!isStarted) {
         if (router.navigator.attached) {
           throw new Error(
-            'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() { mount: false }',
+            'RouterView: it starts the router itself, so remove the call to start(), or pass your shell to hydrate(app, { data, shell })',
           );
         }
         places.set(router, place);

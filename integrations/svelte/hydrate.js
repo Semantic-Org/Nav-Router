@@ -2,21 +2,27 @@ import { hydrate as coreHydrate } from 'nav-router/hydrate';
 import { hydrate as svelteHydrate, mount as svelteMount } from 'svelte';
 
 import Outlet from './outlet.svelte';
-import { hydrators, preparePlace } from './state.js';
+import { hydrators, places, preparePlace, shells } from './state.js';
 
 // standalone helper so client-only SPAs that never import hydrate() pay zero bytes for svelte's hydrate()
-export const hydrate = async (router, options = {}) => {
+export const hydrate = async (router, { shell, props, ...options } = {}) => {
   if (!router) {
     return coreHydrate(router, options);
   }
-  if (options.mount === false || router.config.mount === false) {
+  if (shell) {
+    const { mount } = router.config;
+    const target = typeof mount === 'string' ? document.querySelector(mount) : mount;
+    if (!target) {
+      throw new Error(`Router: mount target '${mount}' not found`);
+    }
+    const hasDom = Boolean(target.firstChild);
     const sent = Object.keys(options.data ?? {});
-    const place = preparePlace(router);
-    const hydrated = coreHydrate(router, options);
-    const { adopt } = router.hydrating ?? {};
+    preparePlace(router);
     let served = null;
-    // svelte trusts html it takes over, so only the page the server drew is taken over, and not a later one of
-    // the same route. any other waits until the shell is up
+    const started = coreHydrate(router, { ...options, mount: false });
+    const { adopt } = router.hydrating ?? {};
+    // svelte trusts html it takes over, so only the page the server drew is hydrated;
+    // any mismatch (signed-out redirect, refusal, or empty mount) clears server html and mounts fresh
     if (adopt) {
       router.hydrating.adopt = (routes) => {
         adopt(routes);
@@ -24,8 +30,26 @@ export const hydrate = async (router, options = {}) => {
         served = isSame ? router.page : null;
       };
     }
-    place.isServed = () => served !== null && router.page === served;
-    return hydrated;
+    await started;
+    if (!router.navigator.attached) {
+      places.set(router, null);
+      return router;
+    }
+    const shellProps = { router, ...(typeof props === 'function' ? props(router) : props) };
+    const canAdopt = hasDom && served !== null && router.page === served;
+    try {
+      if (!canAdopt) {
+        target.replaceChildren();
+      }
+      const app = (canAdopt ? svelteHydrate : svelteMount)(shell, { target, props: shellProps });
+      shells.set(router, app);
+    }
+    catch (error) {
+      places.set(router, null);
+      router.stop();
+      throw error;
+    }
+    return router;
   }
   hydrators.set(router, (view, target) => {
     const mountView = router.hydrating?.dom ? svelteHydrate : svelteMount;

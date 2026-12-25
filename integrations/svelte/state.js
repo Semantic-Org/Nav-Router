@@ -10,6 +10,9 @@ export const after = [];
 // root mount hook registered by hydrate() while adopting server HTML, keeping svelte's hydrate() out of SPA bundles
 export const hydrators = new WeakMap();
 
+// mounted shell component owned by hydrate({ shell }), unmounted cleanly when router.stop() runs
+export const shells = new WeakMap();
+
 // a place filled before anything shows it: on a server, or by hydrate() for a RouterView
 export const preparePlace = (router) => {
   const place = {
