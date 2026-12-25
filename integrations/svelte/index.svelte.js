@@ -4,7 +4,7 @@ import { flushSync, mount, unmount, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import Outlet from './outlet.svelte';
-import { after, places } from './state.js';
+import { after, hydrators, places } from './state.js';
 
 // flushSync is synchronous and global, so active batch depth stays off window.router
 let batchDepth = 0;
@@ -48,7 +48,22 @@ export class SvelteView extends View {
       target.fills.set(slot, this);
     }
     else {
-      this.app = mount(Outlet, { target, props: { view: this } });
+      const hydrateRoot = hydrators.get(this.router);
+      if (hydrateRoot) {
+        // defer root hydration until the batch finishes filling layouts, child routes, and named slots
+        after.push(() => {
+          if (!this.destroyed) {
+            hydrateRoot(this, target);
+          }
+        });
+      }
+      else {
+        // core's own hydrate() keeps the server's html, and mount() would add a second page to it
+        if (this.router.hydrating?.dom) {
+          target.replaceChildren();
+        }
+        this.app = mount(Outlet, { target, props: { view: this } });
+      }
     }
   }
 

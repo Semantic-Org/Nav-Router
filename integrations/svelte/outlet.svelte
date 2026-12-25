@@ -21,5 +21,5 @@
 {/each}<svelte:boundary onerror={(error) => view.fail(error)}>
   <!-- view.names is read here so a layout sees a slot that is filled for the first time -->
   <view.view {...view.props} {...view.names && slots} />
-  {#snippet failed()}{/snippet}
+  {#snippet failed(error)}{#if !view.failed}{@const _ = view.fail(error)}{/if}{/snippet}
 </svelte:boundary>

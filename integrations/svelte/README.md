@@ -45,7 +45,7 @@ const app = router({
 app.start();
 ```
 
-It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app. It has no server rendering yet, and renders in the browser only for now.
+It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app. Server rendering and client hydration are available via `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`.
 
 Routes can live in files of their own. A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 
@@ -77,6 +77,36 @@ export const app = router({
 ```
 
 `<RouterView>` starts the router before sibling `onMount` / `$effect` hooks run, and stops it when unmounted. Anything set with `setContext()` above `<RouterView>` reaches every layout, named slot, page, and status view. Do not also call `app.start()`, and in layouts render `{@render children?.()}` rather than `<RouterView />`. A page whose cleanup throws as the app unmounts `<RouterView>` reaches the app instead of `onError`, matching plain Svelte. With more than one router on the page, read state directly on the router you mean (`app.page`) instead of `getRouter()`.
+
+## Server rendering and hydration
+
+Render a request on the server with `renderPage()` from `@nav-router/svelte/server`, passing a factory that creates a fresh router per request so concurrent requests never share state:
+
+```js
+// server.js
+import { renderPage } from '@nav-router/svelte/server';
+import { createApp } from './router.js';
+
+const { status, location, title, html, head, data } = await renderPage(
+  request.url,
+  () => createApp(requestUser),
+);
+// Escape `<` before embedding JSON in a <script> tag, and HTML-escape `title` in <title>:
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+```
+
+On the client, call `hydrate(app, { data })` from `@nav-router/svelte/hydrate` instead of `app.start()` to adopt the server HTML without re-running `data()`:
+
+```js
+// client.js
+import { hydrate } from '@nav-router/svelte/hydrate';
+import { createApp } from './router.js';
+
+const app = createApp();
+await hydrate(app, { data: window.__NAV_DATA__ });
+```
+
+With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ shell: App }` to `renderPage()` on the server, and on the client call `await hydrate(app, { data, mount: false })` before `svelteHydrate(App, { target })`. What `data()` returns must survive JSON serialization; external signals read only inside `data()` start tracking on the next navigation or `reload()`.
 
 ## TypeScript
 

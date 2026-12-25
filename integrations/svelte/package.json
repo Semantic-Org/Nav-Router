@@ -34,14 +34,28 @@
       "types": "./index.d.ts",
       "svelte": "./index.svelte.js",
       "default": "./index.svelte.js"
+    },
+    "./hydrate": {
+      "types": "./hydrate.d.ts",
+      "svelte": "./hydrate.js",
+      "default": "./hydrate.js"
+    },
+    "./server": {
+      "types": "./server.d.ts",
+      "svelte": "./server.js",
+      "default": "./server.js"
     }
   },
   "files": [
+    "hydrate.d.ts",
+    "hydrate.js",
     "index.svelte.js",
     "index.d.ts",
     "outlet.svelte",
     "router-place.svelte",
     "router-view.svelte",
+    "server.d.ts",
+    "server.js",
     "slot-snippet.svelte",
     "state.js",
     "README.md",
