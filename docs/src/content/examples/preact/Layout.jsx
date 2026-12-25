@@ -1,24 +1,13 @@
-import { href, isActive, isCurrent } from '@nav-router/preact/signals';
+import { NavLink, useRouter } from '@nav-router/preact/signals';
 import { useSignal } from '@preact/signals';
 
-function NavLink({ to, args, exact, children }) {
-  const current = isCurrent(to, args)
-    ? 'page'
-    : !exact && isActive(to, args)
-    ? 'true'
-    : undefined;
-  return (
-    <a href={href(to, args)} aria-current={current}>
-      {children}
-    </a>
-  );
-}
-
 export function AppLayout({ children }) {
+  const isLoading = useRouter((router) => Boolean(router.pending));
+
   return (
     <>
-      <nav class='menu'>
-        <NavLink to='home' exact>Home</NavLink>
+      <nav class={isLoading ? 'menu is-loading' : 'menu'}>
+        <NavLink to='home'>Home</NavLink>
         <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
         <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>
       </nav>

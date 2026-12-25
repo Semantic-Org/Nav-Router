@@ -13,18 +13,18 @@ updated: 2026-12-25
    npm install nav-router @nav-router/preact preact
    ```
 
-2. **Write a root layout.** A layout is a Preact component that renders `{children}` where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
+2. **Write a root layout.** A layout is a Preact component that renders `{children}` where the active page belongs. Use [`<NavLink>`](/api/preact/#navlink) for menu items that mark the active route:
 
    ```jsx title="src/Layout.jsx"
-   import { href } from '@nav-router/preact';
+   import { NavLink } from '@nav-router/preact';
 
    export function AppLayout({ children }) {
      return (
        <div class="app">
          <header>
            <nav>
-             <a href={href('home')}>Home</a>
-             <a href={href('post', { slug: 'hello-world' })}>Hello World</a>
+             <NavLink to="home">Home</NavLink>
+             <NavLink to="post" args={{ slug: 'hello-world' }}>Hello World</NavLink>
            </nav>
          </header>
          <main>{children}</main>
@@ -33,7 +33,7 @@ updated: 2026-12-25
    }
    ```
 
-   Clicks on same-origin links are intercepted through the browser Navigation API, so no custom link component is needed.
+   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
 
 3. **Write your page components.** Each route view receives its loaded data and URL parameters as props:
 
@@ -86,7 +86,7 @@ updated: 2026-12-25
    render(<RouterView router={router} />, document.getElementById('app'));
    ```
 
-   Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
+   Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be async and [fetch from your API](/guides/loading-data/).
 
    If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
@@ -95,7 +95,7 @@ Try this setup live in the [Preact example](/examples/preact/).
 
 ## Reactive state with Preact Signals
 
-Apps using Preact Signals can import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track signals automatically:
+Apps using Preact Signals can import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track signals directly:
 
 ```jsx title="src/signals-app.jsx"
 import { createRouter, RouterView } from '@nav-router/preact/signals';
@@ -126,4 +126,4 @@ Updating `showArchived.value` re-runs the active loader in place without calling
 
 - **[Layouts and slots](/guides/layouts-and-slots/):** nest layouts and fill named slots from child routes.
 - **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
-- **[Preact API reference](/api/preact/):** reference for `useRouter()`, `RouterView`, and the signals entry point.
+- **[Preact API reference](/api/preact/):** reference for `NavLink`, `useRouter()`, `RouterView`, and the signals entry point.

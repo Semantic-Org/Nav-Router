@@ -1,6 +1,6 @@
-import type { AnyRoutes, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
+import type { AnyRoutes, LinkTo, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
 import { Router, View } from 'nav-router';
-import type { ComponentChildren, ComponentClass, VNode } from 'preact';
+import type { ComponentChildren, ComponentClass, JSX, VNode } from 'preact';
 
 export * from 'nav-router';
 
@@ -123,3 +123,26 @@ export function RouterView(props: { router: Router<any> }): VNode | null;
  * @see {@link https://navrouter.dev/api/preact/#userouter useRouter}
  */
 export function useRouter<Selected>(read: (router: RegisteredRouter) => Selected): Selected;
+
+/**
+ * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ *
+ * @see {@link https://navrouter.dev/api/preact/#navlink NavLink}
+ */
+export type NavLinkProps = LinkTo & Omit<JSX.IntrinsicElements['a'], 'href'>;
+
+/**
+ * A link to a route that says when somebody is there, for a menu. On that page it has
+ * `aria-current="page"`, and on a page inside that section `aria-current="true"`, so `a[aria-current]`
+ * styles both. Any other link is an `<a>` with `href()`.
+ *
+ * @param props - `to` and `args`, and any attribute of an `<a>`
+ *
+ * @example
+ * ```tsx
+ * <NavLink to='team' args={{ org: 'acme' }} class='tab'>Team</NavLink>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/preact/#navlink NavLink}
+ */
+export function NavLink(props: NavLinkProps): VNode;

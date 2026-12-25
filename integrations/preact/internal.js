@@ -1,4 +1,5 @@
 import { getRouter, Router, setRouter, View } from 'nav-router';
+import { navLinkProps } from 'nav-router/internal/nav-link';
 import { Component, h, options, render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
@@ -574,5 +575,23 @@ export const useRouter = (read) => {
   }, []);
   return state.shown;
 };
+
+// a link that says when it leads to this page, or to a section this page is in:
+// <NavLink to='member' args={{ id: 'ada' }}>. preact 10 keeps ref on the vnode rather than props
+export const NavLink = /* @__PURE__ */ (() => {
+  const NavLink = ({ to, args, ...props }) => {
+    const link = useRouter((router) => navLinkProps(router, to, args, props));
+    return h('a', { ...link, ...props });
+  };
+  const prev = options.vnode;
+  options.vnode = (vnode) => {
+    if (vnode.type === NavLink && vnode.ref !== undefined) {
+      vnode.props = { ...vnode.props, ref: vnode.ref };
+      vnode.ref = undefined;
+    }
+    prev?.(vnode);
+  };
+  return NavLink;
+})();
 
 export const preactRouter = (options) => new PreactRouter(options);

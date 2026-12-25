@@ -1,5 +1,6 @@
 export * from 'nav-router';
 export {
+  NavLink,
   PreactRouter,
   preactRouter,
   preactRouter as createRouter,

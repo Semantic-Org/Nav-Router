@@ -1,4 +1,5 @@
 import { href, invalidate } from '@nav-router/preact/signals';
+import { useSignal } from '@preact/signals';
 
 import { follow } from './api.js';
 
@@ -23,19 +24,27 @@ export function Member({ params, data }) {
     <article>
       <h1>{data.member.name}</h1>
       <p>{data.member.role} at {data.team.name}</p>
-      <FollowButton id={params.id} followers={data.member.followers} />
+      <FollowButton key={params.id} id={params.id} followers={data.member.followers} />
     </article>
   );
 }
 
 function FollowButton({ id, followers }) {
+  const saving = useSignal(false);
+
   async function onClick() {
-    await follow(id);
-    // loads this member again, and leaves the team alone
-    invalidate('member');
+    saving.value = true;
+    try {
+      await follow(id);
+      // loads this member again, and leaves the team alone
+      await invalidate('member').finished.catch(() => {});
+    }
+    finally {
+      saving.value = false;
+    }
   }
 
-  return <button type='button' onClick={onClick}>Follow · {followers}</button>;
+  return <button type='button' disabled={saving.value} onClick={onClick}>Follow · {followers}</button>;
 }
 
 export const Loading = () => <p class='muted'>Loading…</p>;
