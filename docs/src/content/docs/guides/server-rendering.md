@@ -1,0 +1,120 @@
+---
+title: Server rendering
+lede: This guide covers how to render the first page on a server with the routes you already have, and take it over in the browser without loading its data again.
+updated: 2026-12-25
+---
+
+The server renders the one document a person arrives at, by a link or a reload. Every navigation after that is the browser's, as in an app with no server. Two imports do it: `renderPage()` from `nav-router/server` and `hydrate()` from `nav-router/hydrate`. Neither is in the bundle of an app that doesn't import it.
+
+## One router for each request
+
+A server answers many people at once, so wrap your routes in a function that makes a new router each time it is called. The browser calls the same function once:
+
+```js title="app.js"
+import { createRouter } from 'nav-router';
+import { loadMember } from './members.js';
+
+// a string view writes out whatever it is given, so escape what comes from data or from the address
+export const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: () => '<nav><a href="/">Home</a> <a href="/members/7">Ada</a> <a href="/account">Account</a></nav><main><slot></slot></main>',
+    statusViews: {
+      notFound: () => '<h1>No such page</h1>',
+      forbidden: () => '<h1>Sign in to see this</h1>',
+      error: () => '<h1>Something went wrong</h1>',
+    },
+    index: { name: 'home', view: () => '<h1>Home</h1>' },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: ({ data }) => `<h1>${text(data.member.name)}</h1>`,
+      },
+      account: {
+        path: '/account',
+        permission: ({ user }) => Boolean(user),
+        view: ({ user }) => `<h1>Account of ${text(user.name)}</h1>`,
+      },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
+## Render a page on the server
+
+`renderPage(url, createApp)` runs the guards and `data` functions for `url`, and returns the page as a string with what the response needs beside it:
+
+```js title="server.js"
+import { createServer } from 'node:http';
+import { renderPage } from 'nav-router/server';
+import { createApp, text } from './app.js';
+import { readSession } from './session.js';
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, { 'content-type': 'text/html; charset=utf-8' }).end(document(page, user));
+}).listen(3000);
+```
+
+| Returned | What it holds |
+| --- | --- |
+| `status` | `200` for a page. `302` where a `redirect` sent the reader on, or a guard sent them to `signInRoute`. `403` where a guard refused and a `forbidden` view is shown. `404` for an address no route matches, or a `data` that returned `notFound()`. `500` where `data` or a view threw. |
+| `location` | Where to send the reader when `status` is `302`, otherwise `null`. |
+| `title` | The page's title, as plain text. Escape it as you write it into the document. |
+| `html` | The layouts, slots and page for this address, ready to go inside your mount element. Empty for a redirect. |
+| `data` | What each route's `data` returned, for `hydrate()` to use in the browser. |
+
+`renderPage()` takes a function and calls it once for the request. Hand it a router made once for everybody and it refuses.
+
+The data goes into the page as JSON, and a `<` in it has to be escaped as above. A member whose name holds `</script>` would otherwise end the tag, and whatever follows the name would run.
+
+## Take the page over in the browser
+
+`hydrate()` starts the router on the HTML that is already there. The `data` functions don't run again for this first page, no loading view shows, and the next click is handled in the browser:
+
+```js title="client.js"
+import { hydrate } from 'nav-router/hydrate';
+import { createApp } from './app.js';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
+Call `hydrate()` in place of `start()`.
+
+## What to know before you ship
+
+- **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
+- **A page is taken over as the server drew it, for whoever the server read.** What only a signed-in person may see belongs on a page with a guard. A view with no guard that shows more to somebody signed in is not drawn again when the browser has nobody: the routes are the same on both sides, so the server's HTML stays. Give the browser the same user the server read, as `client.js` does above, and the guards answer the same way on both sides.
+- **Where the two sides disagree, the browser wins.** If a guard lets the reader in on the server and refuses in the browser, or a load that failed on the server works in the browser, the server's HTML is cleared and the page is drawn as `start()` would draw it.
+- **A string view writes out whatever it is given.** That is as true on the server as in the browser. Escape text from `data` and from the address, as `text()` does above.
