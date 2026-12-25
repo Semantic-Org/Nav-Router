@@ -1,12 +1,12 @@
 ---
 title: Navigation and links
-lede: This guide covers how standard HTML links and GET forms work alongside programmatic navigation helpers and scroll restoration.
+lede: Link between routes with HTML anchors and GET forms alongside typed URL helpers and scroll restoration.
 updated: 2026-12-25
 ---
 
 ## Links and GET forms
 
-Because `nav-router` listens directly to the browser's Navigation API, you write ordinary HTML links and GET forms without custom wrapper components:
+The router intercepts same-origin clicks on HTML links and GET form submissions that match a declared route:
 
 ```html
 <a href="/teams/acme/members">Members</a>
@@ -17,63 +17,52 @@ Because `nav-router` listens directly to the browser's Navigation API, you write
 </form>
 ```
 
-Browser-native link and form behaviors pass straight through without router interference. Only same-origin navigations matching a declared route are intercepted:
+Other browser navigations pass straight through:
 
-- **New tabs and modifier keys** — `target="_blank"`, middle-clicks, and Cmd/Ctrl/Shift-clicks open natively in the browser.
-- **Downloads and external links** — links with `rel="external"`, a `download` attribute, or a cross-origin URL bypass the router.
-- **Unmatched URLs and POST forms** — URLs that match no route and `<form method="post">` submissions fall through to standard browser navigation.
-- **Same-page hash jumps** — `#hash` links on the current URL scroll to the target element without re-running guards or `data`.
+- **New tabs and modifier keys** — `target="_blank"`, middle-clicks, and Cmd/Ctrl/Shift-clicks
+- **Downloads and external links** — `download` attributes, `rel="external"`, and cross-origin URLs
+- **Unmatched URLs and POST forms** — paths matching no route and `<form method="post">` submissions
+- **Same-page hash jumps** — `#hash` links on the current URL scroll without re-running guards or `data`
 
 ## Building URLs with href
 
-Hardcoding URL paths scatters route structure across templates and makes refactoring fragile. Call [`href()`](/api/router/#href) with a route name and a flat arguments object so path patterns stay in one place:
+Call [`href()`](/api/router/#href) with a route name and a flat arguments object to build URLs from your route definitions:
 
 ```js
 import { href } from 'nav-router';
 
-// Path parameters fill segments; remaining keys serialize as query parameters
 href('issues', { org: 'acme', status: 'closed', page: 2 });
 // => '/projects/acme/issues?status=closed&page=2'
 
-// Default query values are omitted; Boolean flags serialize as bare keys
 href('issues', { org: 'acme', status: 'open', archived: true });
 // => '/projects/acme/issues?archived'
 ```
 
-- **Flat argument splitting** — keys declared as `:params` on the target route fill path segments and throw if a required value is missing, while every other key becomes a query parameter.
-- **Clean query strings** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
-- **Query carry-over and hashes** — pass `{ keepQuery: true }` as the third argument to preserve active query values, or `{ hash: 'comments' }` to append `#comments`.
+- **Path and query splitting** — declared `:params` fill path segments and throw when missing, while remaining keys serialize as query parameters.
+- **Default omission** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
+- **Carry-over and hashes** — pass `{ keepQuery: true }` as the third argument to preserve current query values, or `{ hash: 'comments' }` to append `#comments`.
 
 ## Programmatic navigation
 
-Import navigation helpers from `nav-router` or your framework package to move between pages from event handlers and form actions:
+Import navigation helpers from `nav-router` or your framework package:
 
 ```js
 import { back, navigate, reload, replace, update } from 'nav-router';
 
-// Navigate to a route and optionally wait for data and rendering to finish
 await navigate('member', { org: 'acme', id: 42 }).finished;
-
-// Replace the current history entry instead of pushing a new one
 replace('onboarding-complete');
-
-// Merge parameter or query changes into the current URL in place
 update({ status: 'closed', q: undefined });
-
-// Re-run guards and data after saving changes on the server
 await reload().finished;
-
-// Step back inside your app, or fall back when opened directly in a new tab
 back('projects', { org: 'acme' });
 ```
 
-- **[`update()`](/api/update/)** — merges keys into the current route's parameters and query string using `history: 'replace'` while keeping scroll and focus untouched. Pass `undefined` to remove a key.
-- **[`reload()`](/api/router/#reload)** — re-runs `identity`, guards, and `data` for the current URL without a full browser refresh.
-- **[`back()`](/api/router/#back)** — steps back when `router.canGoBack` is `true`, meaning the previous history entry belongs to this router. When someone opens a deep link in a new tab or arrives from another site, it navigates to your fallback route instead; try it in the [Back and forward](/examples/back-and-forward/) playground.
+- **[`update()`](/api/update/)** — merges parameter or query keys into the current URL with `history: 'replace'`, keeping scroll and focus in place; pass `undefined` to remove a key.
+- **[`reload()`](/api/router/#reload)** — re-runs `identity`, guards, and `data` for the current URL in place.
+- **[`back()`](/api/router/#back)** — steps back when `router.canGoBack` is `true`, or navigates to your fallback route when opened directly in a new tab; try the [Back and forward example](/examples/back-and-forward/).
 
 ## Styling active links
 
-Highlight a parent navigation item while any child route beneath it is open with [`isActive()`](/api/is-active/), or match only the exact leaf page with [`isCurrent()`](/api/is-active/#iscurrent):
+Check [`isActive()`](/api/is-active/) to match a route and any child beneath it, or [`isCurrent()`](/api/is-active/#iscurrent) to match only the exact leaf page:
 
 :::truth
 | Call | On /settings | On /settings/billing |
@@ -83,10 +72,9 @@ Highlight a parent navigation item while any child route beneath it is open with
 | `isCurrent('billing')` | false | true |
 :::
 
-Pass an arguments object as the second parameter when a link should only highlight for specific route values. Each framework updates active link state in its own idiom:
+Framework packages export `<NavLink>` for navigation menus, setting `aria-current` on exact matches and active parent sections:
 
-```js for="core" label="Vanilla JS"
-// nav.js
+```js for="core" title="nav.js"
 import { isActive } from 'nav-router';
 
 router.subscribe(() => {
@@ -95,8 +83,7 @@ router.subscribe(() => {
 });
 ```
 
-```jsx for="react" label="React"
-// Menu.jsx
+```jsx for="react" title="Menu.jsx"
 import { NavLink } from '@nav-router/react';
 
 export function Menu() {
@@ -109,22 +96,20 @@ export function Menu() {
 }
 ```
 
-```jsx for="preact" label="Preact"
-// NavLink.jsx
-import { href, isActive, useRouter } from '@nav-router/preact';
+```jsx for="preact" title="Menu.jsx"
+import { NavLink } from '@nav-router/preact';
 
-export function NavLink({ to, args, children }) {
-  const active = useRouter(() => isActive(to, args));
+export function Menu() {
   return (
-    <a href={href(to, args)} class={active ? 'active' : undefined}>
-      {children}
-    </a>
+    <nav>
+      <NavLink to="member" args={{ id: 42 }}>Profile</NavLink>
+      <NavLink to="settings">Settings</NavLink>
+    </nav>
   );
 }
 ```
 
-```jsx for="solid" label="Solid"
-// Menu.jsx
+```jsx for="solid" title="Menu.jsx"
 import { NavLink } from '@nav-router/solid';
 
 export function Menu() {
@@ -137,8 +122,7 @@ export function Menu() {
 }
 ```
 
-```vue for="vue" label="Vue"
-<!-- Menu.vue -->
+```vue for="vue" title="Menu.vue"
 <script setup>
 import { NavLink } from '@nav-router/vue';
 </script>
@@ -151,24 +135,20 @@ import { NavLink } from '@nav-router/vue';
 </template>
 ```
 
-```svelte for="svelte" label="Svelte"
-<!-- Menu.svelte -->
+```svelte for="svelte" title="Menu.svelte"
 <script>
-  import { href, isActive } from '@nav-router/svelte';
+  import { NavLink } from '@nav-router/svelte';
 </script>
 
 <nav>
-  <a href={href('member', { id: 42 })} class:active={isActive('member', { id: 42 })}>
-    Profile
-  </a>
-  <a href={href('settings')} class:active={isActive('settings')}>Settings</a>
+  <NavLink to="member" args={{ id: 42 }}>Profile</NavLink>
+  <NavLink to="settings">Settings</NavLink>
 </nav>
 ```
 
-In TypeScript, type custom link components with `LinkTo` so route names and their required `args` are checked together at every call site:
+In TypeScript, type menu wrappers with `NavLinkProps` or custom link helpers with `LinkTo` so route names and arguments are checked together:
 
-```ts for="core" label="Vanilla JS"
-// nav-link.ts
+```ts for="core" title="nav-link.ts"
 import { href, isActive, type LinkTo } from 'nav-router';
 
 export function navLinkState({ to, args }: LinkTo) {
@@ -179,8 +159,7 @@ export function navLinkState({ to, args }: LinkTo) {
 }
 ```
 
-```tsx for="react" label="React"
-// Tab.tsx
+```tsx for="react" title="Tab.tsx"
 import { NavLink, type NavLinkProps } from '@nav-router/react';
 
 export const Tab = (props: NavLinkProps) => (
@@ -190,23 +169,17 @@ export const Tab = (props: NavLinkProps) => (
 );
 ```
 
-```tsx for="preact" label="Preact"
-// NavLink.tsx
-import { href, isActive, useRouter, type LinkTo } from '@nav-router/preact';
-import type { ComponentChildren } from 'preact';
+```tsx for="preact" title="Tab.tsx"
+import { NavLink, type NavLinkProps } from '@nav-router/preact';
 
-export function NavLink({ to, args, children }: LinkTo & { children?: ComponentChildren }) {
-  const active = useRouter(() => isActive(to, args));
-  return (
-    <a href={href(to, args)} class={active ? 'active' : undefined}>
-      {children}
-    </a>
-  );
-}
+export const Tab = (props: NavLinkProps) => (
+  <li class="tab">
+    <NavLink {...props} />
+  </li>
+);
 ```
 
-```tsx for="solid" label="Solid"
-// Tab.tsx
+```tsx for="solid" title="Tab.tsx"
 import { NavLink, type NavLinkProps } from '@nav-router/solid';
 
 export const Tab = (props: NavLinkProps) => (
@@ -216,8 +189,7 @@ export const Tab = (props: NavLinkProps) => (
 );
 ```
 
-```ts for="vue" label="Vue"
-// tab.ts
+```ts for="vue" title="tab.ts"
 import { NavLink, type NavLinkProps } from '@nav-router/vue';
 import { type FunctionalComponent, h } from 'vue';
 
@@ -227,35 +199,33 @@ export const Tab: FunctionalComponent<NavLinkProps> = (props, { slots }) =>
 Tab.inheritAttrs = false;
 ```
 
-```svelte for="svelte" label="Svelte"
-<!-- NavLink.svelte -->
+```svelte for="svelte" title="Tab.svelte"
 <script lang="ts">
-  import { href, isActive, type LinkTo } from '@nav-router/svelte';
-  import type { Snippet } from 'svelte';
+  import { NavLink, type NavLinkProps } from '@nav-router/svelte';
 
-  let { to, args, children }: LinkTo & { children?: Snippet } = $props();
+  let props = $props() as NavLinkProps;
 </script>
 
-<a href={href(to, args)} class:active={isActive(to, args)}>
-  {@render children?.()}
-</a>
+<li class="tab">
+  <NavLink {...props} />
+</li>
 ```
 
 :::for[vue]
-The link is a function because Vue's compiler can't read `NavLinkProps` or `LinkTo` inside `defineProps()`.
+The link wrapper is a functional component because Vue's template compiler cannot resolve `NavLinkProps` inside `defineProps()`.
 :::
 
 ## Scroll and focus
 
-Moving to a new page scrolls to the top of the window or the target hash and resets focus once the view renders. Changing query parameters on the current route keeps scroll and focus in place so filter inputs never jump.
+Navigating to a new route scrolls to the top or target hash and resets focus after rendering. Query-only changes keep scroll and focus in place.
 
-Pass `resetScroll` or `resetFocus` to [`navigate()`](/api/router/#navigate) when a query change should jump back to the top, such as stepping to the next page of results:
+Pass `resetScroll` to [`navigate()`](/api/router/#navigate) when a query update should return to the top, such as stepping to the next page:
 
 ```js
 navigate('members', { page: 2 }, { resetScroll: true });
 ```
 
-On Back and Forward navigation, the browser restores window scroll position automatically. List inner scroll containers in `restoreScroll` so the router saves and restores their scroll offsets too:
+On Back and Forward, the browser restores window scroll position. Pass CSS selectors to `restoreScroll` to save and restore inner scroll containers too:
 
 ```js title="app.js"
 import { createRouter } from 'nav-router';
@@ -268,7 +238,8 @@ export const router = createRouter({
 });
 ```
 
-Loading records in your route [`data`](/guides/loading-data/) loader ensures full page height exists before scroll restores. When a view fetches rows after mounting instead, return a readiness promise from `onRender` during history traversal:
+:::details[Waiting for post-mount fetches before restoring scroll]
+Loading records in [route loaders](/guides/loading-data/) ensures page height exists before scroll restores. When a view fetches rows after mounting instead, return a readiness promise from `onRender` during history traversal and settle it even on failure:
 
 ```js title="app.js"
 import { createRouter } from 'nav-router';
@@ -281,5 +252,4 @@ export const router = createRouter({
   routes,
 });
 ```
-
-Settle that promise even if the request fails so the navigation does not stay pending. Clicking another link meanwhile still navigates immediately.
+:::

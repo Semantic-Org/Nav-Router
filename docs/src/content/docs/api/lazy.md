@@ -13,15 +13,11 @@ updated: 2026-12-25
 lazy(load)
 ```
 
-Wraps a `() => import(...)` loader for code-splitting route views, layouts, slots, or status views.
+Wraps a dynamic `import()` loader for code-splitting route views, layouts, slots, or status views. Because plain functions are valid views, the router only awaits and unwraps marked loaders:
 
-Plain functions are already valid views and components, so the router never invokes an unmarked function to probe for a Promise. Wrapping a dynamic import in `lazy()` tells the router to fetch and unwrap the module before rendering:
-
-- **Parallel with route data** — Matched lazy chunks download alongside `data` loaders instead of waiting for fetches to settle.
-- **Loaded once** — Resolved modules are cached across preloads and navigations, and cleared on failure so the next navigation retries. Pair with [`chunk-reload`](/plugins/chunk-reload/) to recover from stale deploy assets.
-- **Default or named exports** — Unwraps `module.default` automatically, or uses the value returned when you select a named export with `.then()`.
-
-**Example**
+- **Parallel with route data** — Matched chunks download alongside `data` loaders.
+- **Cached once loaded** — Resolved modules stay cached across preloads and navigations, and clear on failure so the next visit retries. Pair with [`chunk-reload`](/plugins/chunk-reload/) to recover from stale deploy assets.
+- **Default or named exports** — Unwraps `module.default`, or uses the value returned from `.then()`.
 
 ```js title="routes.js"
 import { createRouter, lazy } from 'nav-router';
@@ -33,13 +29,11 @@ const app = createRouter({
     notFound: lazy(() => import('./views/not-found.js')),
   },
   routes: [
-    // Default export (`export default function AnalyticsView() {}`)
     {
       name: 'analytics',
       path: '/analytics',
       view: lazy(() => import('./views/analytics.js')),
     },
-    // Named export (`export function BillingView() {}`)
     {
       name: 'billing',
       path: '/settings/billing',
@@ -57,5 +51,5 @@ const app = createRouter({
 isLazy(value)
 ```
 
-Checks whether `value` is a lazy view loader created by `lazy()`.
+Returns true when the given value is a loader created by `lazy()`.
 :::

@@ -20,12 +20,43 @@ export const fwById = (id) => FRAMEWORKS.find((f) => f.id === id) ?? FRAMEWORKS[
 // the framework a page belongs to, from its id (guides/solid/quickstart → solid), or null for a
 // page every framework shares
 export function frameworkOf(id) {
-  const segment = id.split('#')[0].split('/')[1];
+  const clean = id.split('#')[0];
+  if (clean === 'examples/first-router') { return 'core'; }
+  const segment = clean.split('/')[1];
   return FRAMEWORKS.find((f) => f.slug === segment)?.id ?? null;
 }
 
-// the same page for another framework: guides/solid/quickstart → guides/react/quickstart
-export function swapFramework(id, fw) {
-  const [section, , ...rest] = id.split('/');
-  return [section, fwById(fw).slug, ...rest].join('/');
+const VIEW_GUIDE = {
+  core: 'dom-views',
+  react: 'components',
+  preact: 'components',
+  solid: 'views',
+  vue: 'components',
+  svelte: 'components',
+};
+
+// the same page for another framework: guides/solid/quickstart → guides/react/quickstart, falling
+// back to the target integration's entry page when a framework-specific subpage has no 1:1 twin
+export function swapFramework(id, fw, written = null) {
+  const clean = id.split('#')[0];
+  const [section, , ...rest] = clean.split('/');
+  const slug = fwById(fw).slug;
+  if (section === 'examples') {
+    return fw === 'core' ? 'examples/first-router' : `examples/${slug}`;
+  }
+  if (section === 'api') {
+    return fw === 'core' ? 'api/router' : `api/${slug}`;
+  }
+  if (section === 'guides') {
+    const subpage = rest.join('/');
+    const entry = fw === 'core' ? 'dom-views' : 'quickstart';
+    const candidates = [`guides/${slug}/${subpage}`];
+    if (['components', 'views', 'dom-views'].includes(subpage)) {
+      candidates.push(`guides/${slug}/${VIEW_GUIDE[fw]}`);
+    }
+    candidates.push(`guides/${slug}/${entry}`);
+    const unique = [...new Set(candidates)];
+    return unique.find((c) => !written || written.has(c)) ?? unique[0];
+  }
+  return [section, slug, ...rest].join('/');
 }

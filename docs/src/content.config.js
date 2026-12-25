@@ -50,7 +50,7 @@ const examples = defineCollection({
     // the files shown as editor tabs, in order; every file in the folder still builds
     tabs: z.array(z.string()),
     // what to do in the preview to see the point of the example
-    try: z.array(z.string()),
+    try: z.array(z.string()).default([]),
     related: z.array(z.object({ title: z.string(), href: z.string() })).default([]),
   }),
 });

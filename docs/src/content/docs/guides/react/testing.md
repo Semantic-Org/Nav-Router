@@ -1,14 +1,14 @@
 ---
 title: Testing
-lede: This guide covers testing React routes and components in Vitest with jsdom, in a real browser, and in plain Node.
+lede: Test React routes and components in Vitest or plain Node.
 updated: 2026-12-25
 ---
 
-Environments like jsdom do not ship the browser Navigation API natively. Importing `@nav-router/polyfill/sync` installs a synchronous Navigation API environment so your route and component tests run directly in Vitest.
+Simulated DOM environments like jsdom omit the browser Navigation API. Import `@nav-router/polyfill/sync` in your test file or Vitest setup module to install a synchronous Navigation API environment.
 
 ## Component and route tests in Vitest
 
-Import `@nav-router/polyfill/sync` at the top of your test file or in a shared Vitest setup module, then render [`<RouterView>`](/api/react/#routerview) or mount your router into a container element:
+Import the synchronous polyfill, then render [`<RouterView>`](/api/react/#routerview) with React Testing Library:
 
 ```jsx title="app.test.jsx"
 import '@nav-router/polyfill/sync';
@@ -66,14 +66,14 @@ test('clicking a link loads and renders the member route', async () => {
 });
 ```
 
-Keep two habits in every test file so tests stay fast and isolated:
+Keep tests isolated across runs:
 
-- **Reset between tests:** restore the starting URL with `history.replaceState()` before each test and call `router.stop()` afterward so previous listeners detach.
-- **Zero out visual timers:** pass `loadingDelay: 0` and `loadingMin: 0` in a test that shows a loading view, so it never waits for either. A page that is ready sooner needs neither.
+- **Reset between tests:** restore the starting URL with `history.replaceState()` before each test and call `router.stop()` afterward.
+- **Zero out loading timers:** pass `loadingDelay: 0` and `loadingMin: 0` when asserting against loading views so tests do not wait on visual timers.
 
 ## Running in a real browser
 
-When testing native session history traversal, scroll restoration, or View Transitions, run the same test suite in Chromium with Vitest browser mode:
+To test native session history traversal, scroll restoration, or View Transitions, run the suite in Chromium with Vitest browser mode:
 
 ```sh
 npm install -D vitest @vitest/browser-playwright playwright @vitejs/plugin-react @testing-library/react
@@ -98,11 +98,11 @@ export default defineConfig({
 });
 ```
 
-In a real browser, remove the polyfill import so tests exercise native `window.navigation` events directly.
+Omit the polyfill import in browser mode so tests run against native `window.navigation`.
 
 ## Testing route matching in Node
 
-Calling `createRouter()` builds your route tree without requiring a DOM, so URL matching, link generation, and synchronous guards run in plain Node:
+`createRouter()` builds your route tree without a DOM, so URL matching, link formatting, and synchronous permission checks run in plain Node:
 
 ```js title="routes.test.js"
 import { canAccess, createRouter, href, setRouter } from '@nav-router/react';
@@ -121,4 +121,4 @@ test('matches typed routes and checks permissions', () => {
 });
 ```
 
-Call [`setRouter()`](/api/router/#setrouter) in Node tests so standalone helpers like [`href()`](/api/router/#href) know which router instance to read.
+Call [`setRouter()`](/api/router/#getrouter) in Node tests so standalone helpers like [`href()`](/api/router/#href) read that router instance.

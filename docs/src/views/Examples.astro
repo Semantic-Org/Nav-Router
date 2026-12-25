@@ -40,7 +40,6 @@ const lede = t(locale, 'examples.lede');
               <a class="example-card" href={localePath(`/${it.slug}/`, locale)}>
                 <h3>{it.entry.data.title}</h3>
                 <p set:html={inline(it.entry.data.description)} />
-                <p class="example-card-try"><span>{t(locale, 'examples.try')}</span> <span set:html={inline(it.entry.data.try[0])} /></p>
               </a>
             </li>
           ))}

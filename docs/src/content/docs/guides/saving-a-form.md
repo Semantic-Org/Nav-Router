@@ -1,14 +1,14 @@
 ---
 title: Saving a form
-lede: This guide covers how to handle form submissions and validation errors while refreshing active route data in place.
+lede: Submit form writes with `fetch()` and refresh active route data in place.
 updated: 2026-12-25
 ---
 
 ## Submitting a form
 
-Send form writes directly with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active route loaders in place. In the examples below, each member page renders inside a `people` section whose layout lists [every member](/guides/loading-data/).
+Send form writes with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active loaders. Here each member page renders inside a team section whose layout lists [every member](/guides/loading-data/).
 
-Wrap the request in a small helper that returns `null` when the update succeeds or an object of validation messages when it fails:
+Return `null` when the save succeeds or an object of field messages when it fails:
 
 ```js title="api.js"
 // null once it's saved, or what to show beside each field
@@ -25,10 +25,9 @@ export async function saveMember(id, body) {
 }
 ```
 
-Track pending submission state and field errors on the form, then await the router refresh before re-enabling the submit button:
+Hold pending state on the form until the request and router refresh finish:
 
-```js for="core" label="Vanilla JS"
-// member-form.js
+```js for="core" title="member-form.js"
 import { invalidate } from 'nav-router';
 import { saveMember } from './api.js';
 
@@ -64,8 +63,7 @@ export const memberForm = (member) => `
 `;
 ```
 
-```jsx for="react" label="React"
-// MemberForm.jsx
+```jsx for="react" title="MemberForm.jsx"
 import { invalidate } from '@nav-router/react';
 import { useState } from 'react';
 import { saveMember } from './api.js';
@@ -97,8 +95,7 @@ export function MemberForm({ member }) {
 }
 ```
 
-```jsx for="preact" label="Preact"
-// MemberForm.jsx
+```jsx for="preact" title="MemberForm.jsx"
 import { invalidate } from '@nav-router/preact';
 import { useState } from 'preact/hooks';
 import { saveMember } from './api.js';
@@ -130,8 +127,7 @@ export function MemberForm({ member }) {
 }
 ```
 
-```jsx for="solid" label="Solid"
-// MemberForm.jsx
+```jsx for="solid" title="MemberForm.jsx"
 import { invalidate } from '@nav-router/solid';
 import { createSignal, Show } from 'solid-js';
 import { saveMember } from './api.js';
@@ -163,8 +159,7 @@ export function MemberForm(props) {
 }
 ```
 
-```vue for="vue" label="Vue"
-<!-- MemberForm.vue -->
+```vue for="vue" title="MemberForm.vue"
 <script setup>
 import { invalidate } from '@nav-router/vue';
 import { reactive, ref } from 'vue';
@@ -196,8 +191,7 @@ async function onSubmit(event) {
 </template>
 ```
 
-```svelte for="svelte" label="Svelte"
-<!-- MemberForm.svelte -->
+```svelte for="svelte" title="MemberForm.svelte"
 <script>
   import { invalidate } from '@nav-router/svelte';
   import { saveMember } from './api.js';
@@ -226,26 +220,25 @@ async function onSubmit(event) {
 </form>
 ```
 
-- **Validation errors** — displaying returned field errors in place leaves every typed input value intact because no route reloads until the request succeeds.
-- **Refreshing layout and page data** — `invalidate('people')` re-runs the parent `people` loader and active child loaders together, updating the sidebar list and member heading in one pass.
-- **Holding pending state** — awaiting `.finished` keeps the button disabled on `Saving…` until fresh data renders on screen, which also works well before closing an edit modal.
-- **Ignoring superseded refreshes** — `.finished` rejects with an `AbortError` if the user clicks another link mid-refresh, so `.catch(() => {})` safely ignores the cancelled wait after the write has already succeeded.
-- **Preventing duplicate submits** — disabling the submit button blocks both extra clicks and pressing Enter inside an input while the request is in flight.
+- **Validation errors** — rendering field errors in place preserves typed input because no route reloads until the save succeeds.
+- **Layout and page refresh** — `invalidate('people')` re-runs the parent section and active child loaders together, updating the sidebar list and heading in one pass.
+- **Pending state** — awaiting `.finished` holds `Saving…` until fresh data renders, which also works before closing an edit modal.
+- **Superseded refreshes** — `.finished` rejects with an `AbortError` if the user clicks away mid-refresh, so `.catch(() => {})` ignores the cancelled wait.
+- **Duplicate submits** — disabling the submit button blocks extra clicks and Enter presses while the request is in flight.
 
 :::note[Form actions in React 19]{for="react"}
-React 19 resets uncontrolled form inputs after a `<form action>` finishes even when the server returns validation errors. Handling submission in `onSubmit` preserves what the user typed.
+React 19 resets uncontrolled inputs after a `<form action>` finishes even when validation fails. Handling submission in `onSubmit` preserves what the user typed.
 :::
 
 :::note[Solid 1]{for="solid"}
-Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a `value` binding writes its old value back over typed input as soon as something else in the same template updates, such as the disabled button.
+Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a controlled value binding overwrites typed text whenever sibling state updates.
 :::
 
 ## Resetting the form between records
 
-Navigating from Ada to Mo reuses the mounted route view and passes Mo's data in place. Without a key, text typed for Ada stays in the inputs and pressing Save writes it to Mo. Key the form by `data.member.id` so each member mounts a fresh form:
+Navigating from Ada to Mo reuses the mounted route view in place. Key the form by `data.member.id` so switching records mounts fresh inputs instead of carrying Ada's unsaved text onto Mo:
 
-```js for="core" label="Vanilla JS"
-// member.js
+```js for="core" title="member.js"
 import { escapeHtml, memberForm } from './member-form.js';
 
 export const Member = ({ data }) => `
@@ -254,8 +247,7 @@ export const Member = ({ data }) => `
 `;
 ```
 
-```jsx for="react" label="React"
-// Member.jsx
+```jsx for="react" title="Member.jsx"
 import { MemberForm } from './MemberForm.jsx';
 
 export function Member({ data }) {
@@ -268,8 +260,7 @@ export function Member({ data }) {
 }
 ```
 
-```jsx for="preact" label="Preact"
-// Member.jsx
+```jsx for="preact" title="Member.jsx"
 import { MemberForm } from './MemberForm.jsx';
 
 export function Member({ data }) {
@@ -282,8 +273,7 @@ export function Member({ data }) {
 }
 ```
 
-```jsx for="solid" label="Solid"
-// Member.jsx
+```jsx for="solid" title="Member.jsx"
 import { Show } from 'solid-js';
 import { MemberForm } from './MemberForm.jsx';
 
@@ -299,8 +289,7 @@ export function Member(props) {
 }
 ```
 
-```vue for="vue" label="Vue"
-<!-- Member.vue -->
+```vue for="vue" title="Member.vue"
 <script setup>
 import MemberForm from './MemberForm.vue';
 
@@ -313,8 +302,7 @@ defineProps(['data']);
 </template>
 ```
 
-```svelte for="svelte" label="Svelte"
-<!-- Member.svelte -->
+```svelte for="svelte" title="Member.svelte"
 <script>
   import MemberForm from './MemberForm.svelte';
 
@@ -328,12 +316,12 @@ defineProps(['data']);
 ```
 
 :::for[core]
-Vanilla JS string views render fresh HTML on each navigation, so switching members resets form inputs without an explicit key.
+String views render fresh HTML on each navigation, resetting inputs without a key.
 :::
 
 ## Navigating after a save
 
-When your form lives on a dedicated edit route, refresh the parent section and navigate to the member page once the save succeeds:
+On a dedicated edit route, invalidate the parent section and navigate once the save succeeds:
 
 ```js
 if (!errors) {
@@ -344,12 +332,12 @@ if (!errors) {
 }
 ```
 
-- **One combined load** — calling `invalidate('people')` right before `navigate()` refreshes the mounted section alongside the destination route in a single navigation.
-- **Check [`isCurrent()`](/api/is-active/#iscurrent) before navigating** — if the user already clicked away while the save was in flight, skipping `navigate()` keeps them on the page they moved to.
-- **Creating a new record** — call [`replace()`](/api/router/#replace) instead of `navigate()` after a create form succeeds so pressing Back skips the blank form.
+- **Single load** — calling `invalidate('people')` right before `navigate()` refreshes the kept section alongside the destination route.
+- **Guarding late saves** — checking [`isCurrent()`](/api/is-active/#iscurrent) avoids pulling the user back if they clicked away while the request was in flight.
+- **Create forms** — call [`replace()`](/api/router/#replace) instead of `navigate()` so pressing Back skips the blank form.
 
 ## Related
 
-- Standard `<form method="post">` elements [submit directly through the browser](/guides/navigation/#links-and-get-forms) as a full document request.
-- [`confirm-leave`](/plugins/confirm-leave/) prompts before the user navigates away from a form with unsaved changes.
-- [Loading data](/guides/loading-data/#when-data-re-runs) covers which parameter, query, and user changes re-run route loaders on their own.
+- Standard `<form method="post">` elements [submit through the browser](/guides/navigation/#links-and-get-forms) as a full document request.
+- [`confirm-leave`](/plugins/confirm-leave/) prompts before the user leaves a form with unsaved edits.
+- [Loading data](/guides/loading-data/#when-data-re-runs) covers which parameter, query, and user changes re-run route loaders.

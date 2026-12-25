@@ -1,14 +1,12 @@
 ---
 title: Writing a plugin
-lede: This guide covers how to extend router lifecycle hooks and package reusable behavior as a plugin module.
+lede: Extend router lifecycle hooks and package reusable behavior as a side-effect module.
 updated: 2026-12-25
 ---
 
 ## Side-effect modules
 
-Every official [plugin](/plugins/) is a side-effect module that wraps methods on `Router.prototype`. Because every framework router inherits from [`Router`](/api/router/), one plugin works across all integrations.
-
-Here is a minimal analytics plugin that reports settled page views:
+A [plugin](/plugins/) is a side-effect module that wraps methods on `Router.prototype`. Because every framework router inherits from core, one plugin works across all integrations:
 
 ```js title="analytics.js"
 import { Router } from 'nav-router';
@@ -27,17 +25,12 @@ proto.renderPage = async function(page, event = null) {
 };
 ```
 
-Keep two rules in mind whenever you wrap a prototype method:
-
-- **Delegate with `.call(this, ...)`** using the saved method reference so multiple plugins compose in import order
-- **Skip loading renders** when your logic targets settled pages, since `renderPage()` also runs while `page.status` is `'loading'`
+- **Forward with `.call(this, ...)`** using the saved method reference so multiple plugins compose in import order
+- **Skip loading renders** when targeting settled pages, since `renderPage()` also runs while `page.status` is `'loading'`
 
 ## Router settings and route options
 
-Keys declared on `Router.defaults` become router settings on `this.config`, while remaining keys configure the root [route](/api/route/):
-
-- **Router settings** — initialize your namespace on `Router.defaults` with `??=` and merge nested defaults when reading `this.config`
-- **Custom route options** — extra properties on any route definition copy onto its `Route` instance, where you can inspect `page.activeRoutes` from root to leaf
+Keys present on `Router.defaults` become router settings, while extra properties on a route definition copy onto the [route](/api/route/) instance:
 
 ```js title="analytics.js"
 const defaults = { endpoint: '/api/events' };
@@ -50,10 +43,9 @@ function isTrackable(page) {
 }
 ```
 
-Import the plugin once at startup before calling `createRouter()`:
+Import the plugin before creating your router:
 
-```js for="core" label="Vanilla JS"
-// app.js
+```js for="core" title="app.js"
 import './analytics.js';
 import { createRouter } from 'nav-router';
 import { HomeView, PreviewView } from './views.js';
@@ -70,8 +62,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```jsx for="react" label="React"
-// app.jsx
+```jsx for="react" title="app.jsx"
 import './analytics.js';
 import { createRouter } from '@nav-router/react';
 
@@ -87,8 +78,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```jsx for="preact" label="Preact"
-// app.jsx
+```jsx for="preact" title="app.jsx"
 import './analytics.js';
 import { createRouter } from '@nav-router/preact';
 
@@ -104,8 +94,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```jsx for="solid" label="Solid"
-// app.jsx
+```jsx for="solid" title="app.jsx"
 import './analytics.js';
 import { createRouter } from '@nav-router/solid';
 
@@ -121,8 +110,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```js for="vue" label="Vue"
-// app.js
+```js for="vue" title="app.js"
 import './analytics.js';
 import { createRouter } from '@nav-router/vue';
 import HomeView from './HomeView.vue';
@@ -140,8 +128,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```js for="svelte" label="Svelte"
-// app.js
+```js for="svelte" title="app.js"
 import './analytics.js';
 import { createRouter } from '@nav-router/svelte';
 import HomeView from './HomeView.svelte';
@@ -161,19 +148,19 @@ await app.start();
 
 ## Choosing a lifecycle seam
 
-Wrap only the prototype methods your feature needs:
+Wrap only the prototype methods your plugin needs:
 
-- **`start()` and `stop()`** — attach or remove document listeners and resources alongside the router lifetime
-- **`intercepted(matched, event)`** — run as soon as a navigation starts, paired with `settled(event)` and `failed(error, event)` as in [`announcer`](/plugins/announcer/) and [`timeline`](/plugins/timeline/)
-- **`applyCascade(matched, resolved, event)`** — wrap the state commit and DOM swap, as [`view-transitions`](/plugins/view-transitions/) does with `document.startViewTransition()`
-- **`renderPage(page, event)`** — run right before or after each page or loading view renders
-- **`onRouteCreated()`, `onRouteUpdated()`, and `onRouteDestroyed()`** — react when individual routes enter, update in place, or leave the active page
+- **`start()` and `stop()`** — attach or remove listeners and resources tied to the router lifetime
+- **`intercepted(matched, event)`** — run when navigation starts, paired with `settled(event)` and `failed(error, event)` as in [`announcer`](/plugins/announcer/) and [`timeline`](/plugins/timeline/)
+- **`applyCascade()`** — wrap the state commit and DOM swap, as [`view-transitions`](/plugins/view-transitions/) does with `document.startViewTransition()`
+- **`renderPage(page, event)`** — run before or after each page or loading view renders
+- **`onRouteCreated()`, `onRouteUpdated()`, and `onRouteDestroyed()`** — react as individual routes enter, update, or leave the active page
 
-You can also add helper methods to `Router.prototype`, or wrap `Navigator.prototype` lifecycle methods when listening for link hover and focus events.
+Wrap `Navigator.prototype` methods instead when listening for link hover or focus events, as in [`preload-intent`](/plugins/preload-intent/).
 
 ## Reactive route hooks
 
-When a custom route option accepts a function of route state, evaluate it through `this.evaluateHook()` inside route lifecycle hooks:
+Evaluate functional route options through `this.evaluateHook()` inside route lifecycle hooks:
 
 ```js title="meta-plugin.js"
 const proto = Router.prototype;
@@ -207,13 +194,11 @@ proto.onRouteDestroyed = function(route, context) {
 };
 ```
 
-- **Static values** pass through `evaluateHook()` unchanged
-- **Plain `Router` instances** invoke the function once with the route's view context
-- **[`ReactiveRouter`](/api/reactive-router/) instances** track reactive signals and data keys read inside the hook, calling `changed(next)` whenever a dependency updates while the route stays active
+Static values pass through unchanged, and plain routers call the function once with the route's view context. On [`ReactiveRouter`](/api/reactive-router/), `evaluateHook()` tracks signals and data keys read inside the hook and invokes your change callback whenever they update.
 
 ## Cleaning up per-router state
 
-Store per-instance state in a `WeakMap` keyed by the router instance rather than module globals so multiple routers in tests stay isolated. Release all listeners inside `stop()`:
+Store per-router state in a `WeakMap` so multiple routers in tests stay isolated, and release listeners when the router stops:
 
 ```js title="online-reload.js"
 import { Router } from 'nav-router';

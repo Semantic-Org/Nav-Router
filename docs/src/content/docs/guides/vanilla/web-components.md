@@ -1,14 +1,12 @@
 ---
 title: Web components
-lede: This guide covers using custom elements as route views and layouts with light DOM or open Shadow DOM slots.
+lede: Use custom elements as route views and layouts with light DOM or open Shadow DOM slots.
 updated: 2026-12-25
 ---
 
 ## Custom elements as views
 
-Because Vanilla JS routes render HTML markup directly, custom elements work in views, layouts, named slots, and status views without an adapter.
-
-Return custom element tags from your routes, and read loaded data or parameters from [`getRouter()`](/api/router/#getrouter) inside `connectedCallback()`:
+Custom elements work in views, layouts, named slots, and status views without an adapter. Return custom element tags from your routes and read route data from [getRouter()](/api/router/#getrouter) inside `connectedCallback()`:
 
 ```js title="member-editor.js"
 import { getRouter, navigate } from 'nav-router';
@@ -63,11 +61,11 @@ export const router = createRouter({
 await router.start();
 ```
 
-The browser runs your element's connect lifecycle when the route mounts and disconnects it when leaving the route or updating in place.
+The browser connects your element when the route mounts and disconnects it when leaving or updating in place.
 
 ## Layouts with open Shadow DOM
 
-A custom element used as a layout can declare `<slot>` outlets inside an open shadow root:
+A layout custom element can declare `<slot>` outlets inside an open shadow root:
 
 ```js title="team-shell.js"
 class TeamShell extends HTMLElement {
@@ -106,15 +104,13 @@ router.section({
 });
 ```
 
-When a layout element exposes an open `shadowRoot` containing a matching `<slot>`, the router appends child views as light DOM children and assigns matching slot names.
-
-Links inside a shadow root are intercepted too because the router listens to `window.navigation` rather than document click delegation.
+When a layout exposes an open shadow root with a matching `<slot>`, the router appends child views as light DOM children with matching slot names. Links inside a shadow root are intercepted directly through `window.navigation`.
 
 ## Light DOM and closed shadow roots
 
-- **Light DOM custom elements:** elements without a shadow root work like HTML layouts. Place `<slot></slot>` or named slots inside the host element, and child views swap directly into those outlets.
-- **Closed Shadow DOM:** because `element.shadowRoot` is `null` in closed mode, layouts cannot project child routes into a closed shadow root. Leaf views without child routes can still use closed shadow roots.
+- **Light DOM elements:** custom elements without a shadow root work like HTML layouts, swapping child views directly into `<slot>` elements inside the host.
+- **Closed Shadow DOM:** layouts cannot project child routes into a closed shadow root because `element.shadowRoot` is `null`. Leaf views without child routes can still use closed shadow roots.
 
 :::note[Register layout elements before mounting]
-Define layout custom elements with `customElements.define()` before the route renders, or inside a [`lazy()`](/api/lazy/) layout module, so their shadow root slots exist on connection.
+Define layout custom elements before the route renders, or inside a [lazy()](/api/lazy/) layout module, so their shadow root slots exist on connection.
 :::

@@ -1,14 +1,14 @@
 ---
 title: Guards and redirects
-lede: This guide covers how to redirect routes before they commit, protect pages with permissions, and guard unsaved edits.
+lede: Redirect routes before commit and restrict access with permission guards.
 updated: 2026-12-25
 ---
 
 ## Redirecting routes
 
-Add `redirect` to a route when an old path has moved or a section URL should land on a default child tab. Pass a route name, path, or function:
+Set `redirect` on a route to forward moved paths or send a section URL to a default child. Pass a route name, path, or function:
 
-```js for="core" label="routes.js"
+```js for="core" title="routes.js"
 import { href } from 'nav-router';
 import { MembersView, ProfileView } from './views.js';
 
@@ -30,7 +30,7 @@ export const routes = [
 ];
 ```
 
-```jsx for="react" label="routes.jsx"
+```jsx for="react" title="routes.jsx"
 import { href } from '@nav-router/react';
 import { MembersPage, ProfilePage } from './pages.jsx';
 
@@ -47,7 +47,7 @@ export const routes = [
 ];
 ```
 
-```jsx for="preact" label="routes.jsx"
+```jsx for="preact" title="routes.jsx"
 import { href } from '@nav-router/preact';
 import { MembersPage, ProfilePage } from './pages.jsx';
 
@@ -64,7 +64,7 @@ export const routes = [
 ];
 ```
 
-```jsx for="solid" label="routes.jsx"
+```jsx for="solid" title="routes.jsx"
 import { href } from '@nav-router/solid';
 import { MembersPage, ProfilePage } from './pages.jsx';
 
@@ -81,7 +81,7 @@ export const routes = [
 ];
 ```
 
-```js for="vue" label="routes.js"
+```js for="vue" title="routes.js"
 import { href } from '@nav-router/vue';
 import MembersPage from './MembersPage.vue';
 import ProfilePage from './ProfilePage.vue';
@@ -99,7 +99,7 @@ export const routes = [
 ];
 ```
 
-```js for="svelte" label="routes.js"
+```js for="svelte" title="routes.js"
 import { href } from '@nav-router/svelte';
 import MembersPage from './MembersPage.svelte';
 import ProfilePage from './ProfilePage.svelte';
@@ -117,15 +117,15 @@ export const routes = [
 ];
 ```
 
-- **Resolves before commit** — redirects run before the browser commits the URL on link clicks and programmatic navigations, keeping intermediate URLs out of session history
-- **Conditional redirects** — returning `null` or `undefined` from a function lets navigation enter the route normally
-- **Forwards matching parameters** — redirecting to a named route carries over shared `:params`; call [`href()`](/api/router/#href) when adding query keys or renaming parameters
-- **Preserves full addresses** — functions receive the full request `url` including `base`, search parameters, and `#hash`
-- **Follows chains** — redirects can chain through up to five hops before settling on a final route
+On link clicks and programmatic navigations, redirects resolve before the URL commits so intermediate paths never enter history. On Back and Forward, a guard redirect replaces the refused entry in place, so pressing Back again steps to the previous page rather than looping.
+
+- **Conditional redirects** — return `null` or `undefined` to enter the route normally
+- **Shared parameters** — named route targets inherit matching `:params`; call [`href()`](/api/router/#href) to rename parameters or add query keys
+- **Redirect chains** — redirects follow up to five hops and preserve `base`, query parameters, and `#hash`
 
 ## Resolving the current user
 
-Guards, loaders, and views read the active session from `router.user`. Pass an initial user value at startup, or configure `identity` to resolve it before guards run:
+Guards, loaders, and views read the active session from `router.user`. Pass an initial user value or configure `identity` to resolve it before guards run:
 
 ```js title="app.js"
 import { createRouter } from 'nav-router';
@@ -140,9 +140,9 @@ const app = createRouter({
 });
 ```
 
-The router resolves `identity` on initial load, when the route or its path parameters change, and on a manual [reload](/api/router/#reload). Query-only filter updates reuse the current user while still running route guards.
+The router runs `identity` on initial load, route or path parameter changes, and [`reload()`](/api/router/#reload). Query-only updates reuse the current user while still running guards.
 
-When someone signs in or signs out, assign `app.user` directly. Changing that property re-evaluates active guards and updates the current page for the new user without calling `reload()`:
+Assign `app.user` directly on sign-in or sign-out to re-evaluate active guards in place:
 
 ```js
 async function signOut() {
@@ -151,7 +151,7 @@ async function signOut() {
 }
 ```
 
-If sign-in or sign-out should move to another page immediately, call [`navigate()`](/api/router/#navigate) right after updating the user:
+Call [`navigate()`](/api/router/#navigate) right after assigning `app.user` when sign-in should move to another route:
 
 ```js
 app.user = signedInUser;
@@ -160,10 +160,9 @@ app.navigate(app.current?.query.returnTo ?? 'home');
 
 ## Protecting routes
 
-Add `permission` to any route or section to restrict access. Placing a guard on a section protects every child route beneath it and runs before any loader in that branch:
+Add `permission` to a route or section to control access. A section guard protects every child route beneath it and runs before any loader in that branch:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { createRouter } from 'nav-router';
 import {
   BillingView,
@@ -197,8 +196,7 @@ const app = createRouter({
 });
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { createRouter } from '@nav-router/react';
 import { BillingView, GeneralView, SettingsLayout, SignInView } from './views.jsx';
 
@@ -235,8 +233,7 @@ const app = createRouter({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { createRouter } from '@nav-router/preact';
 import { BillingView, GeneralView, SettingsLayout, SignInView } from './views.jsx';
 
@@ -273,8 +270,7 @@ const app = createRouter({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { createRouter } from '@nav-router/solid';
 import { BillingView, GeneralView, SettingsLayout, SignInView } from './views.jsx';
 
@@ -311,8 +307,7 @@ const app = createRouter({
 });
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import { createRouter } from '@nav-router/vue';
 import BillingView from './BillingView.vue';
 import ForbiddenView from './ForbiddenView.vue';
@@ -344,8 +339,7 @@ const app = createRouter({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import { createRouter } from '@nav-router/svelte';
 import BillingView from './BillingView.svelte';
 import ForbiddenView from './ForbiddenView.svelte';
@@ -377,18 +371,18 @@ const app = createRouter({
 });
 ```
 
-When a `permission` function returns a falsy value, the router responds based on session state:
+When `permission` returns a falsy value:
 
-- **Signed out with `signInRoute` configured** — redirects before commit to `signInRoute` with `?returnTo=` carrying the requested path, query, and hash
-- **Signed in without permission** — keeps the requested URL, renders loaded parent layouts above the refusing route, and shows the nearest `statusViews.forbidden` view
+- **Signed out with `signInRoute` set** — redirects to `signInRoute` with `?returnTo=` carrying the requested path, query, and hash
+- **Signed in without permission** — keeps the URL, renders allowed parent layouts, and mounts the nearest `forbidden` status view
 
 :::note[Safe return addresses]
-The router restricts `query.returnTo` to same-origin paths starting with `/`, so navigating to it after sign-in never redirects to an external domain.
+The router restricts `query.returnTo` to same-origin paths starting with `/`, so navigating to it after sign-in never leaves your origin.
 :::
 
 ## Hiding unauthorized links
 
-Route guards block direct visits, while [`canAccess()`](/api/can-access/) lets navigation menus hide links the current user cannot open:
+Call [`canAccess()`](/api/can-access/) to check a route and its ancestor guards before rendering a menu link:
 
 ```js
 import { canAccess, href } from 'nav-router';
@@ -398,13 +392,11 @@ if (canAccess('billing', { org: 'acme' })) {
 }
 ```
 
-Calling `canAccess()` checks every ancestor guard down to the target route. Keep menu permission checks synchronous so it returns a boolean immediately rather than a promise.
-
-Try switching roles and testing sign-in redirects in the [Guards and sign-in example](/examples/guards/).
+Keep menu guards synchronous so `canAccess()` returns a boolean rather than a promise. Try role switching in the [Guards and sign-in example](/examples/guards/).
 
 ## Confirming before leaving
 
-To protect unsaved form edits from accidental clicks, Back navigation, or tab close, import `confirmLeave` from [`@nav-router/plugins/confirm-leave`](/plugins/confirm-leave/):
+Use `confirmLeave` from [`@nav-router/plugins/confirm-leave`](/plugins/confirm-leave/) to prompt before unsaved edits are lost to a link click, Back navigation, or tab close:
 
 ```js
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';

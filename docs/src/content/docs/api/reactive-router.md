@@ -17,20 +17,20 @@ class CustomRouter extends ReactiveRouter {
 }
 ```
 
-Base [`Router`](/api/router/) subclass for fine-grained signal frameworks. Wire its signal primitives to your reactivity runtime and pair it with a view adapter using [`liveContext()`](#livecontext).
+Base [Router](/api/router/) subclass for signal-based frameworks. Wire its signal primitives to your reactivity runtime and pair it with a view adapter using [liveContext()](#livecontext).
 
-Every setting and navigation method from [`Router`](/api/router/) works unchanged.
+Inherits all [Router](/api/router/) settings and navigation methods.
 :::
 
 ## Reactive state and hooks
 
-Makes router state and route hooks reactive without manual subscriptions:
+Tracks router state and active route hooks through signals:
 
-- **Router properties** — Reading state fields such as `page` or `pending` inside an effect or template subscribes to updates.
+- **Router properties** — Reading fields such as `page` or `pending` inside an effect or template subscribes to updates.
 - **Per-key parameters** — `router.params` and `router.query` track individual keys so readers wake only when their accessed key changes.
-- **Live route hooks** — Guards, `data`, `title`, and plugin hooks run inside `createReaction()` and re-evaluate in place whenever a tracked signal changes:
-  - **`data`** updates changed keys per property, or shows the not-found view when it returns `notFound()`.
-  - **`permission`** enters a previously forbidden route when access is granted, or redirects and shows the forbidden view when revoked.
+- **Live route hooks** — Guards, `data`, `title`, and plugin hooks run inside `createReaction()` and re-evaluate in place when a tracked signal changes:
+  - **`data`** updates changed keys per property, or shows the not-found view when returning `notFound()`.
+  - **`permission`** enters a previously forbidden route when granted, or redirects and shows the forbidden view when revoked.
   - **`redirect`** replaces the current URL when it resolves to a target.
   - **`title`** updates the active page title and `document.title`.
 
@@ -43,7 +43,7 @@ Makes router state and route hooks reactive without manual subscriptions:
 const { context, update } = router.liveContext(initialContext)
 ```
 
-Wraps a view render context in per-key reactive getters for route parameters, query values, loaded data, and page state. Call it inside [`View.create()`](/api/view/#create) and forward subsequent updates to the returned `update` callback:
+Wraps a render context in per-key reactive getters for route parameters, query values, loaded data, and page state. Call it inside [View.create()](/api/view/#create) and forward subsequent updates to `update`:
 
 ```js
 class SignalView extends View {
@@ -67,7 +67,7 @@ class SignalView extends View {
 
 ## Signal primitives
 
-Implement these methods on a `ReactiveRouter` subclass to wire your framework's signal runtime:
+Implement these methods on a subclass to connect your signal runtime:
 
 :::entry
 ### `createSignal()` :kind[method]
@@ -76,7 +76,7 @@ Implement these methods on a `ReactiveRouter` subclass to wire your framework's 
 createSignal(initialValue, { equals }?)
 ```
 
-**Required.** Creates a reactive cell initialized to `initialValue`, using the supplied equality check to skip unchanged writes. Return `{ get, set, peek }` to read with tracking, write a new value, and read without tracking.
+**Required.** Creates a reactive cell initialized to the given value, using the supplied equality check to skip unchanged writes. Return `{ get, set, peek }` for tracked reads, writes, and untracked reads.
 :::
 
 :::entry
@@ -86,7 +86,7 @@ createSignal(initialValue, { equals }?)
 createReaction(fn)
 ```
 
-**Required.** Runs `fn(true)` synchronously on creation, tracks signals read during execution, and re-runs `fn(false)` whenever a tracked signal changes. Return a cleanup function that stops future runs.
+**Required.** Runs `fn(true)` synchronously on creation, tracks signals read during execution, and re-runs `fn(false)` when any tracked signal changes. Return a cleanup function that stops future runs.
 :::
 
 :::entry
@@ -96,7 +96,7 @@ createReaction(fn)
 untrack(fn)
 ```
 
-Runs `fn()` without recording signal dependencies and returns its result. Defaults to calling the function directly until overridden by your signal runtime.
+Runs `fn()` without recording signal dependencies and returns its result. Calls the function directly unless overridden.
 :::
 
 :::entry
@@ -106,5 +106,5 @@ Runs `fn()` without recording signal dependencies and returns its result. Defaul
 batch(fn)
 ```
 
-Coalesces multiple signal writes inside `fn()` into a single update flush and returns the result. Defaults to calling the function directly until overridden by your signal runtime.
+Coalesces multiple signal writes inside `fn()` into a single flush and returns its result. Calls the function directly unless overridden.
 :::

@@ -178,13 +178,15 @@ export const SECTIONS = [
           { title: 'Solid', slug: 'examples/solid' },
           { title: 'Vue', slug: 'examples/vue' },
           { title: 'Svelte', slug: 'examples/svelte' },
+          { title: 'Vanilla JS', slug: 'examples/first-router' },
         ],
       },
       {
-        ...named('nav.group.start'),
+        ...named('nav.group.routing'),
         items: [
-          { title: 'Your first router', slug: 'examples/first-router' },
           { title: 'Layouts and slots', slug: 'examples/layouts-and-slots' },
+          { title: 'Query params', slug: 'examples/query-params' },
+          { title: 'Guards and sign-in', slug: 'examples/guards' },
         ],
       },
       {
@@ -194,13 +196,6 @@ export const SECTIONS = [
           { title: 'Back and forward', slug: 'examples/back-and-forward' },
           { title: 'Not found', slug: 'examples/not-found' },
           { title: 'Search and cancellation', slug: 'examples/search-and-abort' },
-        ],
-      },
-      {
-        ...named('nav.group.params-and-guards'),
-        items: [
-          { title: 'Query params', slug: 'examples/query-params' },
-          { title: 'Guards and sign-in', slug: 'examples/guards' },
         ],
       },
       {

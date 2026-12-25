@@ -14,9 +14,9 @@ new Navigator(router)
 createNavigator(router)
 ```
 
-Wraps `window.navigation` for a router, intercepting matching same-origin navigations and tracking session history entries. Every router creates its own adapter automatically; in application code, call navigation methods on [`Router`](/api/router/#navigation) instead.
+Wraps `window.navigation` for a router, intercepting matching same-origin navigations and tracking session history entries. Every router creates its own adapter; in application code, call navigation methods on [Router](/api/router/#navigation) instead.
 
-When the browser Navigation API is unavailable, navigation and reload calls fall back to `window.location`.
+When the Navigation API is unavailable, navigation and reload calls fall back to `window.location`.
 :::
 
 ## Properties
@@ -41,7 +41,7 @@ When the browser Navigation API is unavailable, navigation and reload calls fall
 navigator.attach()
 ```
 
-Subscribes to browser navigation events and syncs initial history entries. Called by [`router.start()`](/api/router/#start).
+Subscribes to browser navigation events and syncs initial history entries. Called by [router.start()](/api/router/#start).
 :::
 
 :::entry
@@ -51,7 +51,7 @@ Subscribes to browser navigation events and syncs initial history entries. Calle
 navigator.detach()
 ```
 
-Removes the browser event listeners registered during attachment. Called by [`router.stop()`](/api/router/#stop).
+Removes browser event listeners registered during attachment. Called by [router.stop()](/api/router/#stop).
 :::
 
 ## Navigation
@@ -63,7 +63,7 @@ Removes the browser event listeners registered during attachment. Called by [`ro
 navigator.navigate(url, options?)
 ```
 
-Navigates to a prebuilt URL string and returns `{ committed, finished }` promises. Unlike [`router.navigate()`](/api/router/#navigate), the destination URL must already be formatted.
+Navigates to a formatted URL string and returns `{ committed, finished }` promises. Unlike [router.navigate()](/api/router/#navigate), it does not resolve route names or parameters.
 
 **Parameters**
 
@@ -105,7 +105,7 @@ Navigates to a prebuilt URL string and returns `{ committed, finished }` promise
 navigator.reload(options?)
 ```
 
-Reloads the current URL in the same document while keeping scroll, focus, and history state unless overridden in `options`.
+Reloads the current URL in the same document while preserving scroll, focus, and history state unless overridden.
 :::
 
 :::entry
@@ -147,7 +147,7 @@ Jumps to the session history entry matching `key`, passing optional metadata to 
 navigator.shouldIntercept(event)
 ```
 
-Checks whether a `NavigateEvent` can be intercepted by the router. Skips downloads, form submissions, cross-origin URLs, browser reloads, and [`isExternalLink()`](#isexternallink) clicks.
+Returns `true` when the router can intercept a `NavigateEvent`, skipping downloads, non-GET forms, cross-origin URLs, browser reloads, and [external links](#isexternallink).
 :::
 
 :::entry
@@ -157,5 +157,5 @@ Checks whether a `NavigateEvent` can be intercepted by the router. Skips downloa
 navigator.isExternalLink(event)
 ```
 
-Checks whether `event.sourceElement` carries `rel="external"`, letting a matching same-origin link trigger a full browser navigation.
+Returns `true` when the source element carries `rel="external"` so same-origin links can trigger a full browser navigation.
 :::

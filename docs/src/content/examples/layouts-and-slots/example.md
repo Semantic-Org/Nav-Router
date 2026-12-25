@@ -1,21 +1,16 @@
 ---
 title: Layouts and slots
-description: Two nested layouts, a named aside slot, and active link helpers. Moving between pages swaps only the slots that changed.
+description: Nested layouts and a named aside slot with active link helpers for parent and index routes.
 tabs: [routes.js, app.js]
 try:
-  - 'Type something into the header input, then click **Team**, **Ada**, and **Mo**. Your text stays because `AppLayout` never remounts.'
-  - 'Watch the right-hand panel: **Ada** and **Mo** project their role into `<slot name="aside">`, and clicking **Overview** restores the slot’s fallback.'
-  - 'Compare **Team** in the header (`isActive`) with **Overview** in the sub-nav (`isCurrent`): **Team** stays active on `/team/ada`, while **Overview** is only current on `/team`.'
+  - 'Type into the header input, then click **Team**, **Ada**, and **Mo** while the header stays mounted.'
+  - 'Watch the right-hand panel fill `<slot name="aside">` on member pages and restore its fallback on **Overview**.'
+  - 'Compare **Team** in the header with **Overview** in the sub-nav as you move between `/team` and `/team/ada`.'
 related:
   - { title: Layouts and slots, href: /guides/layouts-and-slots/ }
   - { title: isActive(), href: /api/is-active/ }
 ---
 
-Each route renders into the nearest `<slot>` above it, and `slots` sends named pieces to the nearest
-`<slot name="…">` up the tree—even across intermediate layouts. While a route stays active and its own
-params haven't changed, its layout stays untouched in the DOM, and leaving a child route puts a named
-slot's fallback children back.
+Each route renders into the nearest `<slot>` above it while `slots` projects named views into matching named outlets and restores fallback content on leave.
 
-`isActive('team')` stays true on `/team` and every route beneath it, while `isCurrent('team')` matches
-only the `/team` index page itself. Updating them in `onRender` marks links inside layouts that stay
-mounted across navigations.
+`isActive(team)` matches the section and every child route under it, whereas `isCurrent(team)` matches only the section index URL.

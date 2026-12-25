@@ -7,7 +7,7 @@ const Layout = () => `
     <a href="${href('home')}">Team</a>
     <a href="${href('member', { userId: 'ada' })}">Ada</a>
     <a href="${href('member', { userId: 'zed' })}">Zed (no such person)</a>
-    <a href="${href('home')}/nowhere">Nowhere (no such page)</a>
+    <a href="${href('member', { userId: 'ada' })}/nowhere">Nowhere (no such page)</a>
   </header>
   <slot></slot>`;
 

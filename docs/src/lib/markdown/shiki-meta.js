@@ -19,6 +19,8 @@ export function transformerFenceMeta() {
       const meta = parseMeta(this.options.meta?.__raw);
       if (meta.for) { node.properties['data-for'] = meta.for; }
       if (meta.label) { node.properties['data-label'] = meta.label; }
+      if (meta.file) { node.properties['data-file'] = meta.file; }
+      if (meta.resolved) { node.properties['data-resolved'] = meta.resolved; }
       if (meta.signature) { this.addClassToHast(node, 'signature'); }
       // a single line sits tighter: the padding that lets a long block breathe swamps one line
       if (!this.source.trim().includes('\n')) { this.addClassToHast(node, 'is-line'); }

@@ -64,6 +64,8 @@ export const app = router({
 子路由会重复写出父路由的路径，就像 `'/team/:org/:userId'` 这样。任何一条路由的 URL 都可以直接读出来，不必沿着树向上查找。
 :::
 
+<span id="typed-params-and-query-specs"></span>
+
 ## 为参数指定类型
 
 路径中的 `:name` 是一个参数。在 `params` 下声明它，就可以为它指定类型、默认值或一组固定的可选值。视图拿到的永远是通过校验的值。

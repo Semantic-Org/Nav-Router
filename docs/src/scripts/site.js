@@ -185,7 +185,7 @@ export function wireTabs(root = document) {
       if (panel) { panel.hidden = !on; }
     });
   };
-  root.querySelectorAll('[role=tablist]:not([data-variant-tabs], [data-own-tabs])').forEach((group) => {
+  root.querySelectorAll('[role=tablist]:not([data-own-tabs])').forEach((group) => {
     group.addEventListener('click', (e) => {
       const tab = e.target.closest('[role=tab]');
       if (!tab) { return; }
@@ -266,6 +266,7 @@ export function createDropdown(host, { options, value, label, onChange, size = '
     const id = `dd-${++uid}`;
     host.classList.add('dropdown');
     if (size === 'lg') { host.classList.add('dd-lg'); }
+    if (size === 'sm') { host.classList.add('dd-sm'); }
     host.innerHTML = dropdownInnerHtml({ id, options, label, size });
   }
   host.dataset.hydrated = '';
@@ -409,45 +410,28 @@ let uid = 0;
 export function wireVariants(root = document) {
   root.querySelectorAll('[data-variants]').forEach((block) => {
     const pres = [...block.querySelectorAll('pre[data-for]')];
-    const tablist = block.querySelector('[data-variant-tabs]');
+    const fileEl = block.querySelector('[data-variant-file]');
     const note = block.querySelector('[data-variant-note]');
-    tablist.innerHTML = pres.map((pre) => {
-      pre.id ||= `variant-${++uid}`;
-      return `<button class="code-tab" role="tab" aria-controls="${pre.id}">${pre.dataset.label}</button>`;
-    }).join('');
-    const tabs = [...tablist.children];
+    block.dataset.hydrated = '';
 
-    const show = (pre) => {
-      pres.forEach((p, i) => {
-        const on = p === pre;
-        p.hidden = !on;
-        tabs[i].setAttribute('aria-selected', on);
-        tabs[i].tabIndex = on ? 0 : -1;
-      });
-    };
-    // the variant the reader's framework resolves to, with a note when it is shared or borrowed
+    // the variant the reader's framework resolves to, with its filename and any fallback note
     const resolve = (fw) => {
       const pre = variantFor(pres, fw);
-      show(pre);
+      pres.forEach((p) => {
+        p.hidden = p !== pre;
+      });
+      if (fileEl) {
+        fileEl.classList.remove('swap');
+        fileEl.textContent = pre.dataset.file || '';
+      }
       const primary = pre.dataset.for.split(/\s+/)[0];
       const f = fwById(fw);
-      note.title = fw === primary || !f.pkg ? '' : ui('framework.sameCode', { framework: f.label, pkg: f.pkg });
-      note.innerHTML = fw === primary || !f.pkg ? '' : `${f.label}: <code>${f.pkg}</code>`;
+      if (note) {
+        note.title = fw === primary || !f.pkg ? '' : ui('framework.sameCode', { framework: f.label, pkg: f.pkg });
+        note.innerHTML = fw === primary || !f.pkg ? '' : `${f.label}: <code>${f.pkg}</code>`;
+      }
     };
 
-    tablist.addEventListener('click', (e) => {
-      const i = tabs.indexOf(e.target.closest('[role=tab]'));
-      if (i < 0) { return; }
-      show(pres[i]);
-      note.innerHTML = '';
-    });
-    tablist.addEventListener('keydown', (e) => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) { return; }
-      const i = tabs.indexOf(document.activeElement);
-      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-      next.focus();
-      next.click();
-    });
     document.addEventListener('nr:framework', (e) => resolve(e.detail));
     resolve(getFramework());
   });

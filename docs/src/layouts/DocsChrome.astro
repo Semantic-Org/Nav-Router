@@ -28,7 +28,10 @@ const section = nav.find((s) => s.key === sectionKey);
 const pageFramework = frameworkOf(currentId);
 const written = new Set(ids);
 const equivalents = pageFramework
-  ? Object.fromEntries(FRAMEWORKS.map((f) => [f.id, written.has(swapFramework(currentId, f.id)) ? localePath(`/${swapFramework(currentId, f.id)}/`, locale) : null]))
+  ? Object.fromEntries(FRAMEWORKS.map((f) => {
+    const target = swapFramework(currentId, f.id, written);
+    return [f.id, written.has(target) ? localePath(`/${target}/`, locale) : null];
+  }))
   : null;
 ---
 <Base title={title} description={description} pageFramework={pageFramework} writtenIn={writtenIn} translatedIn={translatedIn} bodyAttrs={{ 'data-section': sectionKey }}>
@@ -41,8 +44,8 @@ const equivalents = pageFramework
           {nav.map((s) => <a href={s.href} aria-current={s.key === sectionKey ? 'page' : undefined}>{s.label}</a>)}
         </nav>
         <Fragment set:html={languageSelect(Astro.url.pathname, locale)} />
-        {/* live examples run the core version, so the framework choice doesn't apply there yet */}
-        {sectionKey !== 'examples' && (
+        {/* shared feature examples run core alone; framework examples expose the integration switcher */}
+        {(sectionKey !== 'examples' || pageFramework) && (
           <div class="framework-panel">
             <p class="framework-label" id="framework-label">{t(locale, 'framework.label')}</p>
             <Fragment set:html={frameworkPickerHtml({ id: 'docs-fw-picker', label: t(locale, 'framework.picker'), size: 'lg', className: 'framework-select' })} />

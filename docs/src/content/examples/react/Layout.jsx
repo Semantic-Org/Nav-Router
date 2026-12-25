@@ -1,12 +1,10 @@
-import { NavLink, useRouter, useView } from '@nav-router/react';
+import { NavLink, useView } from '@nav-router/react';
 import { useState } from 'react';
 
 export function AppLayout({ children }) {
-  const isLoading = useRouter((router) => Boolean(router.pending));
-
   return (
     <>
-      <nav className={isLoading ? 'menu is-loading' : 'menu'}>
+      <nav className='menu'>
         <NavLink to='home'>Home</NavLink>
         <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
         <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>
@@ -16,7 +14,6 @@ export function AppLayout({ children }) {
   );
 }
 
-// Stays on screen while you go from member to member, and keeps its state
 export function TeamLayout({ children }) {
   const { params, data } = useView('team');
   const [showRoles, setShowRoles] = useState(false);

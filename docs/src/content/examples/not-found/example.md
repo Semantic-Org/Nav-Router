@@ -1,20 +1,15 @@
 ---
 title: Not found
-description: A route with nothing behind its param, and a path no route matches, both end on the not-found view with the URL left as typed.
+description: Render the not-found view for missing records and unmatched URLs while keeping the requested path in the address bar.
 tabs: [routes.js, app.js]
 try:
-  - 'Click **Zed**. The URL stays `/people/zed` and the not-found view shows in the page’s place.'
-  - 'Click **Ada** for a page that exists, then press back to Zed.'
-  - 'Click **Nowhere**. No route matches, so this one is a real page load: the app boots at `/nowhere` and shows the same view.'
+  - 'Click **Zed** to trigger a missing record at `/people/zed` and render the not-found view.'
+  - 'Click **Ada**, then press **Back** in the preview bar to return to `/people/zed`.'
+  - 'Click **Nowhere** to request an unmatched `/people/ada/nowhere` path and land on the same fallback view.'
 related:
   - { title: Router settings, href: /api/router/#settings }
 ---
 
-A route can match and still have nothing to show: `/people/zed` fits `/people/:userId`, but there is
-no Zed. Its `data` returns `notFound()`, and the router shows `statusViews.notFound` in the page's
-place. The URL stays as typed, so the reader can see what went wrong.
+Returning `notFound()` from `data` renders `statusViews.notFound` in the active outlet while preserving the requested URL in the address bar.
 
-A path no route matches at all is different: the router leaves it to the browser, so it becomes a
-normal page load and your server answers. Serve the app for unknown paths (the usual single-page
-fallback, which this preview does too) and it boots, finds no route, and shows the same not-found
-view.
+Clicks to URLs matching no route fall through to normal browser navigation, while initial startup on an unmatched SPA fallback URL renders `statusViews.notFound`.

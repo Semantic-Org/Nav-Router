@@ -13,7 +13,7 @@ updated: 2026-12-25
 isActive(target, args?)
 ```
 
-Checks whether `target` is anywhere in the committed URL's active route chain, including parent sections around the current page. Use this helper for top-level or section links that stay highlighted on child pages.
+Checks whether the target route is anywhere in the committed URL's active route chain, including parent sections. Use it for section links that stay highlighted on child pages.
 
 **Parameters**
 
@@ -21,7 +21,7 @@ Checks whether `target` is anywhere in the committed URL's active route chain, i
 - name: target
   type: "string | Route"
   required: true
-  description: Route name or [`Route`](/api/route/) instance to test. Pass a named route or route object rather than a URL path string.
+  description: Named route or [`Route`](/api/route/) instance to test rather than a URL path string.
 - name: args
   type: "object | null"
   default: "null"
@@ -32,7 +32,7 @@ Checks whether `target` is anywhere in the committed URL's active route chain, i
 
 ```returns
 type: boolean
-description: True when the route is active on the committed URL and every supplied parameter matches.
+description: True when the route is active on the committed URL and all supplied parameters match.
 ```
 :::
 
@@ -43,9 +43,9 @@ description: True when the route is active on the committed URL and every suppli
 isCurrent(target, args?)
 ```
 
-Checks whether `target` is the exact leaf route for the committed URL, resolving a section name to its index route when present. Use this helper for `aria-current="page"` or sub-navigation links that should not highlight on deeper child routes.
+Checks whether the target route is the exact leaf route for the committed URL, resolving a section name to its index route. Use it for `aria-current="page"` or sub-navigation links that should not highlight on deeper child routes.
 
-Accepts the same target and parameter arguments as [`isActive()`](#isactive).
+Accepts the same target and parameter arguments as [isActive()](#isactive).
 :::
 
 ## Comparing isActive() and isCurrent()
@@ -65,9 +65,9 @@ Suppose a team section at `/teams/:org` has an index page and a nested members r
 
 ## Highlighting navigation links
 
-Both helpers read `router.current`, so active states update as soon as a URL commits, even while slow route data is still loading.
+Both helpers read `router.current`, so active states update as soon as a URL commits while route data loads.
 
-```js for="core" label="nav.js"
+```js for="core" title="nav.js"
 import { href, isActive, isCurrent } from 'nav-router';
 
 export function TeamNav({ org }) {
@@ -91,7 +91,7 @@ export function TeamNav({ org }) {
 }
 ```
 
-```jsx for="react" label="nav.jsx"
+```jsx for="react" title="nav.jsx"
 import { href, isActive, isCurrent, useRouter } from '@nav-router/react';
 
 export function TeamNav({ org }) {
@@ -119,7 +119,7 @@ export function TeamNav({ org }) {
 }
 ```
 
-```tsx for="solid" label="nav.tsx"
+```tsx for="solid" title="nav.tsx"
 import { href, isActive, isCurrent } from '@nav-router/solid';
 
 export function TeamNav(props: { org: string }) {
@@ -143,10 +143,72 @@ export function TeamNav(props: { org: string }) {
 }
 ```
 
+```vue for="vue" title="TeamNav.vue"
+<script setup>
+import { href, isActive, isCurrent } from '@nav-router/vue';
+
+defineProps(['org']);
+</script>
+
+<template>
+  <nav>
+    <a
+      :href="href('team', { org })"
+      :class="{ active: isActive('team', { org }) }"
+      :aria-current="isCurrent('team', { org }) ? 'page' : undefined"
+    >
+      Overview
+    </a>
+    <a
+      :href="href('members', { org })"
+      :aria-current="isCurrent('members', { org }) ? 'page' : undefined"
+    >
+      Members
+    </a>
+  </nav>
+</template>
+```
+
+```svelte for="svelte" title="TeamNav.svelte"
+<script>
+  import { href, isActive, isCurrent } from '@nav-router/svelte';
+
+  let { org } = $props();
+</script>
+
+<nav>
+  <a
+    href={href('team', { org })}
+    class:active={isActive('team', { org })}
+    aria-current={isCurrent('team', { org }) ? 'page' : undefined}
+  >
+    Overview
+  </a>
+  <a
+    href={href('members', { org })}
+    aria-current={isCurrent('members', { org }) ? 'page' : undefined}
+  >
+    Members
+  </a>
+</nav>
+```
+
 :::for[react]
-A React layout re-renders once the next page is ready, and a component beside a [`<RouterView>`](/api/react/#routerview) does not. Wrap matching checks in [`useRouter()`](/api/react/#userouter) so links subscribe to URL updates, or render [`NavLink`](/api/react/#navlink).
+Wrap active checks in [useRouter()](/api/react/#userouter) so persistent layouts and sibling components subscribe to URL commits, or render [`<NavLink>`](/api/react/#navlink) for menu links.
+:::
+
+:::for[preact]
+Wrap active checks in [useRouter()](/api/preact/#userouter) so components subscribe to URL commits, or render [`<NavLink>`](/api/preact/#navlink) for menu links. On the [signals entry point](/api/preact/#signals), calling either helper in JSX tracks updates directly.
 :::
 
 :::for[solid]
-In Solid, `router.current` is backed by a signal, so calling either helper inside JSX updates the link on navigation. [`NavLink`](/api/solid/#navlink) makes both checks for a menu link.
+Calling either helper inside JSX tracks signal updates on navigation. For menu links that set `aria-current`, render [`<NavLink>`](/api/solid/#navlink).
+:::
+
+:::for[vue]
+Calling either helper inside a template or computed ref tracks URL updates. For menu links that set `aria-current`, render [`<NavLink>`](/api/vue/#navlink).
+:::
+
+:::for[svelte]
+Calling either helper inside markup or a derived value tracks URL updates. For menu links that set `aria-current`, render [`<NavLink>`](/api/svelte/#navlink).
 :::
