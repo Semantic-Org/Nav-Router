@@ -29,7 +29,9 @@ export const router = createRouter({
       onCreated({ abortSignal }) {
         document.querySelector('#app').addEventListener(
           'input',
-          () => { dirty = true; },
+          (event) => {
+            if (event.target.closest('form')) dirty = true;
+          },
           { signal: abortSignal },
         );
         confirmLeave(

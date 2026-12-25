@@ -1,6 +1,6 @@
 ---
 title: Saving a form
-lede: This guide covers how to submit form edits with validation errors and refresh active route data in place.
+lede: This guide covers how to handle form submissions and validation errors while refreshing active route data in place.
 updated: 2026-12-25
 ---
 
@@ -242,7 +242,7 @@ Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a `value` binding 
 
 ## Resetting the form between records
 
-Navigating from Ada to Mo reuses the mounted route view and passes Mo's data in place. Key the form component by `data.member.id` so each member mounts a fresh form and unsaved edits never carry over:
+Navigating from Ada to Mo reuses the mounted route view and passes Mo's data in place. Without a key, text typed for Ada stays in the inputs and pressing Save writes it to Mo. Key the form by `data.member.id` so each member mounts a fresh form:
 
 ```js for="core" label="Vanilla JS"
 // member.js
