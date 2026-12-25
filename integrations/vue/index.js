@@ -88,11 +88,12 @@ const setupTop = (router, fills, name) => {
 const places = new WeakMap();
 
 // a router with `mount: false` can start before its RouterView is there, on a server and when the browser takes
-// over from one, and its views wait in a place of their own. page is the one the server drew, if it is this one
+// over from one, and its views wait in a place of their own. page is the one the server drew, if it is this one, and
+// user the one it was taken over for
 const findPlace = (router) => {
   if (router.config.mount === false && !places.get(router)) {
     const page = router.hydrating?.isServed?.() ? router.page : null;
-    places.set(router, { fills: shallowReactive({}), isWaiting: true, page });
+    places.set(router, { fills: shallowReactive({}), isWaiting: true, page, user: router.user });
   }
   return places.get(router);
 };
@@ -366,7 +367,7 @@ const Place = {
 
     // vue has an element here when it takes over html, and it doesnt compare fixed text or attributes. so html
     // that is not of the page the router is on is dropped first, and that page rendered once the app is mounted
-    const isServed = router.page && router.page === place.page;
+    const isServed = router.page && router.page === place.page && router.user === place.user;
     const isDrawn = shallowRef(!getCurrentInstance().vnode.el || !isStarted || isServed);
     onMounted(() => {
       isDrawn.value = true;
