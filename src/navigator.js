@@ -302,7 +302,7 @@ export class Navigator {
 
     let work = null;
     let precommitRan = false;
-    const getWork = () => (work ??= this.router.begin(matched, event));
+    const getWork = () => (work ??= this.router.begin(matched, event, isQueryOnlyChange));
 
     const interceptOptions = {
       scroll: resetScroll ? 'after-transition' : 'manual',

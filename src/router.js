@@ -27,6 +27,9 @@ import { DomView } from './view.js';
 // what a data() returns through notFound(), at navigation or on the standing page
 const NOT_FOUND = Symbol('notFound');
 
+// the routers waiting to hear who the user is. kept apart, so a logged router does not show it
+const unanswered = new WeakSet();
+
 export class Router {
   /*******************************
             Integration
@@ -802,20 +805,30 @@ export class Router {
     }
   }
 
-  begin(matched, event, identity = null) {
+  begin(matched, event, isQueryOnly, identity = null) {
     const entryKey = event.navigationType === 'traverse' ? event.destination.key : null;
     // the visit's result rides its entry: a traverse back shows what was seen for the same user, reload() refreshes it
     const cached = entryKey ? this.entryCache?.get(entryKey) : null;
     const cachedResult = () => (cached && !this.config.dataChanged(cached.user, this.user) ? cached.resolved : null);
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
+    // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
+    // before the answer came, as a reload() after signing out can be
+    if (!isQueryOnly) {
+      unanswered.add(this);
+    }
     const work = {
       matched,
       settled: false,
       redirected: null,
-      identity: identity ?? this.resolveIdentity(navigation),
+      identity: identity ?? (unanswered.has(this) ? this.resolveIdentity(navigation) : Promise.resolve()),
     };
-    work.guards = work.identity.then(() => this.runGuards(matched, navigation));
+    work.guards = work.identity.then(() => {
+      if (!this.isAborted(navigation.signal)) {
+        unanswered.delete(this);
+      }
+      return this.runGuards(matched, navigation);
+    });
     work.ready = work.guards.then((guard) => guard ?? cachedResult() ?? this.runData(matched, navigation));
     const settle = () => {
       work.settled = true;
@@ -847,7 +860,7 @@ export class Router {
       controller.redirect(guard.redirect);
       this.setPending(redirectedMatch, event.navigationType, event.signal);
       this.navigator.transition.url = redirectedMatch.url;
-      active = work.redirected = this.begin(redirectedMatch, event, active.identity);
+      active = work.redirected = this.begin(redirectedMatch, event, false, active.identity);
     }
 
     // a fast load settles before the url moves, a slow one commits into its loading state
