@@ -173,4 +173,56 @@ routes: {
 
 Here `/teams/new` matches `createTeam`, `/teams/42` matches `teamById` with `params.id` set to `42`, and `/teams/acme` skips `teamById` to match `teamBySlug`. When two routes have identical specificity at every segment, the route registered first wins.
 
+## Testing routes in Node
+
+`createRouter()` builds your routes with no browser and no DOM, so a unit test in plain Node can ask where an address leads, what a link says, and who may enter:
+
+```js title="routes.js"
+export const routes = {
+  home: { path: '/', view: () => '<h1>Home</h1>' },
+  member: {
+    path: '/members/:id',
+    params: { id: Number },
+    query: { tab: 'profile' },
+    view: () => '<h1>Member</h1>',
+  },
+  admin: {
+    path: '/admin',
+    permission: ({ user }) => user?.role === 'admin',
+    view: () => '<h1>Admin</h1>',
+  },
+};
+```
+
+```js title="routes.test.js"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { canAccess, createRouter, href, setRouter } from 'nav-router';
+import { routes } from './routes.js';
+
+const app = createRouter({ routes });
+setRouter(app);
+
+test('an address finds its route, with its params converted', () => {
+  const found = app.match('https://example.com/members/7?tab=activity');
+  assert.equal(found.route.name, 'member');
+  assert.equal(found.params.id, 7);
+  assert.equal(found.query.tab, 'activity');
+  assert.equal(app.match('/members/ada'), null);
+});
+
+test('a link leaves a default out of the address', () => {
+  assert.equal(href('member', { id: 7 }), '/members/7');
+  assert.equal(href('member', { id: 7, tab: 'activity' }), '/members/7?tab=activity');
+});
+
+test('only an admin may open admin', () => {
+  assert.equal(canAccess('admin'), false);
+  app.user = { role: 'admin' };
+  assert.equal(canAccess('admin'), true);
+});
+```
+
+`app.match()` takes a path or a whole URL. The helpers you import, `href()` and `canAccess()`, read the active router. In a browser `start()` sets it, and in a test you set it yourself with `setRouter(app)`. A guard that returns a promise makes `canAccess()` return one, so `await` it. Anything that navigates needs a browser: see [Testing](/guides/react/testing/) for a navigation in a real one.
+
 Continue to [Loading data](/guides/loading-data/) to fetch records using parsed `params` and `query`.
