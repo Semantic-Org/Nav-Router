@@ -121,7 +121,7 @@ export class SvelteRouter extends ReactiveRouter {
 
   // commits the page synchronously as a batch ends, so every reader has rendered before onRender,
   // scroll restore and focus. leaving views and queued boundary resets finish in a second
-  // synchronous flush inside the outermost batch
+  // synchronous flush inside the outermost batch, each isolated so one error never drops the rest
   batch(fn) {
     batchDepth++;
     try {
@@ -132,7 +132,12 @@ export class SvelteRouter extends ReactiveRouter {
         const tasks = after.splice(0);
         flushSync(() => {
           for (const task of tasks) {
-            task();
+            try {
+              task();
+            }
+            catch (error) {
+              this.onError(error);
+            }
           }
         });
       }
