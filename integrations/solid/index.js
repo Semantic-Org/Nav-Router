@@ -78,11 +78,12 @@ export class SolidView extends View {
 
   create({ context, target }) {
     const { router } = this;
-    const { context: props, update } = router.liveContext(context);
-    for (const name of ['children', ...Object.keys(this.route.slots)]) {
-      Object.defineProperty(props, name, { get: () => this.getSlot(name).render(), enumerable: true });
-    }
-    this.props = props;
+    const { context: live, update } = router.liveContext(context);
+    Object.defineProperty(live, 'children', { get: () => this.getSlot().render(), enumerable: true });
+    // any other name a layout reads is a named slot, filled or not
+    this.props = new Proxy(live, {
+      get: (props, key) => (key in props || typeof key === 'symbol' ? props[key] : this.getSlot(key).render()),
+    });
     this.tell = update;
     // the mount keeps its root across pages, so a page stays up until the next is ready
     if (target instanceof Slot) {

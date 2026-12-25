@@ -130,28 +130,16 @@ Router.prototype.resolveView = function(view) {
   return resolveView.call(this, view);
 };
 
-// the fix to add. a layout component that takes the prop looks as if it has the slot, but its route must list it
-const howToFind = ({ slot, parent }) => {
+// the fix to add
+const howToFind = ({ slot, ancestors }) => {
   if (slot) {
-    return `. If the layout is a component, add \`slots: { ${slot}: null }\` to its route. If it is HTML, add \`<slot name="${slot}"></slot>\` to it`;
+    return ancestors.length
+      ? `. Add \`<slot name="${slot}"></slot>\` to one`
+      : '. Add a `layout` to a route above to show it in';
   }
-  return parent
+  return ancestors.length
     ? '. Add `<slot></slot>` to the layout where the child view should render'
     : '. Add it to your HTML, or call `start()` after the element exists';
-};
-
-// two dom layouts have a slot of the same name, and only the one nearest the root is filled
-const checkSlot = ({ slot, ancestors }) => {
-  const selector = `slot[name="${CSS.escape(slot)}"]`;
-  const wrote = ({ nodes }) =>
-    nodes.some((node) => node.matches?.(selector) || (node.shadowRoot ?? node).querySelector?.(selector));
-  const layouts = ancestors.reverse().filter((layout) => layout.findSlot === View.prototype.findSlot && wrote(layout));
-  if (layouts.length > 1) {
-    const [first, second] = layouts.map((layout) => nameOf(layout.route));
-    warnOnce(
-      `slot '${slot}' is defined in the layouts of '${first}' and '${second}', and only the one nearest the root is filled. Rename the other`,
-    );
-  }
 };
 
 View.prototype.start = function(context) {
@@ -168,9 +156,8 @@ View.prototype.start = function(context) {
 };
 
 View.prototype.findSlot = function() {
-  let found;
   try {
-    found = findSlot.call(this);
+    return findSlot.call(this);
   }
   catch (error) {
     // only the router's own errors get a hint. the browser's error for an invalid selector says enough
@@ -179,10 +166,6 @@ View.prototype.findSlot = function() {
     }
     throw error;
   }
-  if (this.slot) {
-    checkSlot(this);
-  }
-  return found;
 };
 
 /*******************************

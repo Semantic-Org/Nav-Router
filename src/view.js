@@ -122,13 +122,10 @@ export class View {
     }
   }
 
-  // what this view goes in. the mount at the top, otherwise the slot a layout above wrote: among
-  // its own nodes, or in the shadow root of one of them, which projects the host's children by
-  // their slot attribute. a named slot belongs to the layout nearest the root that has it,
-  // skipping layouts that dont
+  // what this view goes in: the mount at the top, otherwise the <slot> a layout above wrote
   findSlot() {
-    const { ancestors, slot } = this;
-    if (!ancestors.length && !slot) {
+    const { parent, slot } = this;
+    if (!parent && !slot) {
       const { mount } = this.router.config;
       const element = isString(mount) ? document.querySelector(mount) : mount;
       if (!element) {
@@ -136,9 +133,21 @@ export class View {
       }
       return element;
     }
+    const element = this.findSlotElement();
+    if (!element) {
+      const name = slot ? ` named '${slot}'` : '';
+      throw new Error(`view: no layout above has a slot${name}`);
+    }
+    return element;
+  }
+
+  // the nearest layout with a <slot> for this view, among its own nodes or in the shadow root of
+  // one of them, which projects the host's children by their slot attribute
+  findSlotElement() {
+    const { ancestors, slot } = this;
     const selector = slot ? `slot[name="${CSS.escape(slot)}"]` : 'slot:not([name])';
     // a layout that overrides findSlot places its own slots, so a <slot> in its output is ignored
-    const layouts = (slot ? ancestors.reverse() : ancestors.slice(0, 1))
+    const layouts = (slot ? ancestors : ancestors.slice(0, 1))
       .filter((layout) => layout.findSlot === View.prototype.findSlot);
     for (const layout of layouts) {
       for (const node of layout.nodes) {
@@ -150,16 +159,14 @@ export class View {
         }
       }
     }
-    const name = slot ? ` named '${slot}'` : '';
-    throw new Error(`view: no layout above has a slot${name}`);
   }
 
-  // the layout this view renders into, for an integration whose slots are props and not dom
-  // a named slot belongs to the layout nearest the root whose route declares it
-  // null when that layout is another integration's or missing, which leaves it to a dom <slot>
+  // the layout this view renders into, for an integration whose slots are props and not dom, or null
+  // a named slot goes to the nearest layout whose route gives it a view, or else to the nearest layout
+  // that one can't say if it shows the slot, so a <slot> that a dom layout above really has comes first
   findLayout() {
-    const { slot, parent } = this;
-    const layout = slot ? this.ancestors.findLast((view) => slot in view.route.slots) : parent;
+    const { ancestors, parent, slot } = this;
+    const layout = ancestors.find(({ route }) => route.slots[slot]) ?? (this.findSlotElement() ? null : parent);
     return layout instanceof this.constructor ? layout : null;
   }
 
