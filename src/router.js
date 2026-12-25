@@ -185,12 +185,11 @@ export class Router {
       globalThis[this.config.attachGlobal] = this;
     }
 
-    const initialUrl = url ?? this.navigator.entry?.url
-      ?? globalThis.location?.href
+    const initialUrl = url ?? globalThis.location?.href
+      ?? this.navigator.entry?.url
       ?? (this.config.base || '/');
 
     const matched = this.match(initialUrl);
-    this.commitRoute(matched);
     this.initialAbort?.abort();
     const controller = new AbortController();
     this.initialAbort = controller;
@@ -875,7 +874,7 @@ export class Router {
 
   // back from bfcache with the dom intact: the route lifecycle sees an update, the page stays
   restored() {
-    const matched = this.match(this.navigator.entry?.url);
+    const matched = this.match(globalThis.location?.href ?? this.navigator.entry?.url);
     if (matched) {
       this.commitRoute(matched);
     }
@@ -980,9 +979,10 @@ export class Router {
   async afterCommit(work, event, { precommitRan = false } = {}) {
     const active = work.redirected ?? work;
     const { matched } = active;
-    // the handler runs only once the url has moved, so this is a commit even where the platform's event did not say so
-    if (this.pending) {
-      this.pending = { ...this.pending, committed: true };
+    // the handler runs only once the url has moved, so this is a commit even where the platform's
+    // event did not say so (safari 26.x private browsing, webkit 314976)
+    if (this.pending && !this.pending.committed) {
+      this.entryChanged(matched, event);
     }
 
     const delayMs = toDuration(this.config.loadingDelay) ?? 0;

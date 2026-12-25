@@ -124,8 +124,8 @@ export class Navigator {
       );
     }
     // a replace without state would wipe the entry's memory, and auto becomes a replace on the same url
-    const sameUrl = history === 'auto' && globalThis.location
-      && new URL(url, globalThis.location.href).href === nav.currentEntry?.url;
+    const href = globalThis.location?.href;
+    const sameUrl = history === 'auto' && href && new URL(url, href).href === href;
     const resolvedState = state === undefined && (history === 'replace' || sameUrl)
       ? nav.currentEntry?.getState?.()
       : state;
@@ -161,10 +161,7 @@ export class Navigator {
   }
 
   forward() {
-    if (this.canGoForward) {
-      return this.catchNavigation(globalThis.navigation.forward());
-    }
-    return this.catchNavigation();
+    return this.catchNavigation(this.canGoForward && globalThis.navigation.forward());
   }
 
   traverseTo(key, { info } = {}) {
