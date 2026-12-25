@@ -26,9 +26,10 @@ export interface Register {}
 type RegisteredUser = Register extends { user: infer User } ? User : unknown;
 
 export type RouteName = string;
+export type UrlTarget = string;
 export type Params<Name extends string = string> = Record<string, any>;
 export type Query<Name extends string = string> = Record<string, any>;
-export type Args<Name extends string = string> = Record<string, unknown>;
+export type Args<To = string> = Record<string, unknown>;
 export type Data<Name extends string = string> = any;
 export type LinkTo = { to: string; args?: Record<string, unknown> };
 
@@ -376,23 +377,3 @@ export function update<Name extends string = string>(
 ): NavigationResult;
 export function lazy<Loaded>(load: () => Loaded | { default: Loaded } | Promise<Loaded | { default: Loaded }>): Lazy<Loaded>;
 export function isLazy(value: unknown): value is Lazy;
-export interface SitemapEntry {
-  name: string | null;
-  path: string;
-  type: 'index' | 'section' | 'route';
-  title: string | null;
-  permission: boolean;
-  redirect: unknown;
-}
-export function sitemap(): SitemapEntry[];
-export function preload(target: Target, args?: Bag): Promise<void>;
-export interface LeaveContext {
-  router: Router;
-  from: Page | null;
-  destination: Match | { url: string | null; route?: undefined } | null;
-  navigationType: 'push' | 'replace' | 'reload' | 'traverse' | 'unload';
-  event: unknown;
-}
-export type LeaveAnswer = boolean | string | undefined | Promise<boolean | string | undefined>;
-export type LeaveGuard = (context: LeaveContext) => LeaveAnswer;
-export function confirmLeave(guard: LeaveGuard, options?: { signal?: AbortSignal }): () => void;

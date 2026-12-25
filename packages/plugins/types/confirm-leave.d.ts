@@ -1,4 +1,8 @@
-import type { LeaveAnswer, LeaveContext, LeaveGuard, Route } from 'nav-router';
+import type { Route } from 'nav-router';
+
+import type { LeaveAnswer, LeaveContext, LeaveGuard } from './helpers/confirm-leave.js';
+
+export { confirmLeave, type LeaveAnswer, type LeaveContext, type LeaveGuard } from './helpers/confirm-leave.js';
 
 declare module 'nav-router' {
   interface RouterSettings {
@@ -56,5 +60,3 @@ declare module 'nav-router' {
     canLeave?: boolean | string | ((context: LeaveContext & { route: Route }) => LeaveAnswer);
   }
 }
-
-export {};

@@ -4,7 +4,7 @@ kind: plugin
 lede: "Prompts before leaving a page with unsaved edits across in-app navigation and tab close."
 import: import '@nav-router/plugins/confirm-leave'
 size: confirm-leave
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Usage
@@ -12,8 +12,8 @@ updated: 2026-12-24
 Import `@nav-router/plugins/confirm-leave` before creating your router, then protect unsaved edits from inside a view with [`confirmLeave()`](#confirmleave) or on a route with [`canLeave`](#route-options):
 
 ```js for="core" label="app.js"
-import '@nav-router/plugins/confirm-leave';
-import { confirmLeave, router } from 'nav-router';
+import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+import { router } from 'nav-router';
 
 let dirty = false;
 
@@ -44,8 +44,8 @@ await app.start();
 ```
 
 ```jsx for="react" label="app.jsx"
-import '@nav-router/plugins/confirm-leave';
-import { confirmLeave, router } from '@nav-router/react';
+import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+import { router } from '@nav-router/react';
 import { useEffect, useState } from 'react';
 
 function PostEditor() {
@@ -72,8 +72,8 @@ await app.start();
 ```
 
 ```tsx for="solid" label="app.tsx"
-import '@nav-router/plugins/confirm-leave';
-import { confirmLeave, router } from '@nav-router/solid';
+import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+import { router } from '@nav-router/solid';
 import { createSignal, onCleanup } from 'solid-js';
 
 function PostEditor() {
@@ -145,7 +145,7 @@ const dispose = router.confirmLeave(guard, options?)
 const dispose = confirmLeave(guard, options?)
 ```
 
-Registers a leave guard until `dispose()` is called, `options.signal` aborts, or `router.stop()` runs. Also exported directly from `nav-router`, `@nav-router/react`, and `@nav-router/solid`.
+Registers a leave guard until `dispose()` is called, `options.signal` aborts, or `router.stop()` runs. Import `confirmLeave` from `@nav-router/plugins/confirm-leave` to call it on the active router. An app that only writes `canLeave` on its routes imports the path for its effect, `import '@nav-router/plugins/confirm-leave'`, since `canLeave` is read once the plugin is installed.
 
 **Parameters**
 

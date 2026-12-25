@@ -1,4 +1,8 @@
-import type { SitemapEntry } from 'nav-router';
+import type {} from 'nav-router';
+
+import type { SitemapEntry } from './helpers/sitemap.js';
+
+export { sitemap, type SitemapEntry } from './helpers/sitemap.js';
 
 declare module 'nav-router' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -16,5 +20,3 @@ declare module 'nav-router' {
     sitemap(): SitemapEntry[];
   }
 }
-
-export {};
