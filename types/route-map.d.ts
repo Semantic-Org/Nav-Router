@@ -1,7 +1,11 @@
 import type { ArgsOf, Matching } from './paths.js';
 import type { AnyReads, Reads, ReadsOf, RootReads } from './route-options.js';
 
-/** Where the tree starts: the router's own options are its root route, matched at `'/'`. */
+/**
+ * Where the route tree starts: the router's own options are its root route, matched at `'/'`.
+ *
+ * @internal Where the declarations start reading a route tree.
+ */
 export interface RootMatching extends Matching {
   path: '/';
   params: {};
@@ -12,12 +16,15 @@ export interface RootMatching extends Matching {
  * What the router knows of one named route.
  *
  * `params`, `query` and `data` are those of the route the name is written on, which is what its
- * hooks, its layout and its view read. `args` is what `href()` takes, and a name written on a
- * section with an `index` route leads to that index, so `args` are the index page's.
+ * guards, its `data` function, its layout and its view read. `args` is what `href()` takes, and a
+ * name written on a section with an `index` route leads to that index, so `args` are the index route's.
  */
 export interface RouteInfo<Own extends Reads = AnyReads, Page extends Reads = AnyReads> {
+  /** The route's full path. */
   path: Own['matching']['path'];
+  /** The route's params, coerced by its `params` specs. */
   params: Own['params'];
+  /** The route's query, coerced by its `query` specs. */
   query: Own['query'];
   /** The data of the route and the routes above it, which is what its view reads. */
   data: Own['data'];
@@ -25,11 +32,21 @@ export interface RouteInfo<Own extends Reads = AnyReads, Page extends Reads = An
   dataAbove: Own['dataAbove'];
   /** The names of the slots the route declares. */
   slots: Own['slots'];
-  /** The one bag `href()` and `navigate()` take, and `isActive()` and `isCurrent()` compare. */
+  /** The one object `href()` and `navigate()` take, and `isActive()` and `isCurrent()` compare. */
   args: ArgsOf<Page['matching']>;
 }
 
-/** Routes whose names are not known: any name is accepted, with any args. */
+/**
+ * Routes whose names are not known: any name is accepted, with any args. It is what a `Router`
+ * has when nothing says otherwise, and the default an integration gives its own router class.
+ *
+ * @example
+ * ```ts
+ * export class MyRouter<Routes = AnyRoutes> extends Router<Routes> {}
+ * ```
+ *
+ * @see {@link https://navrouter.dev/guides/writing-an-integration/#package-exports Package exports}
+ */
 export type AnyRoutes = Record<string, RouteInfo>;
 
 /**

@@ -6,7 +6,11 @@ export type PathTokens<Path extends string> = Path extends `${infer Head}/${infe
 
 type PathToken<Segment extends string> = Segment extends '*' ? '*' : Segment extends `:${infer Name}` ? Name : never;
 
-/** What a route is matched with: its full path, and the specs it declares or inherits. */
+/**
+ * What a route is matched with: its full path, and the specs it declares or inherits.
+ *
+ * @internal The declarations work out a route's params, query and args from it.
+ */
 export interface Matching {
   path: string;
   params: {};
@@ -21,8 +25,9 @@ type ParamInput<Specs, Name> = Name extends keyof Specs ? SpecInputOf<Specs[Name
 type ParamHasDefault<Specs, Name> = Name extends keyof Specs ? SpecHasDefault<Specs[Name]> : false;
 
 /**
- * `params` as a hook or view reads it. A `:name?` with no default may be `undefined`, the rest is
- * a string under `'*'`, and a path that is not written as a literal leaves every key open.
+ * `params` as a guard, a `data` function or a view reads it. A `:name?` with no default may be
+ * `undefined`, a catch-all segment is a string under `'*'`, and a path that is not written as a
+ * literal leaves every key open.
  */
 export type ParamsOf<Route extends Matching> = string extends Route['path'] ? Record<string, SpecValue | undefined> : Shown<
   {
@@ -34,7 +39,7 @@ export type ParamsOf<Route extends Matching> = string extends Route['path'] ? Re
   }
 >;
 
-/** `query` as a hook or view reads it: the declared keys, each `undefined` when absent with no default. */
+/** `query` as a guard, a `data` function or a view reads it: the declared keys, each `undefined` when absent with no default. */
 export type QueryOf<Route extends Matching> = Shown<
   & {
     -readonly [Key in keyof Route['query']]: SpecHasDefault<Route['query'][Key]> extends true ? SpecValueOf<Route['query'][Key]>
@@ -60,7 +65,7 @@ type OptionalParams<Route extends Matching> = PathTokens<Route['path']> extends 
   : never;
 
 /**
- * The one flat bag `href()` and `navigate()` take for a route: a param with no default is required,
+ * The one flat object `href()` and `navigate()` take for a route: a param with no default is required,
  * and every other param and every declared query key is optional.
  *
  * Every route takes `returnTo`, as the router itself hands it to the sign-in route. It also means
