@@ -34,26 +34,55 @@
       "types": "./index.d.ts",
       "default": "./index.js"
     },
+    "./hydrate": {
+      "types": "./hydrate.d.ts",
+      "default": "./hydrate.js"
+    },
+    "./server": {
+      "types": "./server.d.ts",
+      "default": "./server.js"
+    },
     "./signals": {
       "types": "./signals.d.ts",
       "default": "./signals.js"
+    },
+    "./signals/hydrate": {
+      "types": "./signals-hydrate.d.ts",
+      "default": "./signals-hydrate.js"
+    },
+    "./signals/server": {
+      "types": "./signals-server.d.ts",
+      "default": "./signals-server.js"
     }
   },
   "peerDependencies": {
     "@preact/signals": ">=2",
     "nav-router": "0.1.0",
-    "preact": ">=10.28.4"
+    "preact": ">=10.28.4",
+    "preact-render-to-string": ">=6.8"
   },
   "peerDependenciesMeta": {
     "@preact/signals": {
+      "optional": true
+    },
+    "preact-render-to-string": {
       "optional": true
     }
   },
   "files": [
     "index.js",
     "index.d.ts",
+    "internal.js",
+    "hydrate.js",
+    "hydrate.d.ts",
+    "server.js",
+    "server.d.ts",
     "signals.js",
     "signals.d.ts",
+    "signals-hydrate.js",
+    "signals-hydrate.d.ts",
+    "signals-server.js",
+    "signals-server.d.ts",
     "README.md",
     "LICENSE"
   ]
