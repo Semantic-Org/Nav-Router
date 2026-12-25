@@ -2,6 +2,7 @@
 // preview runs the app in a browser bar that follows the app's own navigations.
 // one per [data-playground]; the files come in a json script beside it
 
+import { tooltips } from '@codemirror/view';
 import { isScriptFile, PlaygroundPreview, PlaygroundProject } from '@semantic-ui/playground';
 import { createEditor, intelligence, templateLang } from '@semantic-ui/playground/editor';
 
@@ -218,10 +219,60 @@ const EDITOR_THEME = `
     .cm-tooltip.cm-completionInfo.cm-completionInfo-right { margin-left: 6px; }
     .cm-tooltip.cm-completionInfo.cm-completionInfo-left { margin-right: 6px; }
 
+    /* codemirror gives a popup without enough room a height of its own. what's in it shrinks with it, the type
+       first, and nothing runs out over the code */
+    .cm-tooltip.cm-tooltip-hover,
+    .cm-tooltip-hover > .cm-tooltip-section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .cm-tooltip.cm-tooltip-hover,
+    .cm-tooltip.cm-completionInfo { overflow: auto; overscroll-behavior: contain; }
+
+    /* somebody hovers a word for the sentence on it, so that and the link stand above the type */
+    .cm-intelligence-hover,
+    .cm-intelligence-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .cm-intelligence-hover > *,
+    .cm-intelligence-info > * { flex: none; }
+    .cm-intelligence-hover > code,
+    .cm-intelligence-info > code {
+      order: 1;
+      flex: 0 1 auto;
+      min-height: 1lh;
+      /* the half line says that there's more to scroll to */
+      max-height: 8.5lh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .cm-intelligence-hover > code:not(:only-child),
+    .cm-intelligence-info > code:not(:only-child) {
+      max-height: calc(8.5lh + 9px);
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .cm-intelligence-hover > .cm-intelligence-docs,
+    .cm-intelligence-info > .cm-intelligence-docs {
+      max-height: 6.5lh;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      color: var(--text);
+    }
+    .cm-intelligence-hover > .cm-intelligence-links,
+    .cm-intelligence-info > .cm-intelligence-links { margin: 0; padding: 0; border: 0; }
+
     .cm-intelligence-hover,
     .cm-intelligence-info,
     .cm-intelligence-signature {
-      max-width: 420px;
+      max-width: min(420px, calc(100vw - 72px));
       font-family: var(--font-sans);
       font-size: var(--fs-2xs);
       line-height: 1.5;
@@ -335,6 +386,18 @@ const EDITOR_THEME = `
 const localePrefix = () => {
   const lang = document.documentElement.lang?.toLowerCase();
   return lang && lang !== 'en' ? `/${lang}` : '';
+};
+
+// popups stay on the example's card, and on the part of it that's on the screen
+const popupSpace = (view) => {
+  const card = view.dom.closest('.pg').getBoundingClientRect();
+  const topbar = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0;
+  return {
+    top: Math.max(card.top, topbar) + 8,
+    right: Math.min(card.right, innerWidth) - 8,
+    bottom: Math.min(card.bottom, innerHeight) - 8,
+    left: Math.max(card.left, 0) + 8,
+  };
 };
 
 const resolveLink = (url) => url.replace(/^https:\/\/navrouter\.dev(?=\/)/, localePrefix());
@@ -582,14 +645,17 @@ export function mountPlayground(root) {
       if (!isScriptFile(fileName)) {
         return [];
       }
-      return intelligence({
-        fileName,
-        completions: (file, offset) => project.getCompletions(file, offset),
-        completionDetail: (file, offset, name) => project.getCompletionDetail(file, offset, name),
-        signatures: (file, offset) => getSignatures(project, file, offset),
-        hover: (file, offset) => project.getHover(file, offset),
-        resolveLink,
-      });
+      return [
+        tooltips({ tooltipSpace: popupSpace }),
+        intelligence({
+          fileName,
+          completions: (file, offset) => project.getCompletions(file, offset),
+          completionDetail: (file, offset, name) => project.getCompletionDetail(file, offset, name),
+          signatures: (file, offset) => getSignatures(project, file, offset),
+          hover: (file, offset) => project.getHover(file, offset),
+          resolveLink,
+        }),
+      ];
     },
     onChange: (name, content) => {
       project.editFile(name, content);
