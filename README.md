@@ -45,7 +45,7 @@ router.start();
 
 ## Requirements
 
-- **Browsers:** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
+- **Browsers:** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. For older browsers add [@nav-router/polyfill](packages/polyfill), which only browsers without `window.navigation` download (and `@nav-router/polyfill/sync` for `jsdom` tests); without it every link loads a new document there.
 - **TypeScript:** Route names, params, query and `data` are checked on **TypeScript 5.9 or later**. Before 5.9 the packages fall back to loose declarations: `params`, `query` and `data` are `any` and route names aren't checked, so a `strict` build needs a type on a callback over `data`, as in `data.members.map((m: Member) => ...)`.
 
 ## Packages
