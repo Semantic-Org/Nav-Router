@@ -631,6 +631,14 @@ export function mountPlayground(root) {
   // the preview follows the app through the playground's bridge: where it is, whether it can go
   // back or forward, what it throws. it reloads in place after every build, on the same route
   const preview = new PlaygroundPreview({ project, frame, path: '/' });
+  // the preview is light or dark with the site. in chromium and safari css in a frame can only ask the system, so
+  // each document takes the site's theme before it's drawn, and the one on screen is told of a switch
+  const site = document.documentElement;
+  project.bridge +=
+    '<script>document.documentElement.style.colorScheme = parent.document.documentElement.dataset.theme</script>';
+  new MutationObserver(() => {
+    preview.frame.contentDocument?.documentElement.style.setProperty('color-scheme', site.dataset.theme);
+  }).observe(site, { attributeFilter: ['data-theme'] });
   preview.on('navigate', ({ path, canGoBack, canGoForward }) => {
     // the router's base is the session path, so it shows up encoded inside query values too (a
     // guard's returnTo); the bar shows the app's own urls
