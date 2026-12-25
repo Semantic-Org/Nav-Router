@@ -1,5 +1,4 @@
 import { href, invalidate } from '@nav-router/preact/signals';
-import { useSignal } from '@preact/signals';
 
 import { follow } from './api.js';
 
@@ -30,27 +29,13 @@ export function Member({ params, data }) {
 }
 
 function FollowButton({ id, followers }) {
-  const savingId = useSignal(null);
-
   async function onClick() {
-    savingId.value = id;
-    try {
-      await follow(id);
-      // reloads this member alone and keeps TeamLayout's data untouched
-      await invalidate('member')?.finished;
-    }
-    finally {
-      if (savingId.value === id) {
-        savingId.value = null;
-      }
-    }
+    await follow(id);
+    // loads this member again, and leaves the team alone
+    invalidate('member');
   }
 
-  return (
-    <button type='button' disabled={savingId.value === id} onClick={onClick}>
-      Follow · {followers}
-    </button>
-  );
+  return <button type='button' onClick={onClick}>Follow · {followers}</button>;
 }
 
 export const Loading = () => <p class='muted'>Loading…</p>;

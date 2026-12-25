@@ -19,6 +19,8 @@
     "@semantic-ui/playground": "^0.18.0",
     "@semantic-ui/utils": "^0.18.0",
     "@shikijs/transformers": "4.6.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "astro": "7.4.6",
     "esbuild": "0.28.2",
     "pagefind": "1.6.0",

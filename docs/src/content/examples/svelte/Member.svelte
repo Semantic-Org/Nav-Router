@@ -4,28 +4,16 @@
   import { follow } from './api.js';
 
   let { params, data } = $props();
-  let savingId = $state(null);
 
   async function onFollow() {
-    const id = params.id;
-    savingId = id;
-    try {
-      await follow(id);
-      // reloads only this member route and leaves the team sidebar untouched
-      await invalidate('member')?.finished;
-    }
-    finally {
-      if (savingId === id) {
-        savingId = null;
-      }
-    }
+    await follow(params.id);
+    // loads this member again, and leaves the team alone
+    invalidate('member');
   }
 </script>
 
 <article>
   <h1>{data.member.name}</h1>
   <p>{data.member.role} at {data.team.name}</p>
-  <button type="button" disabled={savingId === params.id} onclick={onFollow}>
-    Follow · {data.member.followers}
-  </button>
+  <button type="button" onclick={onFollow}>Follow · {data.member.followers}</button>
 </article>

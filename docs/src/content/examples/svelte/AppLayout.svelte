@@ -6,7 +6,7 @@
 
 <nav class="menu">
   <a href={href('home')} aria-current={isActive('home') ? 'page' : undefined}>Home</a>
-  <a href={href('team', { org: 'acme' })} aria-current={isActive('team', { org: 'acme' }, { exact: false }) ? 'true' : undefined}>Acme</a>
-  <a href={href('team', { org: 'globex' })} aria-current={isActive('team', { org: 'globex' }, { exact: false }) ? 'true' : undefined}>Globex</a>
+  <a href={href('team', { org: 'acme' })} aria-current={isActive('team', { org: 'acme' }) ? 'true' : undefined}>Acme</a>
+  <a href={href('team', { org: 'globex' })} aria-current={isActive('team', { org: 'globex' }) ? 'true' : undefined}>Globex</a>
 </nav>
 <main>{@render children?.()}</main>

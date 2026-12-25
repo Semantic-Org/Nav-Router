@@ -1,10 +1,12 @@
-// nav-router, its plugins, and the framework integrations served locally for live examples
+// nav-router, its plugins, and the framework integrations served locally for live examples. nav-router and react
+// come as they do in an app under development, so a mistake somebody makes in an example is told in words
 export const IMPORT_MAP = {
   imports: {
-    'nav-router': '/libs/nav-router/index.js',
-    'nav-router/reactive': '/libs/nav-router/reactive-router.js',
+    'nav-router': '/libs/nav-router/development/index.js',
+    'nav-router/reactive': '/libs/nav-router/development/reactive.js',
+    'nav-router/internal/environment': '/libs/nav-router/development/environment.js',
     ...Object.fromEntries(
-      ['deferred', 'environment', 'identity', 'utils']
+      ['deferred', 'identity', 'utils']
         .map((name) => [`nav-router/internal/${name}`, `/libs/nav-router/internal-helpers/${name}.js`]),
     ),
     ...Object.fromEntries(

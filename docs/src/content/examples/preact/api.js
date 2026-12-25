@@ -8,14 +8,20 @@ const members = [
   { id: 'sam', org: 'globex', name: 'Sam Novak', role: 'Support', followers: 5 },
 ];
 
-const answer = (value) => new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), 180));
+const moment = () => new Promise((resolve) => setTimeout(resolve, 180));
 
-export const getTeam = (org) =>
-  answer(teams[org] ? { name: teams[org], members: members.filter((member) => member.org === org) } : null);
+export async function getTeam(org) {
+  await moment();
+  return teams[org] ? { name: teams[org], members: members.filter((member) => member.org === org) } : null;
+}
 
-export const getMember = (org, id) => answer(members.find((member) => member.org === org && member.id === id) ?? null);
+export async function getMember(org, id) {
+  await moment();
+  const member = members.find((member) => member.org === org && member.id === id);
+  return member ? { ...member } : null;
+}
 
-export const follow = (id) => {
+export async function follow(id) {
+  await moment();
   members.find((member) => member.id === id).followers += 1;
-  return answer();
-};
+}

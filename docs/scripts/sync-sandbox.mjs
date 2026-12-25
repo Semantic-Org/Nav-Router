@@ -38,309 +38,52 @@ const stripLooseExports = (exportsMap) => {
   );
 };
 
-// compact peer framework declarations so every @nav-router/* type, hook, and JSX tag resolves
-// cleanly in the playground TypeScript service without shipping megabytes of vendor .d.ts files
-const PEER_TYPES = {
-  '/node_modules/react/package.json': JSON.stringify({
-    name: 'react',
-    version: '19.0.0',
-    types: './index.d.ts',
-    exports: {
-      '.': { types: './index.d.ts' },
-      './jsx-runtime': { types: './jsx-runtime.d.ts' },
-    },
-  }),
-  '/node_modules/react/index.d.ts': `
-export type Key = string | number | bigint;
-export interface ReactElement<P = unknown, T extends string | JSXElementConstructor<any> = string | JSXElementConstructor<any>> {
-  type: T;
-  props: P;
-  key: string | null;
-}
-export type JSXElementConstructor<P> = ((props: P) => ReactNode) | (new (props: P) => Component<any, any>);
-export type ReactNode =
-  | ReactElement
-  | string
-  | number
-  | bigint
-  | Iterable<ReactNode>
-  | boolean
-  | null
-  | undefined;
-export type PropsWithChildren<P = unknown> = P & { children?: ReactNode };
-export interface RefObject<T> { current: T; }
-export type Ref<T> = ((instance: T | null) => void) | RefObject<T | null> | null;
-export interface RefAttributes<T> { key?: Key | null; ref?: Ref<T>; }
-export type CSSProperties = Record<string, string | number | undefined>;
-export interface HTMLAttributes<T> {
-  className?: string;
-  id?: string;
-  style?: CSSProperties;
-  title?: string;
-  tabIndex?: number;
-  role?: string;
-  'aria-current'?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false' | boolean;
-  'aria-label'?: string;
-  'aria-hidden'?: boolean | 'true' | 'false';
-  onClick?: (event: MouseEvent) => void;
-  onChange?: (event: Event & { target: T; currentTarget: T }) => void;
-  children?: ReactNode;
-}
-export interface AnchorHTMLAttributes<T> extends HTMLAttributes<T> {
-  href?: string;
-  target?: string;
-  rel?: string;
-  download?: string | boolean;
-}
-export type FC<P = {}> = (props: P) => ReactNode;
-export type FunctionComponent<P = {}> = FC<P>;
-export class Component<P = {}, S = {}> {
-  props: Readonly<P>;
-  state: Readonly<S>;
-  constructor(props: P);
-  setState(state: Partial<S> | ((prev: Readonly<S>, props: Readonly<P>) => Partial<S>)): void;
-  render(): ReactNode;
-}
-export function StrictMode(props: { children?: ReactNode }): ReactElement;
-export function Fragment(props: { children?: ReactNode }): ReactElement;
-export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement;
-export function createElement<P extends Record<string, unknown>>(
-  type: string | JSXElementConstructor<P>,
-  props?: P | null,
-  ...children: ReactNode[]
-): ReactElement<P>;
-export function useState<S>(initialState: S | (() => S)): [S, (value: S | ((prev: S) => S)) => void];
-export function useState<S = undefined>(): [S | undefined, (value: S | undefined | ((prev: S | undefined) => S | undefined)) => void];
-export function useEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
-export function useLayoutEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
-export function useRef<T>(initialValue: T): RefObject<T>;
-export function useRef<T>(initialValue: T | null): RefObject<T | null>;
-export function useMemo<T>(factory: () => T, deps: readonly unknown[]): T;
-export function useCallback<T extends (...args: never[]) => unknown>(callback: T, deps: readonly unknown[]): T;
-export function useId(): string;
-export type TransitionFunction = () => void | Promise<void>;
-export function useTransition(): [boolean, (callback: TransitionFunction) => void];
-export function useOptimistic<State, Value = State>(
-  passthrough: State,
-  reducer?: (state: State, optimisticValue: Value) => State,
-): [State, (action: Value) => void];
-export function use<T>(usable: Promise<T> | Context<T>): T;
-export function useSyncExternalStore<Snapshot>(
-  subscribe: (onStoreChange: () => void) => () => void,
-  getSnapshot: () => Snapshot,
-  getServerSnapshot?: () => Snapshot,
-): Snapshot;
-export interface Context<T> { Provider: FC<{ value: T; children?: ReactNode }>; }
-export function createContext<T>(defaultValue: T): Context<T>;
-export function useContext<T>(context: Context<T>): T;
-export function forwardRef<T, P = {}>(render: (props: P, ref: Ref<T>) => ReactNode): FC<P & RefAttributes<T>>;
-export function memo<T extends FC<any>>(component: T): T;
-export namespace JSX {
-  type Element = ReactElement;
-  interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-}
-declare global {
-  namespace JSX {
-    type Element = ReactElement;
-    interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-  }
-}
-`,
-  '/node_modules/react/jsx-runtime.d.ts': `
-import type { Key, ReactElement } from 'react';
-export { Fragment } from 'react';
-export function jsx(type: unknown, props: Record<string, unknown>, key?: Key): ReactElement;
-export function jsxs(type: unknown, props: Record<string, unknown>, key?: Key): ReactElement;
-export namespace JSX {
-  type Element = ReactElement;
-  interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-}
-declare global {
-  namespace JSX {
-    type Element = ReactElement;
-    interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-  }
-}
-`,
-  '/node_modules/react-dom/package.json': JSON.stringify({
-    name: 'react-dom',
-    version: '19.0.0',
-    exports: {
-      '.': { types: './index.d.ts' },
-      './client': { types: './client.d.ts' },
-    },
-  }),
-  '/node_modules/react-dom/index.d.ts': `
-import type { ReactElement, ReactNode } from 'react';
-export function flushSync<R>(fn: () => R): R;
-export function createPortal(children: ReactNode, container: Element | DocumentFragment, key?: string | null): ReactElement;
-`,
-  '/node_modules/react-dom/client.d.ts': `
-import type { ReactNode } from 'react';
-export interface ErrorInfo { componentStack?: string | null; }
-export interface RootOptions {
-  identifierPrefix?: string;
-  onUncaughtError?: (error: unknown, errorInfo: ErrorInfo) => void;
-  onCaughtError?: (error: unknown, errorInfo: ErrorInfo) => void;
-  onRecoverableError?: (error: unknown, errorInfo: ErrorInfo) => void;
-}
-export interface HydrationOptions extends RootOptions {}
-export interface Root { render(children: ReactNode): void; unmount(): void; }
-export function createRoot(container: Element | DocumentFragment, options?: RootOptions): Root;
-export function hydrateRoot(container: Element | Document, initialChildren: ReactNode, options?: HydrationOptions): Root;
-`,
-  '/node_modules/preact/package.json': JSON.stringify({
-    name: 'preact',
-    version: '11.0.0',
-    exports: {
-      '.': { types: './index.d.ts' },
-      './hooks': { types: './hooks.d.ts' },
-      './jsx-runtime': { types: './jsx-runtime.d.ts' },
-    },
-  }),
-  '/node_modules/preact/index.d.ts': `
-export type Key = string | number | bigint;
-export interface VNode<P = {}> { type: ComponentType<P> | string; props: P & { children: ComponentChildren }; key: Key | null; }
-export type ComponentChild = VNode<any> | string | number | bigint | boolean | null | undefined;
-export type ComponentChildren = ComponentChild | ComponentChild[];
-export type RenderableProps<P> = Readonly<P & { children?: ComponentChildren }>;
-export type FunctionComponent<P = {}> = (props: RenderableProps<P>) => ComponentChildren;
-export interface ComponentClass<P = {}, S = {}> { new (props: P, context?: unknown): { props: RenderableProps<P>; state: Readonly<S>; render(props?: RenderableProps<P>, state?: Readonly<S>): ComponentChildren }; }
-export type ComponentType<P = {}> = ComponentClass<P> | FunctionComponent<P>;
-export function h<P>(type: string | ComponentType<P>, props: P | null, ...children: ComponentChildren[]): VNode<P>;
-export function Fragment(props: { children?: ComponentChildren }): VNode;
-export function render(vnode: ComponentChildren, parent: Element | Document | ShadowRoot | DocumentFragment): void;
-export function hydrate(vnode: ComponentChildren, parent: Element | Document | ShadowRoot | DocumentFragment): void;
-export namespace JSX {
-  type Element = VNode<any>;
-  interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-}
-`,
-  '/node_modules/preact/hooks.d.ts': `
-export function useState<S>(initialState: S | (() => S)): [S, (value: S | ((prev: S) => S)) => void];
-export function useState<S = undefined>(): [S | undefined, (value: S | undefined | ((prev: S | undefined) => S | undefined)) => void];
-export function useEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
-export function useLayoutEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
-export function useRef<T>(initialValue: T): { current: T };
-export function useMemo<T>(factory: () => T, deps: readonly unknown[]): T;
-export function useCallback<T extends (...args: never[]) => unknown>(callback: T, deps: readonly unknown[]): T;
-export function useId(): string;
-`,
-  '/node_modules/preact/jsx-runtime.d.ts': `
-import type { Key, VNode } from 'preact';
-export { Fragment } from 'preact';
-export function jsx(type: unknown, props: Record<string, unknown>, key?: Key): VNode;
-export function jsxs(type: unknown, props: Record<string, unknown>, key?: Key): VNode;
-export namespace JSX {
-  type Element = VNode;
-  interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-}
-`,
-  '/node_modules/@preact/signals/package.json': JSON.stringify({
-    name: '@preact/signals',
-    version: '2.0.0',
-    types: './index.d.ts',
-  }),
-  '/node_modules/@preact/signals/index.d.ts': `
-export interface ReadonlySignal<T = unknown> {
-  readonly value: T;
-  peek(): T;
-  subscribe(fn: (value: T) => void): () => void;
-  valueOf(): T;
-  toString(): string;
-}
-export interface Signal<T = unknown> extends ReadonlySignal<T> { value: T; }
-export function signal<T>(value: T): Signal<T>;
-export function signal<T = undefined>(): Signal<T | undefined>;
-export function computed<T>(fn: () => T): ReadonlySignal<T>;
-export function effect(fn: () => void | (() => void)): () => void;
-export function batch<T>(fn: () => T): T;
-export function untracked<T>(fn: () => T): T;
-export function useSignal<T>(value: T): Signal<T>;
-export function useSignal<T = undefined>(): Signal<T | undefined>;
-export function useComputed<T>(fn: () => T): ReadonlySignal<T>;
-export function useSignalEffect(fn: () => void | (() => void)): void;
-`,
-  '/node_modules/solid-js/package.json': JSON.stringify({
-    name: 'solid-js',
-    version: '2.0.0',
-    types: './index.d.ts',
-  }),
-  '/node_modules/solid-js/index.d.ts': `
-import type { JSX } from '@solidjs/web';
-export type { JSX };
-export type Accessor<T> = () => T;
-export type Setter<T> = {
-  <U extends T>(value: (prev: T) => U): U;
-  <U extends T>(value: Exclude<U, Function>): U;
+// the frameworks whose components are written in .jsx are hovered in every example, so they bring their own
+// declarations, comments and links included. what each is read from, by the name it is imported by
+const FRAMEWORK_TYPES = {
+  'react': '@types/react',
+  'react-dom': '@types/react-dom',
+  'csstype': 'csstype',
+  'preact': 'preact',
+  '@preact/signals': '@preact/signals',
+  '@preact/signals-core': '@preact/signals-core',
+  'solid-js': 'solid-js',
+  '@solidjs/web': '@solidjs/web',
+  '@solidjs/signals': '@solidjs/signals',
 };
-export type Signal<T> = [get: Accessor<T>, set: Setter<T>];
-export type ParentProps<P = {}> = P & { children?: JSX.Element };
-export type Component<P = {}> = (props: P) => JSX.Element;
-export function createSignal<T>(value: T, options?: { equals?: false | ((prev: T, next: T) => boolean); name?: string }): Signal<T>;
-export function createSignal<T>(): Signal<T | undefined>;
-export function createMemo<T>(fn: (prev?: T) => T, value?: T, options?: { equals?: false | ((prev: T, next: T) => boolean) }): Accessor<T>;
-export function createEffect<T>(compute: (prev?: T) => T, effect?: (value: T, prev: T | undefined) => void | (() => void)): void;
-export function onCleanup(fn: () => void): void;
-export function untrack<T>(fn: Accessor<T>): T;
-export function For<T, U extends JSX.Element>(props: {
-  each: readonly T[] | undefined | null | false;
-  fallback?: JSX.Element;
-  children: (item: T, index: Accessor<number>) => U;
-}): JSX.Element;
-export function Show<T>(props: {
-  when: T | undefined | null | false;
-  fallback?: JSX.Element;
-  children: JSX.Element | ((item: Accessor<NonNullable<T>>) => JSX.Element);
-}): JSX.Element;
-`,
-  '/node_modules/@solidjs/web/package.json': JSON.stringify({
-    name: '@solidjs/web',
-    version: '2.0.0',
-    types: './index.d.ts',
-  }),
-  '/node_modules/@solidjs/web/index.d.ts': `
-export namespace JSX {
-  type ArrayElement = Array<Element>;
-  type Element = Node | ArrayElement | (string & {}) | number | boolean | null | undefined;
-  interface IntrinsicElements { [elemName: string]: Record<string, unknown>; }
-}
-export type AssetManifest = Record<string, unknown>;
-export interface AssetResolver { resolve(id: string): unknown; }
-export type AssetResolverFn = (id: string) => unknown;
-export function render(code: () => JSX.Element, element: Element | Document): () => void;
-export function hydrate(code: () => JSX.Element, element: Element | Document): () => void;
-`,
+
+// declarations nobody meets in an example: servers, tests, older TypeScripts, and react's unreleased parts
+const NOT_NEEDED =
+  /(^|\/)(node_modules|ts\d|test|test-utils|canary|experimental|compat|debug|devtools)|(server|static)\b/;
+
+// a .vue or .svelte file has no hover, and their router.js reads little of the framework, so these are short
+const PEER_TYPES = {
   '/node_modules/vue/package.json': JSON.stringify({
     name: 'vue',
     version: '3.5.0',
     types: './index.d.ts',
   }),
   '/node_modules/vue/index.d.ts': `
-export interface VNode { type: unknown; props: Record<string, unknown> | null; children: VNodeChild; }
-export type VNodeChildAtom = VNode | string | number | boolean | null | undefined | void;
-export type VNodeChild = VNodeChildAtom | VNodeChildAtom[];
-export interface App<HostElement = Element> {
-  config: Record<string, unknown>;
-  use<Options extends unknown[]>(plugin: { install?: (app: App, ...options: Options) => unknown } | ((app: App, ...options: Options) => unknown), ...options: Options): this;
+export type VNodeChild = any;
+export interface App<HostElement = any> {
+  config: Record<string, any>;
+  use(plugin: any, ...options: any[]): this;
   provide<T>(key: string | symbol, value: T): this;
-  component(name: string, component?: ComponentOptions): this;
+  component(name: string, component?: any): any;
   mount(rootContainer: HostElement | string): ComponentPublicInstance;
   unmount(): void;
 }
-export type ComponentOptions<P = Record<string, unknown>> = Record<string, unknown> & { props?: P | string[] };
-export type ComponentPublicInstance<P = Record<string, unknown>> = { $props: P; $el: Element | null };
-export type DefineComponent<Props = Record<string, unknown>> = new () => ComponentPublicInstance<Props>;
-export interface Ref<T = unknown> { value: T; }
-export interface ComputedRef<T = unknown> { readonly value: T; }
+export type ComponentOptions<P = any> = Record<string, any>;
+export type ComponentPublicInstance<P = any> = Record<string, any>;
+export type DefineComponent<Props = any> = new (...args: any[]) => { $props: Props };
+export interface Ref<T = any> { value: T; }
 export function ref<T>(value: T): Ref<T>;
-export function ref<T = undefined>(): Ref<T | undefined>;
 export function shallowRef<T>(value: T): Ref<T>;
-export function computed<T>(getter: () => T): ComputedRef<T>;
-export function watch<T>(source: Ref<T> | ComputedRef<T> | (() => T), cb: (value: T, oldValue: T) => void, options?: { immediate?: boolean; deep?: boolean }): () => void;
-export function h(type: string | ComponentOptions | DefineComponent<any>, propsOrChildren?: Record<string, unknown> | VNodeChild, children?: VNodeChild): VNode;
-export function createApp(rootComponent: ComponentOptions | DefineComponent<any>, rootProps?: Record<string, unknown>): App;
-export function createSSRApp(rootComponent: ComponentOptions | DefineComponent<any>, rootProps?: Record<string, unknown>): App;
+export function computed<T>(getter: () => T): Readonly<Ref<T>>;
+export function watch(source: any, cb: any, options?: Record<string, any>): () => void;
+export function h(type: any, propsOrChildren?: any, children?: any): any;
+export function createApp(rootComponent: any, rootProps?: Record<string, any>): App;
+export function createSSRApp(rootComponent: any, rootProps?: Record<string, any>): App;
 `,
   '/node_modules/svelte/package.json': JSON.stringify({
     name: 'svelte',
@@ -348,42 +91,24 @@ export function createSSRApp(rootComponent: ComponentOptions | DefineComponent<a
     types: './index.d.ts',
   }),
   '/node_modules/svelte/index.d.ts': `
-export type Component<
-  Props extends Record<string, any> = Record<string, any>,
-  Exports extends Record<string, any> = Record<string, any>,
-  Bindings extends keyof Props | '' = string,
-> = ((internals: unknown, props: Props) => Exports) & { __propDef?: { props: Props; bindings?: Bindings } };
-export interface Snippet<Parameters extends readonly unknown[] = []> {
-  (...args: Parameters): { '{@render ...} must be called in template': never };
-}
+export type Component<Props extends Record<string, any> = any, Exports extends Record<string, any> = any, Bindings extends keyof Props | '' = string> =
+  ((internals: any, props: Props) => Exports) & { __propDef?: { props: Props } };
+export type Snippet<Parameters extends readonly unknown[] = []> = {
+  (...args: Parameters): any;
+};
 export function mount<Props extends Record<string, any>, Exports extends Record<string, any>>(
   component: Component<Props, Exports, any>,
-  options: { target: Document | Element | ShadowRoot; props?: Props; context?: Map<unknown, unknown> },
+  options: { target: Document | Element | ShadowRoot; props?: Props; context?: Map<any, any> },
 ): Exports;
 export function hydrate<Props extends Record<string, any>, Exports extends Record<string, any>>(
   component: Component<Props, Exports, any>,
-  options: { target: Document | Element | ShadowRoot; props?: Props; context?: Map<unknown, unknown> },
+  options: { target: Document | Element | ShadowRoot; props?: Props; context?: Map<any, any> },
 ): Exports;
 export function unmount(component: Record<string, any>, options?: { outro?: boolean }): Promise<void>;
-export function setContext<T>(key: unknown, context: T): T;
-export function getContext<T>(key: unknown): T;
+export function setContext<T>(key: any, context: T): T;
+export function getContext<T>(key: any): T;
 export function flushSync<T>(fn?: () => T): T;
 export function untrack<T>(fn: () => T): T;
-
-declare global {
-  function $props<T = Record<string, unknown>>(): T;
-  function $state<T>(initial: T): T;
-  function $state<T = undefined>(): T | undefined;
-  namespace $state {
-    function raw<T>(initial: T): T;
-    function snapshot<T>(state: T): T;
-  }
-  function $derived<T>(expression: T): T;
-  namespace $derived {
-    function by<T>(fn: () => T): T;
-  }
-  function $effect(fn: () => void | (() => void)): void;
-}
 `,
 };
 
@@ -423,6 +148,18 @@ const buildTypesBundle = async () => {
   const polyfillPkg = await readJson(resolve(polyfillDir, 'package.json'));
   addPackageJson(polyfillPkg, { types: './index.d.ts' });
   await addTypesDir(polyfillPkg.name, polyfillDir);
+
+  for (const [name, from] of Object.entries(FRAMEWORK_TYPES)) {
+    const dir = resolve(NAV_ROUTER, 'node_modules', from);
+    const { version, types, typings, exports } = await readJson(resolve(dir, 'package.json'));
+    files[`/node_modules/${name}/package.json`] = JSON.stringify({ name, version, types: types ?? typings, exports });
+    for (const file of await fs.readdir(dir, { recursive: true })) {
+      const entry = file.split(sep).join('/');
+      if (entry.endsWith('.d.ts') && !NOT_NEEDED.test(entry)) {
+        files[`/node_modules/${name}/${entry}`] = await fs.readFile(resolve(dir, file), 'utf8');
+      }
+    }
+  }
 
   for (const fw of ['react', 'preact', 'solid', 'vue', 'svelte']) {
     const fwDir = resolve(NAV_ROUTER, 'integrations', fw);
@@ -496,7 +233,7 @@ const buildVendorRuntimes = async () => {
   await build({
     ...common,
     entryPoints: Object.fromEntries(Object.keys(reactEntries).map((k) => [k, `cjs-esm:${k}`])),
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"development"' },
     outdir: resolve(vendor, 'react'),
     plugins: [{
       name: 'cjs-named-exports',

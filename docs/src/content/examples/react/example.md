@@ -4,7 +4,7 @@ description: 'A team directory in React: `<RouterView>`, `<NavLink>`, and `useVi
 tabs: [router.jsx, Layout.jsx, pages.jsx, main.jsx, api.js]
 try:
   - 'Click **Acme**, then **Ada Park** and **Mo Reyes**. The sidebar list stays, and only the page beside it changes.'
-  - 'Tick **Show roles**, then open another person. The checkbox stays ticked because `TeamLayout` never remounts.'
+  - 'Tick **Show roles**, then open another person. The checkbox stays ticked because `TeamLayout` stays mounted.'
   - 'Press **Follow**. The line under the menu lights while the member reloads, and the count increases by one.'
   - 'Add someone to `members` in `api.js`. The preview rebuilds and keeps you on the same page.'
 related:
@@ -19,4 +19,4 @@ related:
 
 `useView('member')` gives any nested component what that route and its parent routes loaded, so the follow button needs no prop drilling and reads inherited team data directly.
 
-Calling `invalidate('member')` after saving reloads only that member route while the top menu shows a loading bar. `<RouterView>` mounts inside an ordinary React root so surrounding context providers reach every page.
+Calling `invalidate('member')` after saving reloads only that member route while the top menu lights its line. `<RouterView>` mounts inside an ordinary React root so surrounding context providers reach every page.

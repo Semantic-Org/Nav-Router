@@ -339,6 +339,16 @@ const localePrefix = () => {
 
 const resolveLink = (url) => url.replace(/^https:\/\/navrouter\.dev(?=\/)/, localePrefix());
 
+// what a call takes, unless saying it would hide the code it's about: createRouter() is given every route, and its
+// popup filled a third of the page at each key
+const LONGEST_SIGNATURE = 400;
+const getSignatures = async (project, file, offset) => {
+  const help = await project.getSignatureHelp(file, offset);
+  const { prefix = '', suffix = '', parameters = [] } = help?.signatures[help.selectedSignature] ?? {};
+  const length = prefix.length + suffix.length + parameters.reduce((sum, { label }) => sum + label.length, 0);
+  return length > LONGEST_SIGNATURE ? null : help;
+};
+
 // detects which UI integration an example imports so JSX runtime and SFC compilers match
 const detectFramework = (files) => {
   const list = Array.isArray(files) ? files : Object.entries(files).map(([name, content]) => ({ name, content }));
@@ -576,7 +586,7 @@ export function mountPlayground(root) {
         fileName,
         completions: (file, offset) => project.getCompletions(file, offset),
         completionDetail: (file, offset, name) => project.getCompletionDetail(file, offset, name),
-        signatures: (file, offset) => project.getSignatureHelp(file, offset),
+        signatures: (file, offset) => getSignatures(project, file, offset),
         hover: (file, offset) => project.getHover(file, offset),
         resolveLink,
       });

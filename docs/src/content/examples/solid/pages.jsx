@@ -1,5 +1,4 @@
 import { href, invalidate } from '@nav-router/solid';
-import { createSignal } from 'solid-js';
 
 import { follow } from './api.js';
 
@@ -25,26 +24,13 @@ export const Member = (props) => (
 );
 
 const FollowButton = (props) => {
-  const [savingId, setSavingId] = createSignal(null);
-
   const save = async () => {
-    const id = props.member.id;
-    setSavingId(id);
-    try {
-      await follow(id);
-      // loads this member again, and leaves the team alone
-      await invalidate('member')?.finished;
-    }
-    finally {
-      setSavingId((current) => (current === id ? null : current));
-    }
+    await follow(props.member.id);
+    // loads this member again, and leaves the team alone
+    invalidate('member');
   };
 
-  return (
-    <button type='button' disabled={savingId() === props.member.id} onClick={save}>
-      Follow · {props.member.followers}
-    </button>
-  );
+  return <button type='button' onClick={save}>Follow · {props.member.followers}</button>;
 };
 
 export const Loading = () => <p class='muted'>Loading…</p>;

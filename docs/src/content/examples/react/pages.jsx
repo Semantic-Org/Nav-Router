@@ -1,5 +1,4 @@
 import { href, invalidate, useView } from '@nav-router/react';
-import { useState } from 'react';
 
 import { follow } from './api.js';
 
@@ -34,26 +33,14 @@ export function Member() {
 // Any component below a page can ask what the page knows
 function FollowButton() {
   const { params, data } = useView('member');
-  const [savingId, setSavingId] = useState(null);
 
   async function onClick() {
-    const id = params.id;
-    setSavingId(id);
-    try {
-      await follow(id);
-      // loads this member again, and leaves the team alone
-      await invalidate('member')?.finished;
-    }
-    finally {
-      setSavingId((current) => (current === id ? null : current));
-    }
+    await follow(params.id);
+    // loads this member again, and leaves the team alone
+    invalidate('member');
   }
 
-  return (
-    <button type='button' disabled={savingId === params.id} onClick={onClick}>
-      Follow · {data.member.followers}
-    </button>
-  );
+  return <button type='button' onClick={onClick}>Follow · {data.member.followers}</button>;
 }
 
 export const Loading = () => <p className='muted'>Loading…</p>;
