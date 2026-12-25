@@ -5,13 +5,9 @@
   let { view } = $props();
 
   const slots = {};
-  const names = $derived([
-    'children',
-    ...Object.keys(view.route?.slots ?? {}).filter((name) => name !== 'children'),
-  ]);
 </script>
 
-{#each names as name (name)}
+{#each view.names as name (name)}
   {#snippet snippet()}
     <svelte:boundary onerror={(error, reset) => view.handleSlotError(name, error, reset)}>
       <!-- keyed one-item #each so swapping views inside a filled slot remounts the view cleanly -->
@@ -23,6 +19,7 @@
   {/snippet}
   <SlotSnippet {view} {slots} {name} {snippet} />
 {/each}<svelte:boundary onerror={(error) => view.fail(error)}>
-  <view.view {...view.props} {...slots} />
+  <!-- view.names is read here so a layout sees a slot that is filled for the first time -->
+  <view.view {...view.props} {...view.names && slots} />
   {#snippet failed()}{/snippet}
 </svelte:boundary>

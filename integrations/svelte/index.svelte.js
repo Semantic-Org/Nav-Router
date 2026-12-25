@@ -18,6 +18,8 @@ export class SvelteView extends View {
   // reactive so a layout's filled slots drop a failed view at once and show its fallback
   failed = $state.raw(false);
   fills = new SvelteMap();
+  // every slot that has been filled so far, each of which the outlet hands the layout as a snippet
+  names = $state.raw(['children']);
   // leaving views stay here for the first flush of a batch so their slot stays mounted while they
   // unmount inside the slot's own boundary, keeping cleanup throws from blanking the layout
   leaving = new SvelteMap();
@@ -37,11 +39,15 @@ export class SvelteView extends View {
     const { context: props, update } = this.router.liveContext(context);
     this.props = props;
     this.tell = update;
-    if (this.target instanceof SvelteView) {
-      this.target.fills.set(this.slot ?? 'children', this);
+    const { slot = 'children', target } = this;
+    if (target instanceof SvelteView) {
+      if (!target.names.includes(slot)) {
+        target.names = [...target.names, slot];
+      }
+      target.fills.set(slot, this);
     }
     else {
-      this.app = mount(Outlet, { target: this.target, props: { view: this } });
+      this.app = mount(Outlet, { target, props: { view: this } });
     }
   }
 
