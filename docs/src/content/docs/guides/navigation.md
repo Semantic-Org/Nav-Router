@@ -124,14 +124,15 @@ export function NavLink({ to, args, children }) {
 ```
 
 ```jsx for="solid" label="Solid"
-// NavLink.jsx
-import { href, isActive } from '@nav-router/solid';
+// Menu.jsx
+import { NavLink } from '@nav-router/solid';
 
-export function NavLink(props) {
+export function Menu() {
   return (
-    <a href={href(props.to, props.args)} class={isActive(props.to, props.args) ? 'active' : undefined}>
-      {props.children}
-    </a>
+    <nav>
+      <NavLink to="member" args={{ id: 42 }}>Profile</NavLink>
+      <NavLink to="settings">Settings</NavLink>
+    </nav>
   );
 }
 ```
@@ -205,17 +206,14 @@ export function NavLink({ to, args, children }: LinkTo & { children?: ComponentC
 ```
 
 ```tsx for="solid" label="Solid"
-// NavLink.tsx
-import { href, isActive, type LinkTo } from '@nav-router/solid';
-import type { JSX } from '@solidjs/web';
+// Tab.tsx
+import { NavLink, type NavLinkProps } from '@nav-router/solid';
 
-export function NavLink(props: LinkTo & { children?: JSX.Element }) {
-  return (
-    <a href={href(props.to, props.args)} class={isActive(props.to, props.args) ? 'active' : undefined}>
-      {props.children}
-    </a>
-  );
-}
+export const Tab = (props: NavLinkProps) => (
+  <li class="tab">
+    <NavLink {...props} />
+  </li>
+);
 ```
 
 ```ts for="vue" label="Vue"

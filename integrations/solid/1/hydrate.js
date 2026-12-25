@@ -1,6 +1,7 @@
 import { hydrate as hydrateRouter } from 'nav-router/hydrate';
 import { hydrate as hydrateSolid, render } from 'solid-js/web';
 
+import { hasKeys } from '../keys.js';
 import { holdPlace, places, shells } from './places.js';
 
 // solid keeps what a server sent under this name, from the script in renderPage()'s head
@@ -27,6 +28,7 @@ const takeOver = (router, options) => {
     if (router.config.mount === false) {
       holdPlace(router);
     }
+    hydrating.hasKeys = (element) => hasKeys(element, 'data-hk');
     hydrating.takeOver = () => {
       const place = places.get(router);
       const { open, target } = hydrating;
@@ -73,7 +75,7 @@ const hydrateShell = async (router, shell, options) => {
     if (shells.get(router) === waiting) {
       const place = places.get(router);
       const { page, user } = router;
-      const isServed = place.page === page && place.user === user && element.querySelector('[data-hk]');
+      const isServed = place.page === page && place.user === user && hasKeys(element, 'data-hk');
       if (isServed) {
         assertScript();
       }

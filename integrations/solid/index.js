@@ -1,6 +1,16 @@
-import { insert, isServer, registerDelegatedRoot, unregisterDelegatedRoot } from '@solidjs/web';
+import {
+  getNextElement,
+  insert,
+  isServer,
+  registerDelegatedRoot,
+  runHydrationEvents,
+  spread,
+  ssrElement,
+  unregisterDelegatedRoot,
+} from '@solidjs/web';
 import { getRouter, setRouter, View } from 'nav-router';
 import { createDeferred } from 'nav-router/internal/deferred';
+import { navLinkProps } from 'nav-router/internal/nav-link';
 import { isPromise, noop } from 'nav-router/internal/utils';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
@@ -43,6 +53,10 @@ const createCell = (value, equals = Object.is) => {
     peek: () => value,
   };
 };
+
+// core's getRouter() tells nobody when it answers with another router, so a NavLink beside a RouterView reads this too
+const changes = createCell(0);
+const countChange = () => changes.set(changes.peek() + 1);
 
 // a layout prop or a RouterView, holding the view that fills it. solid renders the view where the prop is
 // read, so it gets the context there, and disposes it when another takes its place
@@ -143,7 +157,7 @@ export class SolidView extends View {
         container.open(router.screen);
       }
       // html solid can't take over: core's hydrate() was called, or the page was compiled without ssr
-      else if (!hydrating.takeOver || !target.querySelector('[_hk]')) {
+      else if (!hydrating.takeOver || !hydrating.hasKeys(target)) {
         target.replaceChildren();
         container.open(router.screen);
       }
@@ -285,6 +299,7 @@ export class SolidRouter extends ReactiveRouter {
     const current = getRouter();
     if (!current || current.screen?.top === null) {
       setRouter(this);
+      countChange();
     }
   }
 
@@ -424,7 +439,9 @@ export class SolidRouter extends ReactiveRouter {
         "start: this is Solid's server build. In a test, run node with `--conditions=browser`. On a server, call renderPage() from '@nav-router/solid/server'",
       );
     }
-    return super.start(options);
+    const started = super.start(options);
+    countChange();
+    return started;
   }
 
   batch(fn) {
@@ -469,6 +486,7 @@ export class SolidRouter extends ReactiveRouter {
     else if (screen.top) {
       setRouter(getRouter() ?? this);
     }
+    countChange();
   }
 }
 
@@ -554,6 +572,33 @@ export const RouterView = (props) =>
     }
     return untrack(() => showPages(router));
   });
+
+// a link that says where you are: aria-current is 'page' on its own page and 'true' on the pages inside it. it reads
+// the router href() reads, and what the app wrote on it wins
+// the element is made as solid's compiler makes `<a {...own} {...props} />`, since <Dynamic> is 2 kB more
+export const NavLink = (props) => {
+  const link = () => {
+    changes.get();
+    return navLinkProps(getRouter(), props.to, props.args, props);
+  };
+  const own = {
+    get href() {
+      return link().href;
+    },
+    get 'aria-current'() {
+      return link()['aria-current'];
+    },
+  };
+  const sources = [own, props];
+  const isTarget = (key) => key === 'to' || key === 'args';
+  if (isServer) {
+    return ssrElement('a', sources, undefined, true, isTarget);
+  }
+  const element = getNextElement(() => document.createElement('a'));
+  spread(element, sources, false, isTarget);
+  runHydrationEvents();
+  return element;
+};
 
 export * from 'nav-router';
 export const solidRouter = (options) => new SolidRouter(options);

@@ -1,7 +1,7 @@
+import { NavLink } from '@nav-router/solid';
 import { createContext } from 'solid-js';
 
 import { orgs } from '../store.js';
-import { NavLink } from './nav-link.jsx';
 
 // the team, for any page or slot inside this layout
 export const OrgContext = createContext();

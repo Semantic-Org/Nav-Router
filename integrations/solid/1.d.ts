@@ -1,6 +1,7 @@
 import type {
   AnyRoutes,
   LayoutContext as CoreLayoutContext,
+  LinkTo,
   RouteName,
   RouterOptions,
   RoutesOf,
@@ -133,3 +134,26 @@ export { router as createRouter, router as solidRouter };
  * @see {@link https://navrouter.dev/api/solid/#routerview RouterView}
  */
 export function RouterView(props: { router: SolidRouter<any> }): JSX.Element;
+
+/**
+ * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ *
+ * @see {@link https://navrouter.dev/api/solid/#navlink NavLink}
+ */
+export type NavLinkProps = LinkTo & Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>;
+
+/**
+ * A link to a route that says when somebody is there, for a menu. On that page it has
+ * `aria-current="page"`, and on a page inside that section `aria-current="true"`, so `a[aria-current]`
+ * styles both. Any other link is an `<a>` with `href()`.
+ *
+ * @param props - `to` and `args`, and any attribute of an `<a>`
+ *
+ * @example
+ * ```tsx
+ * <NavLink to='team' args={{ org: 'acme' }} class='tab'>Team</NavLink>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/solid/#navlink NavLink}
+ */
+export function NavLink(props: NavLinkProps): JSX.Element;
