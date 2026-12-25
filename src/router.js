@@ -349,8 +349,21 @@ export class Router {
       : withLeading;
   }
 
-  matchLeaf(leaf, urlSegments) {
-    const patternSegments = leaf.segments;
+  // a leaf as it is written, and then without an optional that has more path after it, as in /:lang?/about
+  matchLeaf(leaf, urlSegments, patternSegments = leaf.segments, last = patternSegments.length - 2) {
+    let matched = this.matchSegments(leaf, urlSegments, patternSegments);
+    for (let index = last; !matched && index >= 0; index--) {
+      if (patternSegments[index].endsWith('?')) {
+        // only what comes before it is left out next, so each set is tried once
+        matched = this.matchLeaf(leaf, urlSegments, patternSegments.filter((_, at) => at !== index), index - 1);
+        // what was left out ranks below a route that never had it
+        matched?.scores.push(-1);
+      }
+    }
+    return matched;
+  }
+
+  matchSegments(leaf, urlSegments, patternSegments) {
     if (urlSegments.length > patternSegments.length && patternSegments.at(-1) !== '*') {
       return null;
     }
@@ -516,11 +529,11 @@ export class Router {
       const paramName = segment.slice(1).replace(/\?$/, '');
       const value = valueFor(paramName);
       if (value === undefined || value === null) {
-        // an optional leaves the path only with every segment after it, or what follows would read back in its place
-        const restOmitted = segments.slice(index + 1).every((later) =>
-          later === '*' ? !params['*'] : later.endsWith('?') && valueFor(later.slice(1, -1)) == null
+        // an optional leaves the path when a literal or the end is next. a param after it would read back in its place
+        const next = segments.slice(index + 1).find((later) =>
+          later === '*' ? params['*'] : !later.endsWith('?') || valueFor(later.slice(1, -1)) != null
         );
-        if (isOptionalFlag && restOmitted) {
+        if (isOptionalFlag && !/^[:*]/.test(next ?? '')) {
           continue;
         }
         throw new Error(`Router.href: missing required param '${paramName}' for '${route?.name ?? target}'`);

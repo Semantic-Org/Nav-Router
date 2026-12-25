@@ -19,7 +19,7 @@ routes: {
 
 - **Static segments** (`/pricing`) match that exact segment text.
 - **Dynamic `:param` segments** (`/blog/:slug`) match any single segment, decode URI escapes, and pass the value on `params.slug`.
-- **Optional `:param?` segments** (`/blog/archive/:year?`) match whether present or omitted (including multiple trailing `:param?` segments). When omitted, `params.year` is `undefined` unless a `default` is declared, and [`href()`](/api/router/#href) leaves trailing unset optional segments out of the URL.
+- **Optional `:param?` segments** (`/blog/archive/:year?`) match whether present or omitted, at the end of a path or before a literal segment: `/:lang?/about` matches `/about` and `/en/about`. When omitted, `params.year` is `undefined` unless a `default` is declared, and [`href()`](/api/router/#href) leaves unset optional segments out of the URL.
 - **Trailing wildcard `*`** (`/files/*`) appears only as the final segment and captures zero or more remaining segments joined by `'/'` on `params['*']` (`'docs/setup.md'` at `/files/docs/setup.md`, or `''` at `/files`).
 
 ## Grouping routes and index pages
