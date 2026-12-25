@@ -64,6 +64,13 @@ export class ServerDomView extends View {
  * @see {@link https://navrouter.dev/api/router/#getrouter getRouter}
  */
 export function withRouter<Result>(router: Router<any>, fn: () => Result): Result;
+/**
+ * Runs `fn` in a request scope of its own, for the router it creates.
+ *
+ * @param fn - Callback that creates a router and uses it
+ *
+ * @see {@link https://navrouter.dev/api/router/#getrouter getRouter}
+ */
 export function withRouter<Result>(fn: () => Result): Result;
 
 /**
