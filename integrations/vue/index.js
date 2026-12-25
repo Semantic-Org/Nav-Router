@@ -12,8 +12,10 @@ import {
   onBeforeMount,
   onBeforeUnmount,
   onErrorCaptured,
+  onMounted,
   ReactiveEffect,
   shallowReactive,
+  shallowRef,
 } from 'vue';
 
 // one slot of a layout, or the one an app is mounted with. a view replacing another re-renders the slot
@@ -85,6 +87,16 @@ const setupTop = (router, fills, name) => {
 // never had one has an app at its mount
 const places = new WeakMap();
 
+// a router with `mount: false` can start before its RouterView is there, on a server and when the browser takes
+// over from one, and its views wait in a place of their own. page is the one the server drew, if it is this one
+const findPlace = (router) => {
+  if (router.config.mount === false && !places.get(router)) {
+    const page = router.hydrating?.isServed?.() ? router.page : null;
+    places.set(router, { fills: shallowReactive({}), isWaiting: true, page });
+  }
+  return places.get(router);
+};
+
 // vue's names for the errors that stop a component rendering: words in development, a code in production
 const renderErrors = /^(setup function|render function|component update)$|#runtime-(0|1|15)$/;
 
@@ -108,7 +120,10 @@ export class VueView extends View {
 
   findSlot() {
     const { parent, router, slot } = this;
-    return (parent || slot ? this.findLayout() : places.get(router)) ?? super.findSlot();
+    if (parent || slot) {
+      return this.findLayout() ?? super.findSlot();
+    }
+    return findPlace(router) ?? super.findSlot();
   }
 
   // rendered by its layout or a RouterView, or by an app: one app for every view at the mount, so plugin
@@ -176,6 +191,15 @@ export class VueView extends View {
 let batchDepth = 0;
 const heldReactions = new Set();
 
+// the mount of the app that takes over a server's html, held until every view of the page is in its place
+let heldMount = null;
+
+const mountHeld = () => {
+  const mount = heldMount;
+  heldMount = null;
+  mount?.();
+};
+
 // ReactiveRouter on vue's reactivity
 export class VueRouter extends ReactiveRouter {
   static View = VueView;
@@ -202,11 +226,16 @@ export class VueRouter extends ReactiveRouter {
   }
 
   // a vue app where a view goes. it has fills, as a layout does, for the view there now
-  mountApp({ target, slotName }) {
-    const app = createApp({ setup: () => setupTop(this, app.fills, slotName) });
+  mountApp({ parent, target, slotName }) {
+    // createSSRApp comes from hydrate(), so an app without a server doesn't carry it
+    const createHydrated = !parent && this.hydrating?.dom && this.hydrating.createSSRApp;
+    const app = (createHydrated || createApp)({ setup: () => setupTop(this, app.fills, slotName) });
     app.fills = shallowReactive({});
     this.config.setupApp?.(app);
-    app.mount(target);
+    heldMount = () => app.mount(target);
+    if (!createHydrated) {
+      mountHeld();
+    }
     return app;
   }
 
@@ -291,6 +320,7 @@ export class VueRouter extends ReactiveRouter {
     }
     finally {
       if (--batchDepth === 0) {
+        mountHeld();
         for (const reaction of heldReactions) {
           heldReactions.delete(reaction);
           this.runReaction(reaction);
@@ -305,11 +335,17 @@ export class VueRouter extends ReactiveRouter {
 const Place = {
   props: ['router'],
   setup({ router }) {
-    const place = { fills: shallowReactive({}) };
+    const found = findPlace(router);
+    const place = found?.isWaiting ? found : { fills: shallowReactive({}) };
+    const isStarted = place.isWaiting && router.navigator.attached;
 
     // before any onMounted in the app, so one that navigates finds the router started
     // vue runs neither hook on a server, so nothing starts there
     onBeforeMount(() => {
+      place.isWaiting = false;
+      if (isStarted) {
+        return;
+      }
       if (router.navigator.attached) {
         if (!places.get(router)) {
           throw new Error('RouterView: it starts the router itself, so remove the call to start()');
@@ -328,7 +364,16 @@ const Place = {
       }
     });
 
-    return setupTop(router, place.fills, 'default');
+    // vue has an element here when it takes over html, and it doesnt compare fixed text or attributes. so html
+    // that is not of the page the router is on is dropped first, and that page rendered once the app is mounted
+    const isServed = router.page && router.page === place.page;
+    const isDrawn = shallowRef(!getCurrentInstance().vnode.el || !isStarted || isServed);
+    onMounted(() => {
+      isDrawn.value = true;
+    });
+
+    const renderTop = setupTop(router, place.fills, 'default');
+    return () => isDrawn.value ? renderTop() : null;
   },
 };
 
