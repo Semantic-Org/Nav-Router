@@ -6,12 +6,12 @@ import { hydrators, places, preparePlace, shells } from './state.js';
 
 // standalone helper so client-only SPAs that never import hydrate() pay zero bytes for svelte's hydrate()
 export const hydrate = async (router, { shell, props, ...options } = {}) => {
-  if (!router) {
+  if (!router?.config || router.navigator?.attached) {
     return coreHydrate(router, options);
   }
   if (shell) {
     const { mount } = router.config;
-    const target = typeof mount === 'string' ? document.querySelector(mount) : mount;
+    const target = typeof mount === 'string' ? document.querySelector(mount) : (mount || null);
     if (!target) {
       throw new Error(`Router: mount target '${mount}' not found`);
     }
@@ -20,6 +20,8 @@ export const hydrate = async (router, { shell, props, ...options } = {}) => {
     preparePlace(router);
     let served = null;
     const started = coreHydrate(router, { ...options, mount: false });
+    // core hydrate() writes mount: false onto router.config when given mount: false; restore original mount
+    router.config.mount = mount;
     const { adopt } = router.hydrating ?? {};
     // svelte trusts html it takes over, so only the page the server drew is hydrated;
     // any mismatch (signed-out redirect, refusal, or empty mount) clears server html and mounts fresh
