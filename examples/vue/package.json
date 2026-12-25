@@ -8,6 +8,7 @@
   "dependencies": {
     "@nav-router/plugins": "0.1.0",
     "@nav-router/vue": "0.1.0",
+    "@semantic-ui/utils": "^0.18.0",
     "nav-router": "0.1.0",
     "vue": "^3.5.13"
   },

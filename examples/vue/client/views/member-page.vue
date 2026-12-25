@@ -1,4 +1,6 @@
 <script setup>
+import { href } from '@nav-router/vue';
+
 import { removeMember, renameMember } from '../store.js';
 
 defineProps(['params', 'query', 'data']);
@@ -10,7 +12,7 @@ defineProps(['params', 'query', 'data']);
     <li>{{ data.member.name }} pushed three commits</li>
     <li>Reviewed two pull requests</li>
     <li>
-      <a :href="`/team/${params.org}/m/${params.id}`">Back to profile</a>
+      <a :href="href('member', params)">Back to profile</a>
     </li>
   </ul>
   <article v-else class="page member">
@@ -21,8 +23,8 @@ defineProps(['params', 'query', 'data']);
       <input :value="data.member.name" @input="renameMember(params.id, $event.target.value)" />
     </label>
     <nav class="sub">
-      <a :href="`/team/${params.org}/m/${params.id}`">Profile</a>
-      <a :href="`/team/${params.org}/m/${params.id}?section=activity`">Activity</a>
+      <a :href="href('member', params)">Profile</a>
+      <a :href="href('member', { ...params, section: 'activity' })">Activity</a>
     </nav>
     <button type="button" class="danger" @click="removeMember(params.id)">Remove {{ data.member.name }}</button>
   </article>
