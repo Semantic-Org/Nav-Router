@@ -1,4 +1,4 @@
-import { lazy, router } from '@nav-router/vue';
+import { createRouter, lazy } from '@nav-router/vue';
 import { wait } from '@semantic-ui/utils';
 
 import { members, user } from './store.js';
@@ -18,7 +18,7 @@ import TeamLayout from './views/team-layout.vue';
 import TeamOverviewPage from './views/team-overview-page.vue';
 import TeamSidebar from './views/team-sidebar.vue';
 
-export const app = router({
+export const app = createRouter({
   name: 'home',
   mount: '#app',
   title: 'Acme Console',
@@ -33,9 +33,6 @@ export const app = router({
   signInRoute: 'signIn',
   // read once per navigation for the sign-in redirect; the guards read the ref itself
   identity: () => user.value,
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
   meta: { description: 'Acme Console, a Vue app on nav-router' },
 

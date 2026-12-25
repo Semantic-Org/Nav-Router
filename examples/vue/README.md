@@ -1,8 +1,7 @@
 # vue
 
 the console app on the Vue integration: every layout, page and slot a Vue single-file component,
-the app's state as refs the routes read, so an edit reaches the page through the router's
-reactive seams.
+the app's state as refs the routes read, so an edit reaches the page by itself.
 
 ## run
 
@@ -32,8 +31,9 @@ deeper down is passed them as in any Vue app, or reads the router with `getRoute
 ## slots
 
 a layout is a Vue component with Vue's own slots: `<slot />` is where the pages go, and
-`<slot name="sidebar">` a named one, its children the fallback. the layout's route declares each named
-slot, `slots: { sidebar: TeamSidebar }`, or `null` for one that starts empty.
+`<slot name="sidebar">` a named one, its children the fallback. the layout's route fills a named
+slot for every page below it, `slots: { sidebar: TeamSidebar }`. a page can fill it with a view of its own,
+or clear it with `null`, as the print page does.
 
 ## provide and plugins
 
@@ -42,5 +42,5 @@ wide provide goes in `setupApp` on the router:
 
 ```js
 const pinia = createPinia();
-router({ setupApp: (app) => app.use(pinia) });
+createRouter({ setupApp: (app) => app.use(pinia) });
 ```

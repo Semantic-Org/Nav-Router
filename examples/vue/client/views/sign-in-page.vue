@@ -7,7 +7,7 @@ const props = defineProps(['query']);
 
 const enter = (role) => {
   signIn(role);
-  navigate(props.query.returnTo ?? '/');
+  navigate(props.query.returnTo ?? 'home');
 };
 </script>
 

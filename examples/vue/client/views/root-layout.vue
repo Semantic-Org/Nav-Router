@@ -1,4 +1,6 @@
 <script setup>
+import { href } from '@nav-router/vue';
+
 import { signIn, user } from '../store.js';
 import RouteLink from './route-link.vue';
 </script>
@@ -6,7 +8,7 @@ import RouteLink from './route-link.vue';
 <template>
   <div class="shell">
     <header class="top">
-      <a href="/" class="brand">Acme Console</a>
+      <a :href="href('home')" class="brand">Acme Console</a>
       <slot name="breadcrumbs" />
       <nav class="links" aria-label="Primary">
         <RouteLink route="home">Overview</RouteLink>

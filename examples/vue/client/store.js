@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue';
 
-// the app's own state as vue refs: the routes' data() and guards read them, so a change reaches
-// the page through the router's reactive seams rather than through a reload
+// the app's own state as vue refs. the routes' data() and guards read them, so a change reaches
+// the page by itself, with no reload
 export const orgs = {
   acme: { name: 'Acme Corporation', region: 'us-east' },
   globex: { name: 'Globex', region: 'eu-west' },
