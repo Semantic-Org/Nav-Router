@@ -89,18 +89,18 @@ The module to declare is always `'nav-router'`, whichever package you import `ro
 
 A view kept in a file of its own asks for its context by its route's name. Written as a `function`, it takes the type on its parameter. Written as an arrow, it takes the type on the constant:
 
-```ts title="pages.ts" for="core"
+```ts for="core" label="Vanilla JS"
 import type { ViewContext } from 'nav-router';
 
 export function Member({ params }: ViewContext<'member'>) {
-  return `<h1>Member ${params.id}</h1>`;
+  return `<h1>Member ${Number(params.id)}</h1>`;
 }
 
 export const SignIn: (context: ViewContext<'signin'>) => string = ({ query }) =>
-  `<a href="${query.returnTo ?? '/'}">Back</a>`;
+  `<h1>${query.returnTo ? 'Sign in to go on' : 'Sign in'}</h1>`;
 ```
 
-```tsx title="pages.tsx" for="react"
+```tsx for="react" label="React"
 import type { LayoutContext, ViewContext } from '@nav-router/react';
 import type { FC, ReactNode } from 'react';
 
@@ -119,7 +119,7 @@ export const TeamLayout: (props: LayoutContext<'team'>) => ReactNode = ({ childr
 );
 ```
 
-```tsx title="pages.tsx" for="preact"
+```tsx for="preact" label="Preact"
 import type { LayoutContext, ViewContext } from '@nav-router/preact';
 import type { ComponentChildren, FunctionComponent } from 'preact';
 
@@ -138,7 +138,7 @@ export const TeamLayout: (props: LayoutContext<'team'>) => ComponentChildren = (
 );
 ```
 
-```tsx title="pages.tsx" for="solid"
+```tsx for="solid" label="Solid"
 import type { LayoutContext, ViewContext } from '@nav-router/solid';
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';

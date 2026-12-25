@@ -98,7 +98,7 @@ export default function MemberPage(props: ViewContext<'member'>) { ... }
 function TeamLayout(props: LayoutContext<'team'>) { ... }   // a prop for each slot the route lists
 ```
 
-  Written as an arrow, a component takes its type on the constant, and a layout takes a function type in place of `Component` (`Component` is from `solid-js`, `JSX` from `@solidjs/web`):
+  Written as an arrow, a component takes its type on the constant, and a layout takes a function type in place of `Component` (`Component` is from `solid-js`, and `JSX` from `@solidjs/web`, or from `solid-js` on Solid 1):
 
 ```tsx
 export const MemberPage: Component<ViewContext<'member'>> = (props) => { ... };
