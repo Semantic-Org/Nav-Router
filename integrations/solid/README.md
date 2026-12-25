@@ -72,6 +72,8 @@ export const app = router({
 app.start();
 ```
 
+In TypeScript an arrow component takes its type on the constant, `const MemberPage: Component<ViewContext<'member'>> = ...`, and not on its parameters. **TypeScript** below has both forms and the error the other one gives.
+
 - **Solid 2.** It needs `solid-js` and `@solidjs/web` 2.0 or later, and JSX compiled by `@solidjs/vite-plugin`. An app on Solid 1 imports from [`@nav-router/solid/1`](#solid-1).
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
