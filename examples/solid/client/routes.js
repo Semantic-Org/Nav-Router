@@ -1,5 +1,4 @@
-import { lazy, router } from '@nav-router/solid';
-import { wait } from '@semantic-ui/utils';
+import { createRouter, lazy } from '@nav-router/solid';
 
 import { members, user } from './store.js';
 import { Breadcrumbs } from './views/breadcrumbs.jsx';
@@ -18,9 +17,10 @@ import { TeamLayout } from './views/team-layout.jsx';
 import { TeamOverviewPage } from './views/team-overview-page.jsx';
 import { TeamSidebar } from './views/team-sidebar.jsx';
 
-export const app = router({
-  name: 'home',
-  mount: '#app',
+// a value that takes a while, as one from a server does
+const slow = (value, ms) => new Promise((resolve) => setTimeout(resolve, ms, value));
+
+export const app = createRouter({
   title: 'Acme Console',
   layout: RootLayout,
   slots: { breadcrumbs: Breadcrumbs },
@@ -31,15 +31,13 @@ export const app = router({
     error: ErrorPage,
   },
   signInRoute: 'signIn',
-  // read once per navigation for the sign-in redirect; the guards read the signal itself
+  // who is signed in, for guards, data and views. it is a signal, so signing out checks the page at once
   identity: () => user(),
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
   meta: { description: 'Acme Console, a Solid app on nav-router' },
 
   index: {
+    name: 'home',
     path: '/',
     title: 'Overview',
     data: () => ({ memberCount: members().length }),
@@ -59,7 +57,7 @@ export const app = router({
       title: ({ params }) => `Team ${params.org}`,
       layout: TeamLayout,
       slots: { sidebar: TeamSidebar },
-      // reads the members signal, so every edit reaches the slice and the views that read it
+      // follows the store, so an edit to a member shows wherever this data is read
       data: ({ params }) => ({ members: members().filter((member) => member.org === params.org) }),
 
       index: {
@@ -73,7 +71,7 @@ export const app = router({
         member: {
           path: '/team/:org/m/:id',
           query: { section: { default: 'profile', allowed: ['profile', 'activity'] } },
-          // reads the team's slice, so a removal lands as not-found in place and a restore reloads
+          // removed from the team, a member's page says not found, and it comes back when they are restored
           data: async ({ params, parent, notFound }) => {
             const { members } = await parent();
             const member = members.find((candidate) => candidate.id === params.id);
@@ -89,10 +87,12 @@ export const app = router({
         analytics: {
           path: '/team/:org/analytics',
           title: 'Analytics',
-          data: ({ params, signal }) => ({
+          // slow enough for the loading view. going back and forth within a minute doesn't ask again
+          cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000,
+          data: ({ params }) => ({
             org: params.org,
-            latency: wait(1200, { abortController: signal }).then(() => '14ms'),
-            uptime: wait(1800, { abortController: signal }).then(() => '99.98%'),
+            latency: slow('14ms', 1200),
+            uptime: slow('99.98%', 1800),
           }),
           view: lazy(() => import('./views/analytics-page.jsx')),
         },
@@ -100,15 +100,15 @@ export const app = router({
         settings: {
           path: '/team/:org/settings',
           title: 'Settings',
-          // the guard reads the signal, so a sign-out on the standing page lands as forbidden in place
-          permission: () => user()?.role === 'admin',
+          // somebody who signs out on this page sees the forbidden view in its place
+          permission: ({ user }) => user?.role === 'admin',
           view: SettingsPage,
         },
 
         print: {
           path: '/team/:org/print',
           title: 'Print',
-          // no sidebar, and its own trail in the root's breadcrumbs slot, across the team layout
+          // no sidebar here, and breadcrumbs of its own
           slots: { sidebar: null, breadcrumbs: PrintCrumbs },
           view: PrintPage,
         },

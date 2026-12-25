@@ -1,19 +1,14 @@
-import { href, isCurrent } from '@nav-router/solid';
 import { createContext } from 'solid-js';
 
 import { orgs } from '../store.js';
+import { NavLink } from './nav-link.jsx';
 
-// what the team layout provides, read by any page or slot inside it
+// the team, for any page or slot inside this layout
 export const OrgContext = createContext();
 
-const Tab = (props) => {
-  const args = () => ({ org: props.org, ...props.args });
-  return (
-    <a href={href(props.route, args())} class='tab' aria-current={isCurrent(props.route, args()) ? 'page' : undefined}>
-      {props.children}
-    </a>
-  );
-};
+const Tab = (props) => (
+  <NavLink to={props.to} args={{ org: props.org, ...props.args }} class='tab'>{props.children}</NavLink>
+);
 
 export const TeamLayout = (props) => {
   const org = () => orgs[props.params.org];
@@ -25,12 +20,12 @@ export const TeamLayout = (props) => {
             {org().name} <small>{org().region}</small>
           </h2>
           <nav class='tabs' aria-label='Team'>
-            <Tab org={props.params.org} route='team' args={{ tab: 'overview' }}>Overview</Tab>
-            <Tab org={props.params.org} route='team' args={{ tab: 'members' }}>Members</Tab>
-            <Tab org={props.params.org} route='team' args={{ tab: 'activity' }}>Activity</Tab>
-            <Tab org={props.params.org} route='analytics'>Analytics</Tab>
-            <Tab org={props.params.org} route='settings'>Settings</Tab>
-            <Tab org={props.params.org} route='print'>Print</Tab>
+            <Tab org={props.params.org} to='team' args={{ tab: 'overview' }}>Overview</Tab>
+            <Tab org={props.params.org} to='team' args={{ tab: 'members' }}>Members</Tab>
+            <Tab org={props.params.org} to='team' args={{ tab: 'activity' }}>Activity</Tab>
+            <Tab org={props.params.org} to='analytics'>Analytics</Tab>
+            <Tab org={props.params.org} to='settings'>Settings</Tab>
+            <Tab org={props.params.org} to='print'>Print</Tab>
           </nav>
         </div>
         <div class='team-body'>

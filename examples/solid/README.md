@@ -1,8 +1,7 @@
 # solid
 
-the console app on the Solid integration, for Solid 2: every layout, page and slot a Solid component,
-the app's state as signals the routes read, so an edit reaches the page through the router's
-reactive seams.
+a small console app on `@nav-router/solid`, for Solid 2. every layout, page and slot is a Solid component, and
+the app's own state is in signals and a store that the routes read, so an edit shows wherever it is read.
 
 ## run
 
@@ -17,10 +16,10 @@ installs from npm)
 
 ## the layout
 
-- `client/routes.js` — the router, built by `solidRouter`, and every route
+- `client/main.jsx` — installs the plugins and renders `<RouterView router={app} />`
+- `client/routes.js` — the router and every route
 - `client/store.js` — the app's state: signals and a store the routes' data() and guards read
 - `client/views/` — a Solid component per layout, page and slot, in jsx
-- `client/app.js` — installs the plugins and mounts
 
 ## layouts and context
 

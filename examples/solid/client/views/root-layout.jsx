@@ -1,16 +1,5 @@
-import { href, isActive, isCurrent } from '@nav-router/solid';
-import { omit } from 'solid-js';
-
-import { signIn, user } from '../store.js';
-
-// a link by route name: href builds it, and isActive or isCurrent reads the router's current page,
-// a cell under the scaffold, so aria-current follows every navigation with nothing wired. the
-// anchor is the app's: every other prop passes through to it and the component adds nothing of its own
-const Link = (props) => {
-  const rest = omit(props, 'route', 'args', 'under');
-  const current = () => (props.under ? isActive(props.route, props.args) : isCurrent(props.route, props.args));
-  return <a href={href(props.route, props.args)} aria-current={current() ? 'page' : undefined} {...rest} />;
-};
+import { signIn } from '../store.js';
+import { NavLink } from './nav-link.jsx';
 
 export const RootLayout = (props) => (
   <div class='shell'>
@@ -18,16 +7,16 @@ export const RootLayout = (props) => (
       <a href='/' class='brand'>Acme Console</a>
       {props.breadcrumbs}
       <nav class='links' aria-label='Primary'>
-        <Link route='home'>Overview</Link>
-        <Link route='team' args={{ org: 'acme' }} under>Acme</Link>
-        <Link route='team' args={{ org: 'globex' }} under>Globex</Link>
-        <Link route='analytics' args={{ org: 'acme' }}>Analytics</Link>
-        <Link route='settings' args={{ org: 'acme' }}>Settings</Link>
-        <Link route='legacyDocs'>Old docs</Link>
+        <NavLink to='home'>Overview</NavLink>
+        <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
+        <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>
+        <NavLink to='analytics' args={{ org: 'acme' }}>Analytics</NavLink>
+        <NavLink to='settings' args={{ org: 'acme' }}>Settings</NavLink>
+        <NavLink to='legacyDocs'>Old docs</NavLink>
       </nav>
       <div class='who'>
-        <span class='badge' data-role={user()?.role ?? 'none'}>
-          {user() ? `${user().name} (${user().role})` : 'Signed out'}
+        <span class='badge' data-role={props.user?.role ?? 'none'}>
+          {props.user ? `${props.user.name} (${props.user.role})` : 'Signed out'}
         </span>
         <button type='button' onClick={() => signIn(null)}>Out</button>
         <button type='button' onClick={() => signIn('member')}>Member</button>

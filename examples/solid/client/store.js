@@ -1,7 +1,7 @@
 import { createSignal, createStore } from 'solid-js';
 
-// the app's own state as solid signals: the routes' data() and guards read them, so a change
-// reaches the page through the router's reactive seams rather than through a reload
+// the app's own state, in solid's signals and a store. routes read it in data() and in guards, and run again
+// when it changes
 export const orgs = {
   acme: { name: 'Acme Corporation', region: 'us-east' },
   globex: { name: 'Globex', region: 'eu-west' },
@@ -21,8 +21,7 @@ const people = {
 };
 
 export const [user, setUser] = createSignal(null);
-// the members are a store, so a rename moves one name in place: the row showing it keeps its element
-// and its input keeps the focus, and only what reads that name is told
+// a store, so a rename changes one name where it is shown and nothing around it
 const [team, setTeam] = createStore({ members: seed });
 export const members = () => team.members;
 export const [removed, setRemoved] = createSignal([]);
