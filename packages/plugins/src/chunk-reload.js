@@ -20,8 +20,21 @@ const defaults = {
 Router.defaults.chunkReload ??= {};
 const getSettings = (router) => ({ ...defaults, ...router.config.chunkReload });
 
+const willReload = (router) => {
+  const url = router.pending?.url ?? globalThis.location?.href ?? null;
+  if (!url || globalThis.navigator?.onLine === false) {
+    return false;
+  }
+  try {
+    return globalThis.sessionStorage?.getItem(getSettings(router).storageKey) !== url;
+  }
+  catch {
+    return false;
+  }
+};
+
 const proto = Router.prototype;
-const { intercepted, resolveView, settled, failed, stop } = proto;
+const { intercepted, resolveView, settled, failed, statusResult, stop } = proto;
 
 proto.intercepted = function(matched, event) {
   this.chunkError = null;
@@ -39,6 +52,14 @@ proto.resolveView = async function(target) {
     }
     throw error;
   }
+};
+
+// thrown on, the error reaches failed() below, and nobody is shown or told of a page that loads again in a moment
+proto.statusResult = function(matched, loaded) {
+  if (loaded.error && loaded.error === this.chunkError && willReload(this)) {
+    throw loaded.error;
+  }
+  return statusResult.call(this, matched, loaded);
 };
 
 proto.settled = function(event) {

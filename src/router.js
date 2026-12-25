@@ -231,9 +231,8 @@ export class Router {
     // no route matched, so the page has none of its own
     const matched = { url, params: {}, query: {}, routes: [] };
     await this.resolveIdentity(navigation);
-    const [view, views, { activeRoutes, error }] = await Promise.all([
+    const [view, { activeRoutes, views, error }] = await Promise.all([
       this.resolveStatusView(this.root, 'notFound'),
-      this.resolveRouteViews([this.root]),
       this.loadRoutes([this.root], matched, navigation),
     ]);
     if (error) {
@@ -872,7 +871,7 @@ export class Router {
       // the routes on screen stay active under the error page. a cold error, nothing yet shown, is
       // framed by the root when it has no data of its own, since the data that failed may be the
       // root's, and stands at the mount with no route active otherwise
-      const views = previous?.views ?? await this.resolveRouteViews([this.root]).catch(() => []);
+      const views = previous?.views ?? await this.resolveRouteView(this.root).then((v) => [v], () => []);
       // a newer navigation began or landed while the views loaded: the error page is not this one's
       // to write. a navigation that failed is finished, so its signal says nothing of what came after
       if (this.pending || this.page !== previous) {
@@ -1175,11 +1174,8 @@ export class Router {
           }
           // the routes above the refusing one run their data as a landing would, so their layouts
           // stand with what they read; one of them returning not-found wins, as it does on the data path
-          const viewsReady = this.resolveRouteViews(routes);
-          viewsReady.catch(noop);
-          const routesAbove = routes.slice(0, routes.indexOf(ancestor));
-          const loaded = await this.loadRoutes(routesAbove, matched, navigation);
-          return this.statusResult(matched, viewsReady, { status: 'forbidden', ...loaded });
+          const loaded = await this.loadRoutes(routes.slice(0, routes.indexOf(ancestor)), matched, navigation);
+          return this.statusResult(matched, { status: 'forbidden', ...loaded });
         }
       }
     }
@@ -1217,31 +1213,28 @@ export class Router {
   }
 
   async runData(matched, navigation) {
-    const { routes } = matched;
-
-    // the chunks load while the data runs, and a failed chunk waits to throw where the data's turn comes
-    const viewsReady = this.resolveRouteViews(routes);
-    viewsReady.catch(noop);
-
-    const loaded = await this.loadRoutes(routes, matched, navigation);
-    if (loaded.status) {
-      return this.statusResult(matched, viewsReady, loaded);
-    }
-    const views = await viewsReady;
-    return { status: 'ok', view: views.at(-1)?.view ?? null, views, activeRoutes: loaded.activeRoutes };
+    const loaded = await this.loadRoutes(matched.routes, matched, navigation);
+    return loaded.status
+      ? this.statusResult(matched, loaded)
+      : { status: 'ok', view: loaded.views.at(-1)?.view ?? null, ...loaded };
   }
 
-  // the page's active routes, in route order. every route starts to load at once, and the first that is not found
-  // or fails, from the root down, ends the page there. the data path loads every route; a refusal loads the
-  // routes above the refusing one, so their layouts stand with what they read
+  // the page's active routes, in route order. every route starts its data and view chunks at once,
+  // and the first that is not found or fails, from the root down, ends the page there. the data
+  // path loads every route; a refusal loads only the routes above the refusing one
   async loadRoutes(routes, matched, { signal, previous }) {
     const activeRoutes = [];
+    const views = [];
     const loads = new Map(this.loads);
     nextLoads.set(this, loads);
     const loading = [];
+    const chunks = [];
     each(routes, (route) => {
+      const chunk = this.resolveRouteView(route);
       const entry = this.loadRoute(route, matched, { signal, page: previous, loads, above: [...loading] });
+      chunk.catch(noop);
       entry.catch(noop);
+      chunks.push(chunk);
       loading.push(entry);
     });
 
@@ -1256,21 +1249,23 @@ export class Router {
             signal,
           });
         }
+        const view = await chunks.shift();
         activeRoutes.push(activeRoute);
+        views.push(view);
       }
     }
     catch (error) {
       if (error === NOT_FOUND) {
-        return { activeRoutes, status: 'notFound' };
+        return { activeRoutes, views, status: 'notFound' };
       }
       // a navigation that was superseded or cancelled is not an error to show
       if (this.isAborted(signal) || error?.name === 'AbortError') {
         throw error;
       }
-      return { activeRoutes, status: 'error', error };
+      return { activeRoutes, views, status: 'error', error };
     }
 
-    return { activeRoutes };
+    return { activeRoutes, views };
   }
 
   // one route's entry on the page, with what it loaded before where that stands and what data() returns otherwise.
@@ -1314,15 +1309,14 @@ export class Router {
 
   // a route has no page: it refused, returned not-found or failed to load. the routes above it
   // are the page, and the status view stands in for it and the routes below
-  async statusResult(matched, viewsReady, { activeRoutes, status, error }) {
+  async statusResult(matched, { activeRoutes, views, status, error }) {
     // routes load in order, so the one this is for is the first that is not active
     const route = matched.routes[activeRoutes.length];
     if (error) {
       // before anything is awaited, so a navigation superseded while its page loads has still said so
       this.onError(error, this.contextFor(route, matched, { activeRoutes }));
     }
-    const [views, view] = await Promise.all([viewsReady, this.resolveStatusView(route, status)]);
-    return { status, ...(error && { error }), view, views, activeRoutes };
+    return { status, ...(error && { error }), view: await this.resolveStatusView(route, status), views, activeRoutes };
   }
 
   // what a route loaded, when and for what, which its cache decides by
@@ -1400,17 +1394,15 @@ export class Router {
     return target?.default ?? target;
   }
 
-  // what each route shows, in route order: its layout, its view, and the slots it declares by name.
+  // what one route shows: its layout, its view, and the slots it declares by name.
   // whoever renders places them, a route's content filling the nearest slot above it
-  async resolveRouteViews(routes) {
-    return Promise.all(routes.map(async (route) => {
-      const [layout, view] = await Promise.all([this.resolveView(route.layout), this.resolveView(route.view)]);
-      const slots = {};
-      for (const name of Object.keys(route.slots ?? {})) {
-        slots[name] = await this.resolveView(route.slots[name]);
-      }
-      return { route, layout, view, slots };
-    }));
+  async resolveRouteView(route) {
+    const [layout, view] = await Promise.all([this.resolveView(route.layout), this.resolveView(route.view)]);
+    const slots = {};
+    for (const name of Object.keys(route.slots ?? {})) {
+      slots[name] = await this.resolveView(route.slots[name]);
+    }
+    return { route, layout, view, slots };
   }
 
   async resolveData(rawData) {

@@ -13,7 +13,7 @@ export const install = () => {
   isInstalled = true;
 
   Router.prototype.preloadViews = function(matched) {
-    return this.resolveRouteViews(matched.routes);
+    return Promise.all(matched.routes.map((route) => this.resolveRouteView(route)));
   };
 
   // nothing is returned because nothing was decided
