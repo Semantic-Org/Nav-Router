@@ -1,5 +1,6 @@
 // what a link by route name says for itself: its address, and aria-current. 'page' on the page it leads to, 'true' on
-// the pages of a section it leads to. each package's NavLink puts this on its <a>
+// the pages of a section it leads to. each package's NavLink puts this on its <a>, and hands over the rest of its props
+// too, for src/development/nav-link.js, which package.json swaps in for this file under the development condition
 export const navLinkProps = (router, to, args) => {
   // no app yet, or one that has stopped
   if (!router) {

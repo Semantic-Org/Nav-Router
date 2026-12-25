@@ -5,8 +5,9 @@ export const IMPORT_MAP = {
     'nav-router': '/libs/nav-router/development/index.js',
     'nav-router/reactive': '/libs/nav-router/development/reactive.js',
     'nav-router/internal/environment': '/libs/nav-router/development/environment.js',
+    'nav-router/internal/nav-link': '/libs/nav-router/development/nav-link.js',
     ...Object.fromEntries(
-      ['deferred', 'identity', 'nav-link', 'utils']
+      ['deferred', 'identity', 'utils']
         .map((name) => [`nav-router/internal/${name}`, `/libs/nav-router/internal-helpers/${name}.js`]),
     ),
     ...Object.fromEntries(
