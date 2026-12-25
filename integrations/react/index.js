@@ -186,7 +186,9 @@ export class ReactView extends View {
 }
 
 // commits a page in one flushSync however many views changed, and waits until it is on screen
-// the views that ended with it leave their slots after
+// the views that ended with it leave their slots after. without flushSync a page with no layout
+// would leave the screen before the next one is drawn, and a test's act() would wait for a commit
+// that waits for act()
 export class ReactRouter extends Router {
   static View = ReactView;
 
@@ -203,6 +205,20 @@ export class ReactRouter extends Router {
     if (getRouter() === this) {
       tellReaders();
     }
+  }
+
+  // a navigation that is overtaken while its loading view is up gives the standing page back, and the
+  // browser reports it inside the call to navigate(). react can't flush if that call is in an effect
+  // or a render, so the page goes back a microtask later, unless the router has stopped or moved on
+  async commitPage(write, event) {
+    const { page } = this;
+    if (page && !event) {
+      await null;
+      if (this.page !== page) {
+        return null;
+      }
+    }
+    return super.commitPage(write, event);
   }
 
   async batch(fn) {
