@@ -170,7 +170,8 @@ export const install = () => {
       if (route.canLeave === undefined) {
         return;
       }
-      const leaving = !matched || !inArray(route, matched.routes) || router.keysChanged(route, router.page, matched);
+      const changes = matched && router.getChanges(route, router.page, matched);
+      const leaving = !changes || !inArray(route, matched.routes) || changes.params || changes.query;
       if (leaving) {
         checks.push(() => (isFunction(route.canLeave) ? route.canLeave({ ...context, route }) : route.canLeave));
       }

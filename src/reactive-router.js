@@ -28,8 +28,7 @@ export class ReactiveRouter extends Router {
 
   constructor(options) {
     super(options);
-    // a tracked page is live; a cached result would not be
-    this.entryCache = null;
+
     // the runs the navigation in flight made and not yet attached to a route
     this.pendingRuns = [];
     // the identity being read, or null
@@ -351,7 +350,29 @@ export class ReactiveRouter extends Router {
         changed ||= !Object.is(activeRoute.store.peek(key), before);
       });
     });
+    if (changed) {
+      this.wakeBelow(activeRoute.route);
+    }
     return changed;
+  }
+
+  // a data() below that called parent() runs again, on the page, on its way there or kept by a cache
+  wakeBelow(route) {
+    const routes = new Set([...this.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
+    const runs = [...routes].flatMap(({ runs }) => [...(runs ?? [])]);
+    each([...runs, ...this.pendingRuns], (run) => {
+      if (run.asksParent && run.route !== route && inArray(route, run.route.ancestors)) {
+        run.wake();
+      }
+    });
+  }
+
+  // a run kept by a cache ends with what it loaded
+  forget(route) {
+    super.forget(route);
+    if (!this.onPage(route)) {
+      this.stopRuns(route);
+    }
   }
 
   /*******************************
@@ -366,12 +387,18 @@ export class ReactiveRouter extends Router {
     if (!isFunction(fn)) {
       return fn;
     }
-    const { signal, activeRoutes } = context;
+    const { signal, activeRoutes, parent } = context;
     let first;
     // what the hook sees of the user is live, a getter on its own context, so a guard that read it
     // runs again when the user changes and a hook that did not read it is left alone
     const createHookContext = (extra) => {
-      const hookContext = { ...context, data: this.getLiveData(activeRoutes), ...extra };
+      const hookContext = { ...context, ...extra };
+      if (parent) {
+        hookContext.parent = askParent;
+      }
+      else {
+        hookContext.data = this.getLiveData(activeRoutes);
+      }
       Object.defineProperty(hookContext, 'user', { get: () => this.user, enumerable: true });
       // titles above are live too. the title's own route is last in activeRoutes, so it is left out
       if (context.titles) {
@@ -384,9 +411,29 @@ export class ReactiveRouter extends Router {
     // a run under the route's own signal is the route's from the start; one under a navigation's
     // is the navigation's until it is attached to the route at settle
     const run = { kind, route, changed, latest: null, attached: signal === route.abortSignal };
+    // data() alone has parent(). on the standing page it answers with the data there now, and a run that called it
+    // is woken when that changes, wherever in data() the call was
+    const askParent = () => {
+      run.asksParent = true;
+      if (!run.attached) {
+        return parent();
+      }
+      const above = this.untrack(() => this.page).activeRoutes
+        .filter((activeRoute) => activeRoute.route !== route && inArray(activeRoute.route, route.ancestors));
+      return Promise.resolve(this.getData(above));
+    };
+    const calls = parent && this.createSignal(0, { equals: Object.is });
+    run.isLoad = Boolean(parent);
+    run.wake = () => calls.set(calls.peek() + 1);
     run.stop = this.createReaction((isFirst) => {
+      calls?.get();
       if (isFirst) {
         first = fn(createHookContext({}));
+        return;
+      }
+      // kept by a cache while its route is away, so the next visit asks
+      if (run.attached && !this.onPage(route)) {
+        super.forget(route);
         return;
       }
       // a run the navigation in flight made runs under that navigation's signal and lands nothing on
@@ -411,9 +458,7 @@ export class ReactiveRouter extends Router {
         run.latest = { value };
         return;
       }
-      if (this.onPage(route)) {
-        this.applyHookResult(route, changed, value);
-      }
+      this.applyHookResult(route, changed, value);
     });
     if (run.attached) {
       (route.runs ??= new Set()).add(run);
@@ -431,9 +476,9 @@ export class ReactiveRouter extends Router {
     return first;
   }
 
-  stopRuns(route, kind = null) {
+  stopRuns(route, { kind = null, keepLoad = false } = {}) {
     each([...(route.runs ?? [])], (run) => {
-      if (kind === null || run.kind === kind) {
+      if ((kind === null || run.kind === kind) && !(keepLoad && run.isLoad)) {
         run.stop();
         route.runs.delete(run);
       }
@@ -441,11 +486,12 @@ export class ReactiveRouter extends Router {
   }
 
   // the runs the settled navigation made for the route replace the ones it had, by kind: a kept
-  // route keeps its data runs and attaches only its new guard runs, which ran this navigation
+  // route keeps its data runs and attaches only its new guard runs, which ran this navigation. so does data a
+  // cache gave back, whose data() did not run
   attachRuns(route, kind = null) {
     const routeRuns = this.pendingRuns.filter((run) => run.route === route && (kind === null || run.kind === kind));
     this.pendingRuns = this.pendingRuns.filter((run) => !inArray(run, routeRuns));
-    this.stopRuns(route, kind);
+    this.stopRuns(route, { kind, keepLoad: route.active && !routeRuns.some((run) => run.isLoad) });
     each(routeRuns, (run) => {
       run.attached = true;
       (route.runs ??= new Set()).add(run);
@@ -527,7 +573,12 @@ export class ReactiveRouter extends Router {
   }
 
   onRouteCreated(route, context) {
-    route.abortSignal.addEventListener('abort', () => this.stopRuns(route), { once: true });
+    // data a cache may give back stays live while its route is away
+    route.abortSignal.addEventListener(
+      'abort',
+      () => this.stopRuns(route, { keepLoad: Boolean(this.getCache(route)) }),
+      { once: true },
+    );
     this.changedRoutes?.add(route);
     this.attachRuns(route);
     return super.onRouteCreated(route, context);
