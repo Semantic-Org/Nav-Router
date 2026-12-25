@@ -17,10 +17,10 @@ installs from npm)
 
 ## the layout
 
-- `client/routes.js` — the router, built by `router` from `@nav-router/preact`, and every route
-- `client/store.js` — the app's state: a plain object the routes' `data()` and guards read, and the writes
+- `client/routes.js` — the router, built by `createRouter` from `@nav-router/preact`, and every route
+- `client/store.js` — the app's state: a plain object the routes' `data()` read, with writes calling `invalidate()` and sign-in assigning `router.user`
 - `client/views/` — a Preact component per layout, page and slot, in jsx
-- `client/app.js` — installs the plugins and mounts
+- `client/app.jsx` — installs the plugins and renders `<RouterView router={app} />`
 
 ## what a view is told
 

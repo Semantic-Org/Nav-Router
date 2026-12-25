@@ -1,3 +1,5 @@
+import { href } from '@nav-router/preact';
+
 import { removeMember, renameMember } from '../store.js';
 
 const Profile = ({ data, params }) => (
@@ -8,8 +10,8 @@ const Profile = ({ data, params }) => (
       Name <input value={data.member.name} onChange={(event) => renameMember(params.id, event.target.value)} />
     </label>
     <nav class='sub'>
-      <a href={`/team/${params.org}/m/${params.id}`}>Profile</a>
-      <a href={`/team/${params.org}/m/${params.id}?section=activity`}>Activity</a>
+      <a href={href('member', { org: params.org, id: params.id })}>Profile</a>
+      <a href={href('member', { org: params.org, id: params.id, section: 'activity' })}>Activity</a>
     </nav>
     <button type='button' class='danger' onClick={() => removeMember(params.id)}>
       Remove {data.member.name}
@@ -22,7 +24,7 @@ const Activity = ({ data, params }) => (
     <li>{data.member.name} pushed three commits</li>
     <li>Reviewed two pull requests</li>
     <li>
-      <a href={`/team/${params.org}/m/${params.id}`}>Back to profile</a>
+      <a href={href('member', { org: params.org, id: params.id })}>Back to profile</a>
     </li>
   </ul>
 );

@@ -7,12 +7,12 @@ import { signIn } from '../store.js';
 export const ConsoleContext = createContext({ appName: 'Acme Console' });
 export const useConsole = () => useContext(ConsoleContext);
 
-// a link by route name: href builds it, and isActive or isCurrent is read through useRouter, so
+// a link by route name: href builds it, and isCurrent or isActive is read through useRouter, so
 // aria-current follows every navigation while the layout around it is kept
-const Link = ({ route, args, under, children, ...rest }) => {
-  const current = useRouter(() => (under ? isActive(route, args) : isCurrent(route, args)));
+const NavLink = ({ to, args, under, children, ...rest }) => {
+  const ariaCurrent = useRouter(() => isCurrent(to, args) ? 'page' : under && isActive(to, args) ? 'true' : undefined);
   return (
-    <a href={href(route, args)} aria-current={current ? 'page' : undefined} {...rest}>
+    <a href={href(to, args)} aria-current={ariaCurrent} {...rest}>
       {children}
     </a>
   );
@@ -22,15 +22,15 @@ export const RootLayout = ({ user, breadcrumbs, children }) => (
   <ConsoleContext.Provider value={{ appName: 'Acme Console' }}>
     <div class='shell'>
       <header class='top'>
-        <a href='/' class='brand'>Acme Console</a>
+        <a href={href('home')} class='brand'>Acme Console</a>
         {breadcrumbs}
         <nav class='links' aria-label='Primary'>
-          <Link route='home'>Overview</Link>
-          <Link route='team' args={{ org: 'acme' }} under>Acme</Link>
-          <Link route='team' args={{ org: 'globex' }} under>Globex</Link>
-          <Link route='analytics' args={{ org: 'acme' }}>Analytics</Link>
-          <Link route='settings' args={{ org: 'acme' }}>Settings</Link>
-          <Link route='legacyDocs'>Old docs</Link>
+          <NavLink to='home'>Overview</NavLink>
+          <NavLink to='team' args={{ org: 'acme' }} under>Acme</NavLink>
+          <NavLink to='team' args={{ org: 'globex' }} under>Globex</NavLink>
+          <NavLink to='analytics' args={{ org: 'acme' }}>Analytics</NavLink>
+          <NavLink to='settings' args={{ org: 'acme' }}>Settings</NavLink>
+          <NavLink to='legacyDocs'>Old docs</NavLink>
         </nav>
         <div class='who'>
           <span class='badge' data-role={user?.role ?? 'none'}>

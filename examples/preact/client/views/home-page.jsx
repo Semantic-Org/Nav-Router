@@ -1,3 +1,5 @@
+import { href } from '@nav-router/preact';
+
 import { useConsole } from './root-layout.jsx';
 
 export const HomePage = ({ data, user }) => {
@@ -7,7 +9,7 @@ export const HomePage = ({ data, user }) => {
       <h1>{appName} Overview</h1>
       <p>{data.memberCount} members across the company.</p>
       <p>Signed in as {user?.name ?? 'nobody'}.</p>
-      <a href='/team/acme' class='btn'>Open Team Acme</a>
+      <a href={href('team', { org: 'acme' })} class='btn'>Open Team Acme</a>
     </section>
   );
 };
