@@ -27,7 +27,8 @@ export const update = (args = {}, options = {}) => {
     state: transition?.destination?.getState?.(),
     ...options,
     history: isPush ? 'push' : 'replace',
-    resetScroll: isPush,
-    resetFocus: isPush,
+    // the push it joins decides for itself, as a new page or as the next one of a list
+    resetScroll: isPush ? undefined : false,
+    resetFocus: isPush ? undefined : false,
   });
 };

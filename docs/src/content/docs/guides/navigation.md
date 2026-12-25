@@ -152,7 +152,7 @@ A component generic over the route's name, `NavLink<To extends RouteName>`, can'
 
 ## Scroll and focus
 
-Navigating to a new page scrolls to the top of the window (or to `#hash`) and resets focus after the new view renders. Query-only changes on the current route (along with `update()` and `reload()`) leave scroll and focus in place so typing in a filter input never jumps the page; you can also pass `resetScroll: false` or `resetFocus: false` to [`navigate()`](/api/router/#navigate).
+Navigating to a new page scrolls to the top of the window (or to `#hash`) and resets focus after the new view renders. Query-only changes on the current route (along with `update()` and `reload()`) leave scroll and focus in place so typing in a filter input never jumps the page. To choose for yourself, pass `resetScroll` or `resetFocus` to [`navigate()`](/api/router/#navigate): `navigate('members', { page: 2 }, { resetScroll: true })` starts the next page of a list at the top.
 
 On Back and Forward navigation, the browser restores window scroll position automatically. If your layout scrolls inside inner containers instead of the window, list their selectors in `restoreScroll`:
 

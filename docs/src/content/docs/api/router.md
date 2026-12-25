@@ -298,12 +298,12 @@ Returns `{ committed, finished }` promises if you need to wait for the URL or da
       description: Prepends `location.origin`.
     - name: resetScroll
       type: boolean
-      default: "true"
-      description: Scrolls to top (or `#hash`) on settle. Automatically `false` on query-only updates.
+      default: "true, or false when only the query changes"
+      description: Scrolls to top (or `#hash`) on settle. Pass `true` for the next page of a list, where only the query changes.
     - name: resetFocus
       type: boolean
-      default: "true"
-      description: Resets focus on settle. Automatically `false` on query-only updates.
+      default: "true, or false when only the query changes"
+      description: Resets focus on settle.
 ```
 
 **Example**

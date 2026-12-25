@@ -122,7 +122,7 @@ export class Navigator {
           Platform Writes
   *******************************/
 
-  navigate(url, { state, info, history = 'auto', resetScroll = true, resetFocus = true } = {}) {
+  navigate(url, { state, info, history = 'auto', resetScroll, resetFocus } = {}) {
     const nav = globalThis.navigation;
     if (!nav) {
       return this.documentLoad(
@@ -289,8 +289,8 @@ export class Navigator {
     this.saveScroll();
 
     const meta = event.info?.[this.infoKey];
-    const resetScroll = isQueryOnlyChange ? false : (meta?.resetScroll ?? true);
-    const resetFocus = isQueryOnlyChange ? false : (meta?.resetFocus ?? true);
+    const resetScroll = meta?.resetScroll ?? !isQueryOnlyChange;
+    const resetFocus = meta?.resetFocus ?? !isQueryOnlyChange;
 
     this.transition = {
       navigationType: event.navigationType,
