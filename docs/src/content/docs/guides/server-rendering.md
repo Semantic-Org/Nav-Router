@@ -6,11 +6,16 @@ updated: 2026-12-25
 
 The server renders the one document a person arrives at, by a link or a reload. Every navigation after that is the browser's, as in an app with no server. Two imports do it: `renderPage()` from `nav-router/server` and `hydrate()` from `nav-router/hydrate`. Neither is in the bundle of an app that doesn't import it.
 
+:::for[react]
+`@nav-router/react` has the same pair, at `@nav-router/react/server` and `@nav-router/react/hydrate`. The page is rendered with React's own `renderToString`, and taken over with its `hydrateRoot`.
+:::
+
 ## One router for each request
 
 A server answers many people at once, so wrap your routes in a function that makes a new router each time it is called. The browser calls the same function once:
 
-```js title="app.js"
+```js for="core" label="Vanilla JS"
+// app.js
 import { createRouter } from 'nav-router';
 import { loadMember } from './members.js';
 
@@ -50,15 +55,97 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
+```jsx for="react" label="React"
+// app.jsx
+import { createRouter } from '@nav-router/react';
+import { loadMember } from './members.js';
+
+const Layout = ({ children }) => (
+  <>
+    <nav>
+      <a href="/">Home</a> <a href="/members/7">Ada</a> <a href="/account">Account</a>
+    </nav>
+    <main>{children}</main>
+  </>
+);
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: {
+      notFound: () => <h1>No such page</h1>,
+      forbidden: () => <h1>Sign in to see this</h1>,
+      error: () => <h1>Something went wrong</h1>,
+    },
+    index: { name: 'home', view: () => <h1>Home</h1> },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: ({ data }) => <h1>{data.member.name}</h1>,
+      },
+      account: {
+        path: '/account',
+        permission: ({ user }) => Boolean(user),
+        view: ({ user }) => <h1>Account of {user.name}</h1>,
+      },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
 ## Render a page on the server
 
 `renderPage(url, createApp)` runs the guards and `data` functions for `url`, and returns the page as a string with what the response needs beside it:
 
-```js title="server.js"
+```js for="core" label="Vanilla JS"
+// server.js
 import { createServer } from 'node:http';
 import { renderPage } from 'nav-router/server';
 import { createApp, text } from './app.js';
 import { readSession } from './session.js';
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, { 'content-type': 'text/html; charset=utf-8' }).end(document(page, user));
+}).listen(3000);
+```
+
+```js for="react" label="React"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/react/server';
+import { createApp } from './app.jsx';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const document = ({ title, html, data }, user) =>
   `<!doctype html>
@@ -101,7 +188,8 @@ The data goes into the page as JSON, and a `<` in it has to be escaped as above.
 
 `hydrate()` starts the router on the HTML that is already there. The `data` functions don't run again for this first page, no loading view shows, and the next click is handled in the browser:
 
-```js title="client.js"
+```js for="core" label="Vanilla JS"
+// client.js
 import { hydrate } from 'nav-router/hydrate';
 import { createApp } from './app.js';
 
@@ -110,11 +198,38 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
+```js for="react" label="React"
+// client.js
+import { hydrate } from '@nav-router/react/hydrate';
+import { createApp } from './app.jsx';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
 Call `hydrate()` in place of `start()`.
+
+:::for[react]
+An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with its own `hydrateRoot`:
+
+```jsx
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), {
+  shell: (app) => <App router={app} />,
+});
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, mount: false });
+hydrateRoot(document.querySelector('#app'), <App router={app} />);
+```
+:::
 
 ## What to know before you ship
 
 - **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
 - **A page is taken over as the server drew it, for whoever the server read.** What only a signed-in person may see belongs on a page with a guard. A view with no guard that shows more to somebody signed in is not drawn again when the browser has nobody: the routes are the same on both sides, so the server's HTML stays. Give the browser the same user the server read, as `client.js` does above, and the guards answer the same way on both sides.
 - **Where the two sides disagree, the browser wins.** If a guard lets the reader in on the server and refuses in the browser, or a load that failed on the server works in the browser, the server's HTML is cleared and the page is drawn as `start()` would draw it.
+- **A signal read only inside `data` isn't followed until the next navigation.** In the packages with signals, a `data` function runs again when a signal it read changes. For the first page `data` didn't run in the browser, so a signal it reads starts to be followed at the next navigation or `reload()`. Signals read in a view, a guard or a `title` are followed from the start.
 - **A string view writes out whatever it is given.** That is as true on the server as in the browser. Escape text from `data` and from the address, as `text()` does above.
