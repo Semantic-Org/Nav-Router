@@ -329,6 +329,9 @@ const typoFor = (key, value, routerDefaults, isRoot) => {
   if (key in routerDefaults || (REAL_WORDS.has(key) && !isFunction(value))) {
     return null;
   }
+  if (key === 'onDestroy') {
+    return 'onDestroyed';
+  }
   const targets = isRoot ? [...ROUTE_TYPO_TARGETS, ...ROUTER_TYPO_TARGETS] : ROUTE_TYPO_TARGETS;
   return targets.find((target) => isOneEditFrom(key, target)) ?? null;
 };
