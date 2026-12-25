@@ -1,4 +1,6 @@
-// the app's own state, plain values the routes' data() and guards read when a navigation runs them
+import { getRouter } from '@nav-router/react';
+
+// the app's own state, plain values the routes' data() reads when a navigation runs it
 export const orgs = {
   acme: { name: 'Acme Corporation', region: 'us-east' },
   globex: { name: 'Globex', region: 'eu-west' },
@@ -17,11 +19,14 @@ const people = {
   admin: { id: 'alice', name: 'Alice Rivera', role: 'admin' },
 };
 
-// who is signed in, which the router's identity reads at every navigation
-export const session = { user: null };
-
+// the router keeps the user. assigning another one checks the page on screen again, so somebody who signs
+// out of a private page is sent to sign in, and nothing here has to reload it
 export const signIn = (role) => {
-  session.user = role ? { ...people[role] } : null;
+  getRouter().user = people[role];
+};
+
+export const signOut = () => {
+  getRouter().user = null;
 };
 
 const invoices = {

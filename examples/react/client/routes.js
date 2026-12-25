@@ -1,7 +1,7 @@
-import { lazy, router } from '@nav-router/react';
+import { createRouter, lazy } from '@nav-router/react';
 import { wait } from '@semantic-ui/utils';
 
-import { getInvoices, members, session } from './store.js';
+import { getInvoices, members } from './store.js';
 import { BillingPage } from './views/billing-page.jsx';
 import { Breadcrumbs } from './views/breadcrumbs.jsx';
 import { ErrorPage } from './views/error-page.jsx';
@@ -19,9 +19,7 @@ import { TeamLayout } from './views/team-layout.jsx';
 import { TeamOverviewPage } from './views/team-overview-page.jsx';
 import { TeamSidebar } from './views/team-sidebar.jsx';
 
-export const app = router({
-  name: 'home',
-  mount: '#app',
+export const router = createRouter({
   title: 'Acme Console',
   layout: RootLayout,
   slots: { breadcrumbs: Breadcrumbs },
@@ -32,16 +30,11 @@ export const app = router({
     error: ErrorPage,
   },
   signInRoute: 'signIn',
-  // read once per navigation, ahead of the guards
-  identity: () => session.user,
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
   meta: { description: 'Acme Console, a React app on nav-router' },
 
   index: {
-    path: '/',
+    name: 'home',
     title: 'Overview',
     data: () => ({ memberCount: members.length }),
     view: HomePage,
@@ -63,6 +56,7 @@ export const app = router({
       data: ({ params }) => ({ members: members.filter((member) => member.org === params.org) }),
 
       index: {
+        name: 'roster',
         path: '/team/:org/:tab',
         params: { tab: { default: 'overview', allowed: ['overview', 'members', 'activity'] } },
         query: { filter: '' },
