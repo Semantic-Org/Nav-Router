@@ -10,6 +10,10 @@ The server renders the one document a person arrives at, by a link or a reload. 
 `@nav-router/react` has the same pair, at `@nav-router/react/server` and `@nav-router/react/hydrate`. The page is rendered with React's own `renderToString`, and taken over with its `hydrateRoot`.
 :::
 
+:::for[preact]
+`@nav-router/preact` has the same pair, at `@nav-router/preact/server` and `@nav-router/preact/hydrate`, and an app on signals takes them from `@nav-router/preact/signals/server` and `@nav-router/preact/signals/hydrate`. The server needs `preact-render-to-string` installed.
+:::
+
 :::for[svelte]
 `@nav-router/svelte` has the same pair, at `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`. The page is rendered with Svelte's own `render`, and taken over with its `hydrate`. Each view is a component in a file of its own:
 
@@ -86,6 +90,53 @@ export const createApp = ({ user = null } = {}) =>
 ```jsx for="react" label="React"
 // app.jsx
 import { createRouter } from '@nav-router/react';
+import { loadMember } from './members.js';
+
+const Layout = ({ children }) => (
+  <>
+    <nav>
+      <a href="/">Home</a> <a href="/members/7">Ada</a> <a href="/account">Account</a>
+    </nav>
+    <main>{children}</main>
+  </>
+);
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: {
+      notFound: () => <h1>No such page</h1>,
+      forbidden: () => <h1>Sign in to see this</h1>,
+      error: () => <h1>Something went wrong</h1>,
+    },
+    index: { name: 'home', view: () => <h1>Home</h1> },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: ({ data }) => <h1>{data.member.name}</h1>,
+      },
+      account: {
+        path: '/account',
+        permission: ({ user }) => Boolean(user),
+        view: ({ user }) => <h1>Account of {user.name}</h1>,
+      },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter } from '@nav-router/preact';
 import { loadMember } from './members.js';
 
 const Layout = ({ children }) => (
@@ -282,6 +333,44 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
+```js for="preact" label="Preact"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/preact/server';
+import { createApp } from './app.jsx';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, {
+    'content-type': 'text/html; charset=utf-8',
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
+  }).end(document(page, user));
+}).listen(3000);
+```
+
 ```js for="svelte" label="Svelte"
 // server.js
 import { createServer } from 'node:http';
@@ -399,6 +488,16 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
+```js for="preact" label="Preact"
+// client.js
+import { hydrate } from '@nav-router/preact/hydrate';
+import { createApp } from './app.jsx';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
 ```js for="svelte" label="Svelte"
 // client.js
 import { hydrate } from '@nav-router/svelte/hydrate';
@@ -437,6 +536,32 @@ hydrateRoot(document.querySelector('#app'), <App router={app} />);
 ```
 
 Where the browser's page isn't the server's, as when a session has ended, React reports a hydration error that names `<router-view>`, or error #418 in production. That is how the server's page is cleared in an app with a root of its own, and there is nothing to fix. Without `<router-view>` in it, the error is a real mismatch in your views.
+:::
+
+:::for[preact]
+An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with Preact's own `hydrate`. Put the `<RouterView>` in an element of its own:
+
+```jsx
+// shell.jsx
+export const Shell = ({ app }) => (
+  <>
+    <header>Team</header>
+    <main><RouterView router={app} /></main>
+  </>
+);
+
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), {
+  shell: (app) => <Shell app={app} />,
+});
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, mount: false });
+preactHydrate(<Shell app={app} />, document.querySelector('#app'));
+```
+
+`preactHydrate` here is `hydrate` from `preact`, under another name beside the router's. The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data`.
 :::
 
 ## What to know before you ship
