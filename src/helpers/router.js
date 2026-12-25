@@ -27,6 +27,7 @@ export const navigate = (...args) => getRouter().navigate(...args);
 export const replace = (target, args = {}, options = {}) =>
   getRouter().navigate(target, args, { ...options, history: 'replace' });
 export const reload = (...args) => getRouter().reload(...args);
+export const invalidate = (...args) => getRouter().invalidate(...args);
 export const back = (...args) => getRouter().back(...args);
 export const forward = (...args) => getRouter().forward(...args);
 export const traverseTo = (...args) => getRouter().traverseTo(...args);

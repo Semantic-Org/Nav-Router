@@ -21,6 +21,7 @@ export const match = needRouter('match', core.match, { method: 'match' });
 export const navigate = needRouter('navigate', core.navigate, { method: 'navigate' });
 export const replace = needRouter('replace', core.replace);
 export const reload = needRouter('reload', core.reload, { method: 'reload' });
+export const invalidate = needRouter('invalidate', core.invalidate, { method: 'invalidate' });
 export const back = needRouter('back', core.back, { method: 'back' });
 export const forward = needRouter('forward', core.forward, { method: 'forward' });
 export const traverseTo = needRouter('traverseTo', core.traverseTo, { method: 'traverseTo' });

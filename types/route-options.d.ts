@@ -394,8 +394,8 @@ export interface LifecycleContextWith<Read extends Reads = AnyReads> {
  *
  * @example
  * ```ts
- * // good for a minute, and never across a change of user
- * cache: ({ changes, previous }) => !changes.user && Date.now() - previous.at < 60_000
+ * // good for a minute, for the same params, query and user
+ * cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000
  * ```
  *
  * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
