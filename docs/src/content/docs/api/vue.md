@@ -87,6 +87,44 @@ await app.start();
 :::
 
 :::entry
+### `RouterView` :kind[component]
+
+```vue signature
+<RouterView :router="app" />
+```
+
+Shows a router's pages inside a Vue app of your own, in place of `mount`. It starts the router when it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components, without `mount`, and export it.
+
+**Example**
+
+```vue title="shell.vue"
+<script setup>
+import { RouterView } from '@nav-router/vue';
+import { app } from './app.js';
+import Header from './header.vue';
+</script>
+
+<template>
+  <Header />
+  <RouterView :router="app" />
+</template>
+```
+
+```js title="main.js"
+import { createPinia } from 'pinia';
+import { createApp } from 'vue';
+import Shell from './shell.vue';
+
+createApp(Shell).use(createPinia()).mount('#app');
+```
+
+- **Your app reaches every view:** Its plugins, its global components and what it provides are there in each layout, slot and page, and in the loading, error and not-found views of a first visit too. `setupApp` isn't called for it.
+- **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `getRouter()`. `router.page` is `null` until the first page is ready. With more than one router, import the one it should read, since `getRouter()` answers with one of them.
+- **Not vue-router's:** `vue-router` has a component of the same name that goes in every layout. This one goes in your app once and takes your router, and layouts write `<slot />`. It has no element of its own, so put a class on an element around it.
+- **Errors:** A page that throws shows its error view and is told to `onError`. An error in a hook, a watcher or a handler goes to your app's `errorHandler` if it has one, and to `onError` if it doesn't.
+:::
+
+:::entry
 ### `VueRouter` :kind[class]
 
 ```js signature
@@ -97,7 +135,7 @@ new VueRouter(options?)
 
 - **Live router state:** `router.page`, `router.pending`, `router.user`, or one key of `router.params`, read in a template, a `computed` or a `watch`, is tracked as a ref would be.
 - **Reactive route options:** `data`, `permission`, and `title` track the refs they read and run again when one changes.
-- **`router.app`:** The Vue app at the mount, from the first page until the router stops.
+- **`router.app`:** The Vue app the router made at the mount, from the first page until the router stops. It stays `null` with a [`RouterView`](#routerview), where the app is yours.
 - **`setupApp`:** A router setting, called with the Vue app before it mounts. Use it for what every view shares: plugins, global components, and `provide`. A layout that is plain DOM gets a Vue app for each of its slots, and `setupApp` is called with each.
 
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.

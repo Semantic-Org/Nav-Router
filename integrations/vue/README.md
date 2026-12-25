@@ -24,6 +24,30 @@ const app = router({
 app.start();
 ```
 
+## Inside a Vue app of your own
+
+`<RouterView :router="app" />` shows the router's pages in your app. Take `mount` and the call to `start()` out of the example, export `app` from it, and write:
+
+```vue
+<script setup>
+import { RouterView } from '@nav-router/vue';
+import { app } from './app.js';
+import Header from './header.vue';
+</script>
+
+<template>
+  <Header />
+  <RouterView :router="app" />
+</template>
+```
+
+- **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
+- **Your app reaches every view.** Its plugins, its global components and what it provides are there in each layout, slot and page.
+- **Components beside it**, like `Header`, can use `href()`, `navigate()` and `getRouter()`. `router.page` is `null` until the first page is ready.
+- **It isn't vue-router's.** It goes in your app once, and takes your router. Layouts write `<slot />`. It has no element of its own, so put a class on an element around it.
+
+## Good to know
+
 - A view is handed the props it declares: `params`, `query`, `data`, `user`, `page`, `route` and `router`.
 - `provide` in a layout reaches the page and the slots inside it.
 - Plugins go in `setupApp: (app) => app.use(pinia)`. Create the store outside it: a layout that is plain DOM gets a Vue app for each of its slots.
