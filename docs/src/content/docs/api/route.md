@@ -111,7 +111,7 @@ href(member, { org: 'acme', id: 42 });
 route.timeout(fn, ms)
 ```
 
-Schedules `setTimeout(fn, ms)` and clears it automatically if the route deactivates before it fires. Returns the timer ID.
+Schedules `setTimeout(fn, ms)` and clears it if the route deactivates before it fires. Returns the timer ID.
 :::
 
 :::entry
@@ -121,5 +121,5 @@ Schedules `setTimeout(fn, ms)` and clears it automatically if the route deactiva
 route.interval(fn, ms)
 ```
 
-Schedules `setInterval(fn, ms)` and clears it automatically when the route deactivates. Returns the timer ID.
+Schedules `setInterval(fn, ms)` and clears it when the route deactivates. Returns the timer ID.
 :::

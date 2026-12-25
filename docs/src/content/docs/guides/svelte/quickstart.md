@@ -7,7 +7,7 @@ updated: 2026-12-25
 `@nav-router/svelte` connects your routes to Svelte 5 components using standard anchor links and snippet layouts.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/svelte` alongside Svelte 5.18 or later:
+1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/svelte` alongside Svelte 5.18 or later:
 
    ```sh
    npm install nav-router @nav-router/svelte svelte

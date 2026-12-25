@@ -105,9 +105,9 @@ Some navigations don't wait for `data` before the address bar changes:
 - **A change of the query alone**, such as a filter or a tab — it changes at once
 - **A first visit** — there is no page to keep, so the loading view shows at once and leaves as soon as the page is ready. It mounts directly at `mount`, so avoid reading layout-provided context inside a root loading view
 
-A page that loads again while it is on screen stays there until its new `data` is ready, and no loading view takes its place: after a change of the query, `reload()`, or `invalidate()` after a save. For another user, or in place of an error page, the loading view shows as it does for a new page.
+A page that loads again while it is on screen stays there until its new data is ready, and no loading view takes its place: after a change of the query, `reload()`, or `invalidate()` after a save. For another user, or in place of an error page, the loading view shows as it does for a new page.
 
-An async `permission`, `redirect` or `identity` is waited for first, with the old page and the old address on screen. A page that is refused never enters the history.
+An async guard or identity check runs first, with the old page and the old address on screen. A page that is refused never enters the history.
 
 Set `loadingDelay: 0` if you want the address bar and the loading view to change at once on every click. Compare all three speeds side by side in the [Loading states example](/examples/loading-states/).
 
@@ -482,7 +482,7 @@ import { createRouter } from 'nav-router';
 const app = createRouter({
   mount: '#app',
   onError(error, context) {
-    reportError(error, {
+    logError(error, {
       route: context?.route.name,
       params: context?.params,
     });

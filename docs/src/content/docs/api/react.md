@@ -211,7 +211,7 @@ import { app } from './app.jsx';
 import { Header } from './header.jsx';
 import { ThemeProvider } from './theme.jsx';
 
-createRoot(document.getElementById('app')).render(
+createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <Header />
@@ -243,7 +243,7 @@ Renders the page at `url` to HTML on the server using a fresh router returned by
 
 **Returns** a promise resolving to:
 
-- `status` — HTTP status code from 200 through 500 reflecting matches, redirects, guard refusals, missing routes, or errors.
+- `status` — HTTP status code: `200` on match, `302` on redirect, `403` when forbidden, `404` when not found, or `500` on an uncaught error.
 - `location` — Redirect destination URL, or `null`.
 - `title` — Unescaped document title string.
 - `html` — Rendered page markup, including status views when triggered.
@@ -302,7 +302,7 @@ await hydrate(createApp(), { data });
 await hydrate(createApp(), { data, shell: (app) => <App router={app} /> });
 ```
 
-- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup cleanly.
+- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup.
 - **Protected content** — Protect user-specific pages with a `permission` or `redirect` guard, since hydration adopts server markup as rendered.
 - **Early link clicks** — Clicking a link before hydration finishes navigates directly to the clicked destination once ready.
 :::

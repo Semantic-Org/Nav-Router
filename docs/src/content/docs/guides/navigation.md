@@ -41,7 +41,7 @@ href('issues', { org: 'acme', status: 'open', archived: true });
 ```
 
 - **Flat argument splitting** — keys declared as `:params` on the target route fill path segments and throw if a required value is missing, while every other key becomes a query parameter.
-- **Clean query strings** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended automatically.
+- **Clean query strings** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
 - **Query carry-over and hashes** — pass `{ keepQuery: true }` as the third argument to preserve active query values, or `{ hash: 'comments' }` to append `#comments`.
 
 ## Programmatic navigation
@@ -286,4 +286,4 @@ export const router = createRouter({
 });
 ```
 
-Settle that promise even if the request fails so the navigation finishes cleanly. Clicking another link meanwhile still navigates immediately.
+Settle that promise even if the request fails so the navigation does not stay pending. Clicking another link meanwhile still navigates immediately.

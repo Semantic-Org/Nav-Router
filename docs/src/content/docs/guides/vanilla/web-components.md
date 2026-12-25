@@ -106,9 +106,9 @@ router.section({
 });
 ```
 
-When a layout element exposes an open `shadowRoot` containing a matching `<slot>`, the router appends child views as light DOM children and assigns slot names automatically.
+When a layout element exposes an open `shadowRoot` containing a matching `<slot>`, the router appends child views as light DOM children and assigns matching slot names.
 
-Links inside a shadow root are intercepted automatically too because the router listens to `window.navigation` rather than document click delegation.
+Links inside a shadow root are intercepted too because the router listens to `window.navigation` rather than document click delegation.
 
 ## Light DOM and closed shadow roots
 

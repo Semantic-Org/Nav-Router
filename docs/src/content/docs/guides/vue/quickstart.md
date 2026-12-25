@@ -7,7 +7,7 @@ updated: 2026-12-25
 `@nav-router/vue` connects your routes to Vue 3 single-file components using standard anchor links and native template slots.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/vue` alongside Vue 3.5 or later:
+1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/vue` alongside Vue 3.5 or later:
 
    ```sh
    npm install nav-router @nav-router/vue vue

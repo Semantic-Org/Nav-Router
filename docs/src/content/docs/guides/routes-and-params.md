@@ -99,7 +99,7 @@ export const routes = {
 - **Optional `:param?` segments** — match whether present or omitted, at the end of a path like `/blog/archive/:year?` or in the middle before a static segment like `/:lang?/about`, which matches both `/about` and `/en/about`. When omitted, the parameter is `undefined` unless a `default` is set, and [`href()`](/api/router/#href) leaves unset optional segments out of generated URLs.
 - **Trailing wildcard `*`** — appears only as the final segment and captures zero or more remaining segments joined by `'/'` on `params['*']`, such as `'docs/setup.md'` at `/files/docs/setup.md` or `''` at `/files`.
 
-Trailing slashes normalize automatically so `'/pricing/'` and `'/pricing'` resolve to the same route.
+Trailing slashes are normalized so `'/pricing/'` and `'/pricing'` resolve to the same route.
 
 ## Grouping routes and index pages
 
@@ -605,7 +605,7 @@ export const issuesRoute = {
 Each declared key accepts a constructor, a default value, a list spec, or a full configuration object:
 
 - **Type constructor** — `String`, `Number`, `Boolean`, or `Date` coerces raw text, turning `'42'` into `42` and ISO-8601 strings into `Date` instances.
-- **Default shorthand** — passing a literal value such as `archived: false` or `page: 1` sets `default` and infers the type automatically.
+- **Default shorthand** — passing a literal value such as `archived: false` or `page: 1` sets `default` and infers its type.
 - **Spec object** — configure `type`, `default`, `allowed`, and `validator(value)`. On `query` keys, add `load: false` when changing a view-only parameter should [skip re-running `data`](/guides/loading-data/#when-data-re-runs).
 - **Array query parameters** — wrap a constructor or default array in brackets such as `query: { tags: [String] }` so repeated keys like `?tags=ui&tags=bug` parse to `['ui', 'bug']` and default to `[]` when omitted.
 
@@ -627,7 +627,7 @@ When several routes could match the same URL, the router compares them segment b
 4. **Plain `:param` segment** — `:slug`
 5. **Wildcard `*`** — `/files/*`, with an omitted `:param?` or empty `*` ranking last
 
-Because typed parameters outrank plain dynamic segments, sibling routes can share the same path depth cleanly:
+Because typed parameters outrank plain dynamic segments, sibling routes can share the same path depth without ambiguity:
 
 ```js for="core" label="Vanilla JS"
 // routes.js

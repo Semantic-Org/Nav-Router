@@ -26,7 +26,7 @@ Every setting and navigation method from [`Router`](/api/router/) works unchange
 
 Makes router state and route hooks reactive without manual subscriptions:
 
-- **Router properties** — Reading state fields such as `page` or `pending` inside an effect or template tracks updates automatically.
+- **Router properties** — Reading state fields such as `page` or `pending` inside an effect or template subscribes to updates.
 - **Per-key parameters** — `router.params` and `router.query` track individual keys so readers wake only when their accessed key changes.
 - **Live route hooks** — Guards, `data`, `title`, and plugin hooks run inside `createReaction()` and re-evaluate in place whenever a tracked signal changes:
   - **`data`** updates changed keys per property, or shows the not-found view when it returns `notFound()`.

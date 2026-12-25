@@ -102,7 +102,7 @@ export function MemberForm() {
 }
 ```
 
-`key` gives each member a form of its own, so a name typed for one doesn't stay in the field for the next. [Saving a form](/guides/saving-a-form/) adds the button's state and what the server refused.
+Keying the form by `params.userId` mounts a fresh form for each member so unsaved input never carries over. See [Saving a form](/guides/saving-a-form/) for pending button state and server validation errors.
 
 Assigning `router.user = null` on sign-out re-runs permission guards on the active page and redirects protected routes to your sign-in page.
 

@@ -1,16 +1,14 @@
 ---
 title: Saving a form
-lede: This guide covers sending a form, showing what the server refused beside its field, and refreshing the page and the list around it.
+lede: This guide covers how to submit form edits with validation errors and refresh active route data in place.
 updated: 2026-12-25
 ---
 
-## Sending the form
+## Submitting a form
 
-Your own code sends the change with `fetch()`. The router's part comes after it: [`invalidate()`](/api/router/#invalidate) loads what was changed again, wherever it's on the page.
+Send form writes directly with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active route loaders in place. In the examples below, each member page renders inside a team section whose layout lists [every member](/guides/loading-data/).
 
-The examples below edit one person at `/people/:userId`. That page is a child of a `people` section, whose layout shows [the list of everybody](/guides/loading-data/).
-
-Put the request in a function of its own. It gives back `null` once the change is saved, and otherwise what to show beside each field:
+Wrap the request in a small helper that returns `null` when the update succeeds or an object of validation messages when it fails:
 
 ```js title="api.js"
 // null once it's saved, or what to show beside each field
@@ -27,42 +25,43 @@ export async function saveMember(id, body) {
 }
 ```
 
-The form keeps two things, what was refused and whether it's still saving:
+Track pending submission state and field errors on the form, then await the router refresh before re-enabling the submit button:
 
 ```js for="core" label="Vanilla JS"
 // member-form.js
 import { invalidate } from 'nav-router';
 import { saveMember } from './api.js';
 
-export function memberForm(member) {
-  const form = document.createElement('form');
-  form.innerHTML = `
-    <label>Name <input name="name"></label>
+export const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+document.addEventListener('submit', async (event) => {
+  const form = event.target.closest('form[data-member]');
+  if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector('button');
+  button.disabled = true;
+  button.textContent = 'Saving…';
+  const errors = await saveMember(form.dataset.member, new FormData(form));
+  for (const line of form.querySelectorAll('[data-error]')) {
+    line.textContent = errors?.[line.dataset.error] ?? '';
+  }
+  if (!errors) {
+    await invalidate('people').finished.catch(() => {});
+  }
+  button.disabled = false;
+  button.textContent = 'Save';
+});
+
+export const memberForm = (member) => `
+  <form data-member="${escapeHtml(member.id)}">
+    <label>Name <input name="name" value="${escapeHtml(member.name)}"></label>
     <p role="alert" data-error="name"></p>
-    <label>Title <input name="title"></label>
+    <label>Title <input name="title" value="${escapeHtml(member.title)}"></label>
     <p role="alert" data-error="form"></p>
     <button>Save</button>
-  `;
-  form.elements.name.value = member.name;
-  form.elements.title.value = member.title;
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = form.querySelector('button');
-    button.disabled = true;
-    button.textContent = 'Saving…';
-    const errors = await saveMember(member.id, new FormData(form));
-    for (const line of form.querySelectorAll('[data-error]')) {
-      line.textContent = errors?.[line.dataset.error] ?? '';
-    }
-    if (!errors) {
-      await invalidate('people').finished.catch(() => {});
-    }
-    button.disabled = false;
-    button.textContent = 'Save';
-  });
-  return form;
-}
+  </form>
+`;
 ```
 
 ```jsx for="react" label="React"
@@ -227,33 +226,32 @@ async function onSubmit(event) {
 </form>
 ```
 
-- **Refused:** the words the server sent stand beside their field. Everything typed stays, since nothing loads again until the change is saved.
-- **Saved:** `invalidate('people')` loads the section and the page inside it again. The list and the heading change together.
-- **Still saving:** `finished` waits until the fresh page is on the screen. Without it the button says Save again while the old name is still above it. Wait the same way before you close a dialog.
-- **Gone by then:** `finished` rejects when somebody opens another page before the fresh one is there. The change is saved all the same, so the empty `catch()` has nothing to do.
-- **Pressed twice:** a disabled button sends nothing, and neither does Enter in one of the fields.
+- **Validation errors** — displaying returned field errors in place leaves every typed input value intact because no route reloads until the request succeeds.
+- **Refreshing layout and page data** — `invalidate('people')` re-runs the parent `people` loader and active child loaders together, updating the sidebar list and member heading in one pass.
+- **Holding pending state** — awaiting `.finished` keeps the button disabled on `Saving…` until fresh data renders on screen, which also works well before closing an edit modal.
+- **Ignoring superseded refreshes** — `.finished` rejects with an `AbortError` if the user clicks another link mid-refresh, so `.catch(() => {})` safely ignores the cancelled wait after the write has already succeeded.
+- **Preventing duplicate submits** — disabling the submit button blocks both extra clicks and pressing Enter inside an input while the request is in flight.
 
 :::note[Form actions in React 19]{for="react"}
-React clears a form after each `action`, also when the server refused it, and what somebody typed is gone. `onSubmit` leaves the fields alone.
+React 19 resets uncontrolled form inputs after a `<form action>` finishes even when the server returns validation errors. Handling submission in `onSubmit` preserves what the user typed.
 :::
 
 :::note[Solid 1]{for="solid"}
-Write `value` in place of `defaultValue`. In Solid 2 a `value` that's never set from the input is written back over what was typed.
+Use `value` instead of `defaultValue` in Solid 1. In Solid 2, an unbound value prop overwrites typed input whenever the component re-renders.
 :::
 
-## One form for each person
+## Resetting the form between records
 
-Going from Ada to Mo keeps the page's component and hands it Mo's data. A form inside it stays too, with whatever was typed for Ada, and Save would write that to Mo. Tie the form to the person it's for:
+Navigating from Ada to Mo reuses the mounted route view and passes Mo's data in place. Key the form component by `data.member.id` so each member mounts a fresh form and unsaved edits never carry over:
 
 ```js for="core" label="Vanilla JS"
 // member.js
-import { memberForm } from './member-form.js';
+import { escapeHtml, memberForm } from './member-form.js';
 
-export function Member({ data }) {
-  const heading = document.createElement('h1');
-  heading.textContent = data.member.name;
-  return [heading, memberForm(data.member)];
-}
+export const Member = ({ data }) => `
+  <h1>${escapeHtml(data.member.name)}</h1>
+  ${memberForm(data.member)}
+`;
 ```
 
 ```jsx for="react" label="React"
@@ -330,12 +328,12 @@ defineProps(['data']);
 ```
 
 :::for[core]
-A Vanilla JS view builds its elements again for every page, so each person has a form of their own already.
+Vanilla JS string views render fresh HTML on each navigation, so switching members resets form inputs without an explicit key.
 :::
 
-## Going on after saving
+## Navigating after a save
 
-When editing has a page of its own, open the person's page once the change is saved:
+When your form lives on a dedicated edit route, refresh the parent section and navigate to the member page once the save succeeds:
 
 ```js
 if (!errors) {
@@ -346,12 +344,12 @@ if (!errors) {
 }
 ```
 
-- **Both calls together load once.** The list was on the page before and stays there, so it needs `invalidate()`. It loads along with the page you open.
-- **Ask [`isCurrent()`](/api/is-active/#iscurrent) first.** Somebody may have gone elsewhere while it was saving, and would be taken away from there.
-- **After adding somebody new,** call [`replace()`](/api/router/#replace) in place of `navigate()`, and Back doesn't lead to the empty form.
+- **One combined load** — calling `invalidate('people')` right before `navigate()` refreshes the mounted section alongside the destination route in a single navigation.
+- **Check [`isCurrent()`](/api/is-active/#iscurrent) before navigating** — if the user already clicked away while the save was in flight, skipping `navigate()` keeps them on the page they moved to.
+- **Creating a new record** — call [`replace()`](/api/router/#replace) instead of `navigate()` after a create form succeeds so pressing Back skips the blank form.
 
 ## Related
 
-- A form with `method="post"` is [left to the browser](/guides/navigation/#links-and-get-forms), which loads a new document.
-- [`confirm-leave`](/plugins/confirm-leave/) asks before somebody leaves with unsaved edits.
-- [Loading data](/guides/loading-data/#refreshing-data-after-a-mutation) says when a route loads again without being told.
+- Standard `<form method="post">` elements [submit directly through the browser](/guides/navigation/#links-and-get-forms) as a full document request.
+- [`confirm-leave`](/plugins/confirm-leave/) prompts before the user navigates away from a form with unsaved changes.
+- [Loading data](/guides/loading-data/#when-data-re-runs) covers which parameter, query, and user changes re-run route loaders on their own.

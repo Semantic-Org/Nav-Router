@@ -11,7 +11,7 @@ Pass these options when defining a route or section in [`createRouter()`](/api/r
 ```params
 - name: name
   type: string
-  description: Unique route name used by navigation and matching helpers. Object keys in `routes` set each route's name automatically unless overridden.
+  description: Unique route name used by navigation and matching helpers. Object keys in `routes` set each route's name unless overridden.
 - name: id
   type: string
   default: "name || path"

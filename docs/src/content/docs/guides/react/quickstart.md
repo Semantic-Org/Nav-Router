@@ -7,7 +7,7 @@ updated: 2026-12-25
 `@nav-router/react` renders your routes as React 18 and 19 components inside a standard React root.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/react` alongside React 18 or later:
+1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/react` alongside React 18 or later:
 
    ```sh
    npm install nav-router @nav-router/react
@@ -33,7 +33,7 @@ updated: 2026-12-25
    }
    ```
 
-   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks automatically.
+   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
 
 3. **Write your page components.** Call [`useView()`](/api/react/#useview) with a route name to read parameters, query values, and loaded data in a page or any child component:
 

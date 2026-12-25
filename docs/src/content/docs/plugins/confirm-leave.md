@@ -22,15 +22,16 @@ export const router = createRouter({
   routes: {
     editPost: {
       path: '/posts/:id/edit',
-      // runs for every post, where onCreated runs once for them all
       view() {
         dirty = false;
-        const form = document.createElement('form');
-        form.innerHTML = '<textarea name="body"></textarea>';
-        form.addEventListener('input', () => { dirty = true; });
-        return form;
+        return '<form><textarea name="body"></textarea></form>';
       },
       onCreated({ abortSignal }) {
+        document.querySelector('#app').addEventListener(
+          'input',
+          () => { dirty = true; },
+          { signal: abortSignal },
+        );
         confirmLeave(
           () => (dirty ? 'Discard unsaved changes?' : true),
           { signal: abortSignal },
@@ -174,7 +175,7 @@ onUnmounted(stop);
 ```
 
 :::for[vue svelte]
-Going from one post's editor straight to another's keeps this component and what was typed in it. [Tie it to the post](/guides/saving-a-form/#one-form-for-each-person) with a key in the view around it.
+Navigating directly between two post editors reuses the mounted component and any text typed inside it. [Key the editor by post ID](/guides/saving-a-form/#resetting-the-form-between-records) in the parent view so each post mounts a fresh form.
 :::
 
 Each leave guard receives a context object with the current page, destination, and navigation type, and can return:
@@ -308,7 +309,7 @@ const dispose = router.confirmLeave(guard, options?)
 const dispose = confirmLeave(guard, options?)
 ```
 
-Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister automatically when `options.signal` aborts or the router stops.
+Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister when `options.signal` aborts or the router stops.
 
 Apps that only declare `canLeave` on routes can import `@nav-router/plugins/confirm-leave` for its side effect alone.
 
@@ -326,7 +327,7 @@ Apps that only declare `canLeave` on routes can import `@nav-router/plugins/conf
   options:
     - name: signal
       type: AbortSignal
-      description: Unregisters the guard automatically when aborted.
+      description: Unregisters the guard when aborted.
 ```
 :::
 

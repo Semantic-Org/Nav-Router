@@ -83,7 +83,7 @@ new SolidRouter(options?)
 
 [`ReactiveRouter`](/api/reactive-router/) subclass wired to Solid's reactivity system:
 
-- **Signal-backed router state** — Reading `router.current` or calling [`isActive()`](/api/is-active/) inside JSX or memos subscribes automatically without a separate hook.
+- **Signal-backed router state** — Reading `router.current` or calling [`isActive()`](/api/is-active/) inside JSX or memos subscribes without a separate hook.
 - **Narrowing `current` reads** — Because `router.current` updates on every navigation including query changes, wrap single fields in `createMemo()` so effects only run when that property changes.
 - **Reactive route hooks** — Guards, `data`, and `title` track any Solid signals they read and re-evaluate in place when those signals change.
 
@@ -139,7 +139,7 @@ Renders the page at `url` to HTML on the server using a fresh router per request
 
 **Returns** a promise resolving to:
 
-- `status` — HTTP status code from 200 through 500 reflecting matches, redirects, guard refusals, missing routes, or errors.
+- `status` — HTTP status code: `200` on match, `302` on redirect, `403` when forbidden, `404` when not found, or `500` on an uncaught error.
 - `location` — Redirect destination URL, or `null`.
 - `title` — Unescaped document title string.
 - `head` — Solid's hydration script and any `useHead()` tags to insert into `<head>`.

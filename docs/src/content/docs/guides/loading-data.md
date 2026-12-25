@@ -202,7 +202,7 @@ Each Svelte view reads route props through `$props()`:
 ```
 :::
 
-The loader resolves before the view mounts, so templates can read `data.post` directly without local loading flags. Fast responses swap cleanly, while slower loads can show a fallback from [Loading states and errors](/guides/loading-states/).
+The loader resolves before the view mounts, so templates can read `data.post` directly without local loading flags. Fast responses swap in place, while slower loads can show a fallback from [Loading states and errors](/guides/loading-states/).
 
 :::tip[Reading props in Solid]{for="solid"}
 Route props in `@nav-router/solid` are reactive getters. Read `props.data` inside JSX rather than destructuring props at the top of your component.
@@ -240,7 +240,7 @@ Passing an array to [`href()`](/api/router/#href) or [`navigate()`](/api/router/
 
 Alongside `params` and `query`, the loader context includes four helpers:
 
-- **`signal`** — `AbortSignal` for the active navigation; pass it to `fetch()` so superseded requests cancel automatically
+- **`signal`** — `AbortSignal` for the active navigation; pass it to `fetch()` so superseded requests cancel
 - **`user`** — active user resolved from `identity` or `router.user`
 - **`parent()`** — promise resolving to merged ancestor data when a child route [depends on it](#layout-data)
 - **`notFound()`** — renders the nearest `statusViews.notFound` view when a record does not exist
@@ -559,7 +559,7 @@ export async function saveMember(id, body) {
 }
 ```
 
-Active routes matching that target reload fresh data in place without a full document reload, while inactive cached routes refresh on their next visit. Call [`navigate()`](/api/router/#navigate) instead when a mutation moves the user to a new URL. [Saving a form](/guides/saving-a-form/) has the button, the refused fields and the wait for fresh data.
+Active routes matching that target reload fresh data in place without a full document reload, while inactive cached routes refresh on their next visit. Call [`navigate()`](/api/router/#navigate) instead when a mutation moves the user to a new URL. See [Saving a form](/guides/saving-a-form/) for pending button state, field validation errors, and awaiting fresh data.
 
 ## Missing pages and errors
 
