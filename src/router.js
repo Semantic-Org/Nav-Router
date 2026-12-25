@@ -3,6 +3,7 @@ import {
   each,
   extend,
   inArray,
+  isArray,
   isEqual,
   isFunction,
   isPlainObject,
@@ -469,7 +470,7 @@ export class Router {
   href(target, args = {}, { hash, absolute = false, keepQuery = false } = {}) {
     const route = this.routeFor(target);
     const { params, query: own } = this.splitArgs(route, args);
-    const query = { ...(keepQuery && this.current?.query) };
+    const query = { ...(keepQuery && this.current && this.wholeQuery(this.current)) };
     let rawPath = route ? route.path : '/';
     // a literal is a url: another origin or a path outside base passes through whole, its own query and fragment ride
     if (!route && isString(target) && target) {
@@ -480,8 +481,8 @@ export class Router {
         return target;
       }
       rawPath = stripped;
-      literal.searchParams.forEach((value, key) => {
-        query[key] = value;
+      each([...literal.searchParams.keys()], (key) => {
+        query[key] = literal.searchParams.getAll(key);
       });
       hash ??= literal.hash.slice(1) || undefined;
     }
@@ -529,16 +530,27 @@ export class Router {
       if (value === undefined || value === null || isEqual(value, spec?.default)) {
         return;
       }
-      const bare = value === true && spec?.type === Boolean;
-      pairs.push(
-        bare
-          ? encodeURIComponent(key)
-          : `${encodeURIComponent(key)}=${encodeURIComponent(this.formatParamValue(value))}`,
-      );
+      const name = encodeURIComponent(key);
+      const isBare = value === true && spec?.type === Boolean;
+      // a list is its key once for each item
+      each(isArray(value) ? value : [value], (item) => {
+        pairs.push(isBare ? name : `${name}=${encodeURIComponent(this.formatParamValue(item))}`);
+      });
     });
     const search = pairs.join('&');
     const path = this.prependBase(search ? `${pathname}?${search}` : pathname) + (hash ? `#${hash}` : '');
     return absolute && globalThis.location ? new URL(path, globalThis.location.origin).href : path;
+  }
+
+  // a query to be written again. a key with no spec may stand in the url more than once, and query holds its
+  // last value alone
+  wholeQuery({ route, url, query }) {
+    const { searchParams } = new URL(url);
+    const whole = {};
+    each(query, (value, key) => {
+      whole[key] = route.querySpecs[key] ? value : searchParams.getAll(key);
+    });
+    return whole;
   }
 
   // a name, a Route, or nothing: a literal path has no route and keeps every arg as query

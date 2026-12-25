@@ -14,7 +14,7 @@ export const update = (args = {}, options = {}) => {
   if (!base?.route) {
     return instance.navigator.catchNavigation();
   }
-  const merged = { ...base.params, ...base.query, ...args };
+  const merged = { ...base.params, ...instance.wholeQuery(base), ...args };
   each(merged, (value, key) => {
     if (value === undefined) {
       delete merged[key];
