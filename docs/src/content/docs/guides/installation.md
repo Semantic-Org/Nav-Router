@@ -85,7 +85,7 @@ declare module 'nav-router' {
 }
 ```
 
-The module to declare is always `'nav-router'`, whichever package you import `router` from. The full types need TypeScript 6.0 or later.
+The module to declare is always `'nav-router'`, whichever package you import `router` from. The full types need TypeScript 6.0 or later. On TypeScript 5.x the packages fall back to loose declarations: `params`, `query` and `data` are `any`, and route names aren't checked.
 
 A view kept in a file of its own asks for its context by its route's name. Written as a `function`, it takes the type on its parameter. Written as an arrow, it takes the type on the constant:
 
