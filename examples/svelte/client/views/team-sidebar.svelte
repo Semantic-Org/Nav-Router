@@ -1,5 +1,5 @@
 <script>
-  import { href } from '@nav-router/svelte';
+  import { NavLink } from '@nav-router/svelte';
 
   import { addMember, restoreMember, store } from '../store.svelte.js';
 
@@ -13,10 +13,10 @@
   <ul class="list">
     {#each data.members as member (member.id)}
       <li>
-        <a href={href('member', { org: member.org, id: member.id })} class="item">
+        <NavLink to="member" args={{ org: member.org, id: member.id }} class="item">
           <span class="dot" data-access={member.access}></span>
           {member.name}
-        </a>
+        </NavLink>
       </li>
     {/each}
   </ul>

@@ -1,18 +1,10 @@
 <script>
-  import { href, isCurrent } from '@nav-router/svelte';
+  import { NavLink } from '@nav-router/svelte';
 
   import { orgs } from '../store.svelte.js';
 
   let { children, sidebar, params } = $props();
 </script>
-
-{#snippet tab(label, route, args)}
-  <a
-    href={href(route, { org: params.org, ...args })}
-    class="tab"
-    aria-current={isCurrent(route, { org: params.org, ...args }) ? 'page' : undefined}
-  >{label}</a>
-{/snippet}
 
 <div class="team" data-org={params.org}>
   <div class="team-head">
@@ -20,12 +12,12 @@
       {orgs[params.org]?.name ?? params.org} <small>{orgs[params.org]?.region ?? ''}</small>
     </h2>
     <nav class="tabs" aria-label="Team">
-      {@render tab('Overview', 'team', { tab: 'overview' })}
-      {@render tab('Members', 'team', { tab: 'members' })}
-      {@render tab('Activity', 'team', { tab: 'activity' })}
-      {@render tab('Analytics', 'analytics')}
-      {@render tab('Settings', 'settings')}
-      {@render tab('Print', 'print')}
+      <NavLink to="team" args={{ org: params.org, tab: 'overview' }} class="tab">Overview</NavLink>
+      <NavLink to="team" args={{ org: params.org, tab: 'members' }} class="tab">Members</NavLink>
+      <NavLink to="team" args={{ org: params.org, tab: 'activity' }} class="tab">Activity</NavLink>
+      <NavLink to="analytics" args={{ org: params.org }} class="tab">Analytics</NavLink>
+      <NavLink to="settings" args={{ org: params.org }} class="tab">Settings</NavLink>
+      <NavLink to="print" args={{ org: params.org }} class="tab">Print</NavLink>
     </nav>
   </div>
   <div class="team-body">

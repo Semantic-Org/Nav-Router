@@ -1,12 +1,12 @@
 <script>
-  import { href, isActive } from '@nav-router/svelte';
+  import { NavLink } from '@nav-router/svelte';
 
   let { children } = $props();
 </script>
 
 <nav class="menu">
-  <a href={href('home')} aria-current={isActive('home') ? 'page' : undefined}>Home</a>
-  <a href={href('team', { org: 'acme' })} aria-current={isActive('team', { org: 'acme' }) ? 'true' : undefined}>Acme</a>
-  <a href={href('team', { org: 'globex' })} aria-current={isActive('team', { org: 'globex' }) ? 'true' : undefined}>Globex</a>
+  <NavLink to="home">Home</NavLink>
+  <NavLink to="team" args={{ org: 'acme' }}>Acme</NavLink>
+  <NavLink to="team" args={{ org: 'globex' }}>Globex</NavLink>
 </nav>
 <main>{@render children?.()}</main>

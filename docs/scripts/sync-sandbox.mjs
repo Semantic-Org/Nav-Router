@@ -93,7 +93,14 @@ export function createSSRApp(rootComponent: any, rootProps?: Record<string, any>
     name: 'svelte',
     version: '5.18.0',
     types: './index.d.ts',
+    exports: {
+      '.': { types: './index.d.ts' },
+      './elements': { types: './elements.d.ts' },
+    },
   }),
+  '/node_modules/svelte/elements.d.ts': `
+export type HTMLAnchorAttributes = Record<string, any>;
+`,
   '/node_modules/svelte/index.d.ts': `
 export type Component<Props extends Record<string, any> = any, Exports extends Record<string, any> = any, Bindings extends keyof Props | '' = string> =
   ((internals: any, props: Props) => Exports) & { __propDef?: { props: Props } };
@@ -193,7 +200,7 @@ const buildSvelteIntegration = async () => {
     entryPoints: { index: resolve(NAV_ROUTER, 'integrations/svelte/index.svelte.js') },
     bundle: true,
     format: 'esm',
-    external: ['nav-router', 'nav-router/reactive', 'svelte', 'svelte/*'],
+    external: ['nav-router', 'nav-router/*', 'svelte', 'svelte/*'],
     outdir: out,
     plugins: [{
       name: 'svelte-integration',

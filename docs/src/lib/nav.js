@@ -40,7 +40,12 @@ const FRAMEWORK_API = {
   ],
   solid: [['SolidRouter', '#solidrouter', true], ['SolidView', '#solidview', true]],
   vue: [['VueRouter', '#vuerouter', true], ['VueView', '#vueview', true]],
-  svelte: [['SvelteRouter', '#svelterouter', true], ['SvelteView', '#svelteview', true]],
+  svelte: [
+    ['SvelteRouter', '#svelterouter', true],
+    ['NavLink', '#navlink', true],
+    ['RouterView', '#routerview', true],
+    ['SvelteView', '#svelteview', true],
+  ],
 };
 
 // a section's or group's name is one of the interface's words (nav.… in content/strings.json): name
