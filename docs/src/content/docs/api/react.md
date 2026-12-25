@@ -203,7 +203,7 @@ const page = await renderPage(request.url, createApp, { shell: (app) => <App rou
 ```
 
 - **Errors:** A component that throws goes to `onError`, once. Its error view is rendered in its place, and the layouts around it stay.
-- **Suspense:** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error.
+- **Suspense:** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error. A view that throws under one is a 500 with its error view. Only a `<Suspense>` inside the view itself keeps its fallback and the 200.
 :::
 
 :::entry
