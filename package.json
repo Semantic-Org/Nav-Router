@@ -91,6 +91,7 @@
     "size:check": "node tools/gates/budget.js",
     "decisions:index": "node tools/gates/decisions-index.js --write",
     "decisions:check": "node tools/gates/decisions-index.js --check",
+    "types:check": "node tools/gates/loose-types.js",
     "release:check": "node tools/release.js check",
     "release:bump": "node tools/release.js bump",
     "release:notes": "node tools/release.js notes",
