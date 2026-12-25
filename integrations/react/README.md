@@ -92,6 +92,17 @@ const TeamLayout: (props: LayoutContext<'team'>) => ReactNode = ({ children, sid
 
   A guard or a redirect written inside `router({...})` reads the user and the router from its argument: `permission: ({ user }) => user?.role === 'admin'`, `redirect: ({ router }) => router.href('home')`. Reading `app` itself there, `() => app.user`, asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
 
+  A link component of your own takes `LinkTo` as the type of its two props, and `to` and `args` are checked together against your routes:
+
+```tsx
+function NavLink({ to, args, children }: LinkTo & { children?: ReactNode }) {
+  const current = useRouter(() => isCurrent(to, args));
+  return <a href={href(to, args)} aria-current={current ? 'page' : undefined}>{children}</a>;
+}
+```
+
+  `<NavLink to='member' args={{ id: 'ada' }}>` compiles. A name that isn't a route, or `to='member'` with no `id`, is an error where the link is written. A component generic over the name, `NavLink<To extends RouteName>`, can't hand its `args` on to `href()`, and TypeScript refuses it with TS2345.
+
 ## Inside an app with its own React root
 
 `<RouterView router={app} />` shows the router's pages inside your tree. Take `mount` and the call to `start()` out of `app.jsx`, export `app` from it, and render:
