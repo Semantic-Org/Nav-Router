@@ -147,17 +147,18 @@ hydrate(router, options?)
 
 Adopts server-rendered HTML and preloaded `data` (keyed by `route.id`) without re-running `data()` or flashing a loading view, then begins intercepting client navigation. Lives under `@nav-router/svelte/hydrate` so client-only SPAs that never import it do not bundle Svelte's hydration runtime.
 
-- **Router-owned mount (`mount: '#app'`):** Uses Svelte's `hydrate()` when the target holds the server page for the same routes, and falls back to `mount()` when the target is empty or the browser resolved a different page (such as a signed-out redirect or refusal).
-- **App-owned mount (`<RouterView {router} />`):** Call `await hydrate(app, { data, mount: false })` before calling Svelte's `hydrate(App, { target })`.
+- **Router-owned mount (`mount: '#app'`):** Uses Svelte's `hydrate()` when the target holds the server page for the same routes, and clears and falls back to `mount()` when the target is empty or the browser resolved a different page (such as a signed-out redirect or refusal).
+- **Outer shell (`<RouterView {router} />`):** Pass `{ data, shell: App }` (and optional `props`), the same `shell` passed to `renderPage()`. `hydrate()` mounts the shell at `mount` and unmounts it on `router.stop()`.
 
 **Example**
 
 ```js title="client.js"
 import { hydrate } from '@nav-router/svelte/hydrate';
+import App from './App.svelte';
 import { createApp } from './router.js';
 
 const app = createApp();
-await hydrate(app, { data: window.__NAV_DATA__ });
+await hydrate(app, { data: window.__NAV_DATA__, shell: App });
 ```
 :::
 

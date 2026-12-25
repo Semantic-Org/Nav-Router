@@ -690,6 +690,21 @@ hydrateRoot(() => <Shell app={app} />, document.querySelector('#app'));
 A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, `import manifest from 'virtual:solid-manifest'`, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
 :::
 
+:::for[svelte]
+An app with a root of its own and a `<RouterView>` passes the same `shell` component (and optional `props`) to both `renderPage()` and `hydrate()`. `hydrate()` mounts the shell at the router's `mount` element and unmounts it when `app.stop()` runs:
+
+```js
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), {
+  shell: App,
+});
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, shell: App });
+```
+:::
+
 ## What to know before you ship
 
 - **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.

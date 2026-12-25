@@ -4,7 +4,7 @@ import { flushSync, mount, unmount, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import Outlet from './outlet.svelte';
-import { after, hydrators, places } from './state.js';
+import { after, hydrators, places, shells } from './state.js';
 
 // flushSync is synchronous and global, so active batch depth stays off window.router
 let batchDepth = 0;
@@ -112,10 +112,16 @@ export class SvelteRouter extends ReactiveRouter {
     }
   }
 
-  // a header beside a RouterView goes on using the helpers
+  // unmounts a shell owned by hydrate({ shell }), and lets a header beside a RouterView keep using helpers
   stop() {
+    const shellApp = shells.get(this);
+    if (shellApp) {
+      shells.delete(this);
+      places.set(this, null);
+      unmount(shellApp).catch((error) => this.onError(error));
+    }
     super.stop();
-    if (places.get(this)) {
+    if (!shellApp && places.get(this)) {
       setRouter(getRouter() ?? this);
     }
   }
