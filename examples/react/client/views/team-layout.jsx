@@ -1,19 +1,13 @@
-import { href, isCurrent, useRouter } from '@nav-router/react';
+import { NavLink, useView } from '@nav-router/react';
 import { useState } from 'react';
 
 import { orgs } from '../store.js';
 import { Compact } from './compact.js';
 
-// the layout stands while its tabs change beneath it, so each tab reads the router for itself
-const Tab = ({ route, args, children }) => {
-  const current = useRouter(() => isCurrent(route, args));
-  return <a href={href(route, args)} className='tab' aria-current={current ? 'page' : undefined}>{children}</a>;
-};
-
 // the layout's own state lasts as long as the team is on the page, and what it provides reaches
 // the sidebar and the page
-export const TeamLayout = ({ children, sidebar, params }) => {
-  const { org } = params;
+export const TeamLayout = ({ children, sidebar }) => {
+  const { org } = useView('team').params;
   const [compact, setCompact] = useState(false);
   return (
     <Compact value={compact}>
@@ -23,13 +17,13 @@ export const TeamLayout = ({ children, sidebar, params }) => {
             {orgs[org]?.name ?? org} <small>{orgs[org]?.region ?? ''}</small>
           </h2>
           <nav className='tabs' aria-label='Team'>
-            <Tab route='team' args={{ org, tab: 'overview' }}>Overview</Tab>
-            <Tab route='team' args={{ org, tab: 'members' }}>Members</Tab>
-            <Tab route='team' args={{ org, tab: 'activity' }}>Activity</Tab>
-            <Tab route='analytics' args={{ org }}>Analytics</Tab>
-            <Tab route='billing' args={{ org }}>Billing</Tab>
-            <Tab route='settings' args={{ org }}>Settings</Tab>
-            <Tab route='print' args={{ org }}>Print</Tab>
+            <NavLink to='roster' args={{ org, tab: 'overview' }}>Overview</NavLink>
+            <NavLink to='roster' args={{ org, tab: 'members' }}>Members</NavLink>
+            <NavLink to='roster' args={{ org, tab: 'activity' }}>Activity</NavLink>
+            <NavLink to='analytics' args={{ org }}>Analytics</NavLink>
+            <NavLink to='billing' args={{ org }}>Billing</NavLink>
+            <NavLink to='settings' args={{ org }}>Settings</NavLink>
+            <NavLink to='print' args={{ org }}>Print</NavLink>
           </nav>
           <button type='button' aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
         </div>

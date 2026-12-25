@@ -1,16 +1,18 @@
-import { navigate } from '@nav-router/react';
+import { navigate, useView } from '@nav-router/react';
 
 import { signIn } from '../store.js';
 
-export const SignInPage = ({ query }) => {
+export const SignInPage = () => {
+  const { returnTo } = useView('signIn').query;
+  // the user first, then the page: its guards see who signed in
   const enter = (role) => {
     signIn(role);
-    navigate(query.returnTo ?? '/');
+    navigate(returnTo ?? '/');
   };
   return (
     <section className='page'>
       <h1>Sign in</h1>
-      <p>{query.returnTo ? `You will go back to ${query.returnTo}.` : 'You will go to the overview.'}</p>
+      <p>{returnTo ? `You will go back to ${returnTo}.` : 'You will go to the overview.'}</p>
       <button type='button' onClick={() => enter('member')}>Sign in as member</button>
       <button type='button' onClick={() => enter('admin')}>Sign in as admin</button>
     </section>

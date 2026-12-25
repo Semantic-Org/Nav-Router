@@ -1,8 +1,4 @@
-import { useRouter } from '@nav-router/react';
-
-// a slot the root declares is rendered again only when the root is, so the trail reads the page's
-// titles from the router, which tells it when they change
-export const Breadcrumbs = () => {
-  const titles = useRouter((router) => router.page.titles);
-  return <nav className='crumbs' aria-label='Breadcrumb'>{titles.toReversed().join(' / ')}</nav>;
-};
+// a slot is given the page on screen, like a layout, so the trail is that page's titles
+export const Breadcrumbs = ({ page }) => (
+  <nav className='crumbs' aria-label='Breadcrumb'>{page.titles.toReversed().join(' / ')}</nav>
+);

@@ -16,16 +16,29 @@ installs from npm)
 
 ## the layout
 
+- `client/main.jsx` — the react entry: the plugins, and `<RouterView>` in react's own root
 - `client/routes.js` — the router and every route
-- `client/store.js` — the app's state: plain values the routes' data() and guards read
+- `client/store.js` — the app's state: plain values the routes' data() reads, and who signs in
 - `client/views/` — a React component per layout, page and slot, in jsx
-- `client/app.js` — installs the plugins and starts
+
+## pages, and what they read
+
+a page asks for what its route knows by the route's name, and so does any component inside it, however
+deep. nothing is passed down:
+
+    const Profile = () => {
+      const { data } = useView('member');
+      return <h3>{data.member.name}</h3>;
+    };
+
+a section's name works on every page inside it, in its layout and in its slots: `useView('team')`. the
+same values arrive as props, which is what the status views and the breadcrumbs use.
 
 ## layouts and slots
 
 a layout takes the page as `children` and each named slot as a prop:
 
-    export const TeamLayout = ({ children, sidebar, params }) => (
+    export const TeamLayout = ({ children, sidebar }) => (
       <>
         <aside>{sidebar ?? <p>No sidebar on this page.</p>}</aside>
         <section>{children}</section>
@@ -39,19 +52,21 @@ the page and the slots are rendered inside the layout, so what the layout provid
 reaches them: `views/compact.js` is provided by the team's layout and read by its sidebar and its
 pages. the layout's own state stays while the pages under it change.
 
-## props and useRouter
+## links
 
-a view's props are its route's context: `params`, `query`, `data`, `user`, `page`. the router
-renders a view again when its route runs again, and leaves alone a layout that stands across a
-navigation. what such a layout shows of the page under it, a link to mark as current or the
-breadcrumb trail, is read with `useRouter`, which renders the component again only when what it
-read has changed:
+a link is an `<a>` with `href()`. in a menu it's a `<NavLink>`, which has `aria-current` while somebody
+is on its page or in its section, so one line of css marks it:
 
-    const titles = useRouter((router) => router.page.titles);
-    const current = useRouter(() => isCurrent('settings', { org }));
+    <a href={href('team', { org: 'acme' })}>Open Team Acme</a>
+    <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
 
-## state
+## the filter
 
-the routes read the store when a navigation runs them, and nothing watches it. the user is the
-exception the router knows about: `identity` is read at every navigation and a new user runs every
-route again, so signing in is a write to the store and a `reload()`.
+it lives in the url, so it can be shared and Back undoes it. `update({ filter })` writes it, and the
+field reads the address the router is on its way to with `useRouter`, so it never waits for the page.
+
+## signing in
+
+the router keeps the user, and `store.js` assigns it: `getRouter().user = person`. the page on screen
+is checked again for them, so signing out of the settings leads to the sign-in page, and signing in as
+an admin on the refusal brings the settings back. nothing calls `reload()`.

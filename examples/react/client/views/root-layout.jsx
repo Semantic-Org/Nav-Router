@@ -1,48 +1,31 @@
-import { href, isActive, isCurrent, reload, useRouter } from '@nav-router/react';
-import { StrictMode } from 'react';
+import { href, NavLink } from '@nav-router/react';
 
-import { signIn } from '../store.js';
+import { signIn, signOut } from '../store.js';
 
-// a link by route name: href builds it, and isActive or isCurrent is read through useRouter, so
-// aria-current follows every navigation while the layout around it stands untold. the anchor is
-// the app's: every other prop passes through to it
-const Link = ({ route, args, under, ...rest }) => {
-  const current = useRouter(() => (under ? isActive(route, args) : isCurrent(route, args)));
-  return <a href={href(route, args)} aria-current={current ? 'page' : undefined} {...rest} />;
-};
-
-// the user is read by the guards and the data, so a change is a reload of the page
-const enter = (role) => {
-  signIn(role);
-  reload();
-};
-
-// the page is children and each named slot is a prop, undefined while no route fills it. react's own
-// StrictMode goes here, around everything the router shows
+// the page is children and each named slot is a prop, undefined while no route fills it. a NavLink says
+// when it leads to this page, or to the section this page is in
 export const RootLayout = ({ children, breadcrumbs, user }) => (
-  <StrictMode>
-    <div className='shell'>
-      <header className='top'>
-        <a href='/' className='brand'>Acme Console</a>
-        {breadcrumbs}
-        <nav className='links' aria-label='Primary'>
-          <Link route='home'>Overview</Link>
-          <Link route='team' args={{ org: 'acme' }} under>Acme</Link>
-          <Link route='team' args={{ org: 'globex' }} under>Globex</Link>
-          <Link route='analytics' args={{ org: 'acme' }}>Analytics</Link>
-          <Link route='settings' args={{ org: 'acme' }}>Settings</Link>
-          <Link route='legacyDocs'>Old docs</Link>
-        </nav>
-        <div className='who'>
-          <span className='badge' data-role={user?.role ?? 'none'}>
-            {user ? `${user.name} (${user.role})` : 'Signed out'}
-          </span>
-          <button type='button' onClick={() => enter(null)}>Out</button>
-          <button type='button' onClick={() => enter('member')}>Member</button>
-          <button type='button' onClick={() => enter('admin')}>Admin</button>
-        </div>
-      </header>
-      <main className='body'>{children}</main>
-    </div>
-  </StrictMode>
+  <div className='shell'>
+    <header className='top'>
+      <a href={href('home')} className='brand'>Acme Console</a>
+      {breadcrumbs}
+      <nav className='links' aria-label='Primary'>
+        <NavLink to='home'>Overview</NavLink>
+        <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
+        <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>
+        <NavLink to='analytics' args={{ org: 'acme' }}>Analytics</NavLink>
+        <NavLink to='settings' args={{ org: 'acme' }}>Settings</NavLink>
+        <a href={href('legacyDocs')}>Old docs</a>
+      </nav>
+      <div className='who'>
+        <span className='badge' data-role={user?.role ?? 'none'}>
+          {user ? `${user.name} (${user.role})` : 'Signed out'}
+        </span>
+        <button type='button' onClick={signOut}>Out</button>
+        <button type='button' onClick={() => signIn('member')}>Member</button>
+        <button type='button' onClick={() => signIn('admin')}>Admin</button>
+      </div>
+    </header>
+    <main className='body'>{children}</main>
+  </div>
 );
