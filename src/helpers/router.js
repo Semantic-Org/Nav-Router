@@ -21,7 +21,6 @@ export const getRouter = () => scope().router ?? globalThis.router;
 // reads
 export const href = (...args) => getRouter().href(...args);
 export const match = (...args) => getRouter().match(...args);
-export const sitemap = (...args) => getRouter().sitemap(...args);
 
 // verbs
 export const navigate = (...args) => getRouter().navigate(...args);
@@ -31,5 +30,3 @@ export const reload = (...args) => getRouter().reload(...args);
 export const back = (...args) => getRouter().back(...args);
 export const forward = (...args) => getRouter().forward(...args);
 export const traverseTo = (...args) => getRouter().traverseTo(...args);
-export const preload = (...args) => getRouter().preload(...args);
-export const confirmLeave = (...args) => getRouter().confirmLeave(...args);

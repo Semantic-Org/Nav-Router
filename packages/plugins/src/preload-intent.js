@@ -1,23 +1,17 @@
-import { Navigator, Router } from 'nav-router';
+import { Navigator } from 'nav-router';
 import { each, noop } from 'nav-router/internal/utils';
 
-// warms a link's view chunks on hover, focus or touch, and adds router.preload() for warming one
-// by hand. data and guards belong to the navigation; the module cache is the cache
+import { install, preload } from './helpers/preload.js';
+
+install();
+
+export { preload };
+
+// warms a link's view chunks on hover, focus or touch. data and guards belong to the navigation; the
+// module cache is the cache
 const proto = Navigator.prototype;
 const { attach, detach } = proto;
 const events = ['pointerover', 'focusin', 'touchstart'];
-
-Router.prototype.preloadViews = function(matched) {
-  return this.resolveRouteViews(matched.routes);
-};
-
-// nothing is returned because nothing was decided
-Router.prototype.preload = async function(target, args = {}) {
-  const matched = this.match(this.href(target, args));
-  if (matched) {
-    await this.preloadViews(matched);
-  }
-};
 
 proto.onPreloadIntent = function(event) {
   const link = event?.target?.closest?.('a[href], area[href]');

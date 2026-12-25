@@ -30,6 +30,10 @@
     "node": ">=20"
   },
   "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
     "./*": {
       "types": "./types/*.d.ts",
       "default": "./src/*.js"
@@ -39,6 +43,8 @@
     "nav-router": "0.1.0"
   },
   "files": [
+    "index.js",
+    "index.d.ts",
     "src",
     "types",
     "README.md",

@@ -11,18 +11,15 @@ export { isCurrent } from './helpers/is-current.js';
 export { isLazy, lazy } from './helpers/lazy.js';
 export {
   back,
-  confirmLeave,
   forward,
   getRouter,
   href,
   match,
   navigate,
-  preload,
   reload,
   replace,
   setRouter,
   setRouterScope,
-  sitemap,
   traverseTo,
 } from './helpers/router.js';
 export { update } from './helpers/update.js';
