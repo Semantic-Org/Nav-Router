@@ -225,7 +225,8 @@ export class DomView extends View {
       return;
     }
     let result = isFunction(view) ? view(context) : view;
-    if (isString(result)) {
+    // a string or what html`` answers with, and nothing else a view may answer with can be trimmed
+    if (result?.trim) {
       const template = document.createElement('template');
       template.innerHTML = result.trim();
       result = template.content;

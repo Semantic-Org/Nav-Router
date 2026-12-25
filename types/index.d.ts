@@ -6,6 +6,7 @@ export { DomView, View } from './view.js';
 
 // helpers
 export { canAccess } from './helpers/can-access.js';
+export { html } from './helpers/html.js';
 export { isActive } from './helpers/is-active.js';
 export { isCurrent } from './helpers/is-current.js';
 export { isLazy, lazy } from './helpers/lazy.js';
@@ -49,6 +50,9 @@ export type {
 // what a data function may hand back, a route built in code, and what the router's state and verbs are made of
 export type { NotFound, RouteOptions } from './route-options.js';
 export type { ActiveRoute, Match, NavigateOptions, NavigationResult, Page, StartOptions, UrlTarget } from './router.js';
+
+// what html`` answers with, for a function that writes a part of a view
+export type { Html } from './helpers/html.js';
 
 // for a plugin or an integration to declare into, and to type a router() of its own
 export type { RegisteredRouter } from './register.js';
