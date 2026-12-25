@@ -1,5 +1,5 @@
 import { Navigator, Router } from 'nav-router';
-import { each, inArray, isEqual, isFunction, isPromise, isString } from 'nav-router/internal/utils';
+import { each, inArray, isEqual, isFunction, isPromise, isString, noop } from 'nav-router/internal/utils';
 
 // holds dirty forms and in-flight edits on the page across link clicks, traverses and tab close.
 // sync guards refuse inside navigate before intercept runs, async modals hold precommit or roll back
@@ -49,14 +49,36 @@ routerProto.hasLeaveBlockers = function() {
 
 routerProto.onBeforeUnload = function(event) {
   const context = { router: this, from: this.page, destination: null, navigationType: 'unload', event };
-  const blocks = (result) => result === false || (isString(result) && result.length > 0);
-  const blocked = [...(this.page?.activeRoutes ?? [])].reverse().some(({ route }) =>
-    route.canLeave !== undefined
-    && blocks(isFunction(route.canLeave) ? route.canLeave({ ...context, route }) : route.canLeave)
-  ) || [...(this.leaveGuards ?? [])].some((guard) => blocks(guard(context)));
-  if (blocked) {
+  const block = () => {
     event.preventDefault();
     event.returnValue = '';
+    return true;
+  };
+  const blocks = (result) => (result === false || (isString(result) && result.length > 0)) && block();
+  const check = (fn) => {
+    try {
+      const result = fn();
+      if (isPromise(result)) {
+        result.then(noop, (error) => {
+          block();
+          this.onError(error);
+        });
+        return false;
+      }
+      return blocks(result);
+    }
+    catch (error) {
+      block();
+      this.onError(error);
+      return true;
+    }
+  };
+  if (
+    ![...(this.page?.activeRoutes ?? [])].reverse().some(({ route }) =>
+      check(() => (isFunction(route.canLeave) ? route.canLeave({ ...context, route }) : route.canLeave))
+    )
+  ) {
+    [...(this.leaveGuards ?? [])].some((guard) => check(() => guard(context)));
   }
 };
 
