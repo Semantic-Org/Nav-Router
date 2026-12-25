@@ -55,7 +55,7 @@ export class ReactRouter<Routes = AnyRoutes> extends Router<Routes> {}
 /**
  * Creates a router whose views are React components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `reactRouter`.
+ * Also exported as `createRouter` and `reactRouter`.
  *
  * @param options - The settings, and the root route's options beside them
  *
@@ -78,7 +78,7 @@ export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
 ): ReactRouter<RoutesOf<Tree, Written>>;
 
-export { router as reactRouter };
+export { router as createRouter, router as reactRouter };
 
 /**
  * Shows a router's pages inside an app that has its own React root, in place of `mount`. It

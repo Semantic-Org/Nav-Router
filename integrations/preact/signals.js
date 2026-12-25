@@ -61,4 +61,4 @@ export class SignalsRouter extends ReactiveRouter {
 
 export * from './index.js';
 export const signalsRouter = (options) => new SignalsRouter(options);
-export { signalsRouter as router };
+export { signalsRouter as createRouter, signalsRouter as router };

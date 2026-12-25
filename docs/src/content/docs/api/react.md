@@ -11,7 +11,7 @@ npm install nav-router @nav-router/react
 
 Requires the same version of `nav-router`, and `react` (`>=18`) and `react-dom` (`>=18`), as peer dependencies.
 
-`@nav-router/react` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` with `reactRouter`.
+`@nav-router/react` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` and `createRouter` with `reactRouter`.
 
 ## Router and hooks
 
@@ -20,10 +20,11 @@ Requires the same version of `nav-router`, and `react` (`>=18`) and `react-dom` 
 
 ```js signature
 router(options?)
+createRouter(options?)
 reactRouter(options?)
 ```
 
-Creates a [`ReactRouter`](#reactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `reactRouter` when importing alongside core's `router`.
+Creates a [`ReactRouter`](#reactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `reactRouter`.
 
 **Example**
 

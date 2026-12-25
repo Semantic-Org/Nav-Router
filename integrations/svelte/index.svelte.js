@@ -159,4 +159,4 @@ export class SvelteRouter extends ReactiveRouter {
 
 export * from 'nav-router';
 export const svelteRouter = (options) => new SvelteRouter(options);
-export { svelteRouter as router };
+export { svelteRouter as createRouter, svelteRouter as router };

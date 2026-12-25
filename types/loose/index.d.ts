@@ -295,8 +295,6 @@ export class Router<Routes = any> {
   match(url: string | URL | null | undefined): Match | null;
   routeFor(target: unknown): Route | null;
   href(target: Target, args?: Bag, options?: HrefOptions): string;
-  url: this['href'];
-  urlFor: this['href'];
   navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;
   reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
   back(fallback?: Target, args?: Bag): NavigationResult;
@@ -304,7 +302,7 @@ export class Router<Routes = any> {
   traverseTo(key: string, options?: { info?: unknown }): NavigationResult;
 }
 export function router(options?: RouterOptions): Router;
-export const site: typeof router;
+export const createRouter: typeof router;
 
 export class Navigator {
   constructor(router: Router);
@@ -354,8 +352,6 @@ export class DomView extends View {}
 export function getRouter(): Router;
 export function setRouter(instance: Router | null): void;
 export function href(target: Target, args?: Bag, options?: HrefOptions): string;
-export const url: typeof href;
-export const urlFor: typeof href;
 export function match(url: string | URL | null | undefined): Match | null;
 export function navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;
 export function replace(target: Target, args?: Bag, options?: Omit<NavigateOptions, 'history'>): NavigationResult;

@@ -1,7 +1,7 @@
 // classes
 export { createNavigator, Navigator } from './navigator.js';
 export { Route, route } from './route.js';
-export { Router, router, site } from './router.js';
+export { createRouter, Router, router } from './router.js';
 export { DomView, View } from './view.js';
 
 // helpers
@@ -23,8 +23,6 @@ export {
   setRouter,
   sitemap,
   traverseTo,
-  url,
-  urlFor,
 } from './helpers/router.js';
 export { update } from './helpers/update.js';
 

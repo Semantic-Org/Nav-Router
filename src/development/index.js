@@ -21,8 +21,6 @@ const needRouter = (name, fn, { method, specifier } = {}) => (...args) => {
 };
 
 export const href = needRouter('href', core.href, { method: 'href' });
-export const urlFor = needRouter('urlFor', core.urlFor, { method: 'urlFor' });
-export const url = needRouter('url', core.url, { method: 'url' });
 export const match = needRouter('match', core.match, { method: 'match' });
 export const navigate = needRouter('navigate', core.navigate, { method: 'navigate' });
 export const replace = needRouter('replace', core.replace);

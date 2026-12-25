@@ -68,7 +68,7 @@ export class VueRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {
 /**
  * Creates a router whose views are Vue components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `vueRouter`.
+ * Also exported as `createRouter` and `vueRouter`.
  *
  * @param options - The settings, and the root route's options beside them
  *
@@ -92,4 +92,4 @@ export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
 ): VueRouter<RoutesOf<Tree, Written>>;
 
-export { router as vueRouter };
+export { router as createRouter, router as vueRouter };

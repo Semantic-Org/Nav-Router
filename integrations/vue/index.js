@@ -279,4 +279,4 @@ export class VueRouter extends ReactiveRouter {
 
 export * from 'nav-router';
 export const vueRouter = (options) => new VueRouter(options);
-export { vueRouter as router };
+export { vueRouter as createRouter, vueRouter as router };

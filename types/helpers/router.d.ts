@@ -27,7 +27,7 @@ export function setRouter(instance: Router<any> | null): void;
 /**
  * Builds a URL for a route of the registered router. A key in `args` that the route declares as a
  * param fills the path, and every other key becomes query. A query value equal to its default is
- * left out. Also exported as `url()` and `urlFor()`.
+ * left out.
  *
  * @param target - A route name, a `Route`, or a URL written out
  * @param args - The route's params, and values for the query keys it declares. Required when the route has a param with no default
@@ -47,7 +47,6 @@ export function href<const To extends (keyof RegisteredRoutes & string) | Route<
     ? [args?: TargetArgs<RegisteredRoutes, To>, options?: HrefOptions]
     : [args: TargetArgs<RegisteredRoutes, To>, options?: HrefOptions]
 ): UrlTarget;
-export { href as url, href as urlFor };
 /**
  * Matches a URL against the routes without navigating.
  *
