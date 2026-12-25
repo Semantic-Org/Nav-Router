@@ -186,13 +186,37 @@ const contentByRouter = new WeakMap();
 // `mount` is <body> by default, so that can be the page's own header
 // * looks as soon as the page has rendered, before onRender, where an app may remove its own splash screen
 Router.prototype.commitPage = function(write, event) {
+  let page;
+  const checkLeafView = () => {
+    const rendersViews = Boolean(this.View ?? this.constructor.View)
+      && !(this.constructor === Router && this.config.mount === false);
+    const leaf = page?.route;
+    if (
+      rendersViews
+      && page?.status === 'ok'
+      && leaf?.isLeaf
+      && leaf.view === undefined
+      && page.view == null
+      && leaf.component === undefined
+      && !Object.keys(leaf.slots ?? {}).length
+    ) {
+      warnOnce(
+        `route '${
+          nameOf(leaf)
+        }' matched, and rendered nothing because it has no \`view\`. Add \`view\`, or \`view: null\` if it should render nothing`,
+      );
+    }
+  };
   if (this.config.mount !== 'body') {
-    return commitPage.call(this, write, event);
+    const committed = commitPage.call(this, () => (page = write()), event);
+    checkLeafView();
+    return committed;
   }
   const content = (contentByRouter.get(this) ?? contentOf(globalThis.document?.body)).filter((node) =>
     node.isConnected
   );
-  const committed = commitPage.call(this, write, event);
+  const committed = commitPage.call(this, () => (page = write()), event);
+  checkLeafView();
   const removed = content.filter((node) => !node.isConnected);
   // said once for a router, though react leaves a <style> for the next page to remove
   contentByRouter.set(this, removed.length ? [] : content);
@@ -219,7 +243,19 @@ Router.prototype.commitPage = function(write, event) {
 const ADDRESS = /^([/?#]|\.\.?(\/|$)|[a-z][a-z\d+.-]*:)/i;
 
 Router.prototype.href = function(target, args, options) {
-  if (isString(target) && target && !this.routeFor(target) && !ADDRESS.test(target)) {
+  if (typeof target === 'number') {
+    const hint = Number.isNaN(target)
+      ? '`NaN` is not a route or path'
+      : target === 0
+      ? '`0` is a number, not a route or path. Call `reload()` to reload the current page'
+      : target === -1
+      ? '`-1` is a number, not a route or path. Call `back()` to step back in history'
+      : target === 1
+      ? '`1` is a number, not a route or path. Call `forward()` to step forward in history'
+      : `\`${target}\` is a number, not a route or path. Use \`back()\`, \`forward()\` or \`traverseTo(key)\` to move through history`;
+    warnOnce(hint);
+  }
+  else if (isString(target) && target && !this.routeFor(target) && !ADDRESS.test(target)) {
     warnOnce(`no route is named '${target}', so it was treated as a path. Check the name, or start a path with \`/\``);
   }
   return href.call(this, target, args, options);
@@ -364,4 +400,21 @@ export const watchAccess = (canAccess) => (target, args) => {
     }, 0);
   }
   return result;
+};
+
+// update() changes params or query on the matched route; before start() settles a page or on a 404 URL it does nothing
+export const watchUpdate = (update, getRouter) => (args, options) => {
+  const instance = getRouter();
+  const [pending, current, page] = instance
+    ? instance.untrack(() => [instance.pending, instance.current, instance.page])
+    : [];
+  const base = pending ?? current;
+  if (instance && !base?.route) {
+    warnOnce(
+      page
+        ? '`update()` did nothing because the current URL did not match a route'
+        : '`update()` did nothing because the router has not started yet. Call `start()` first',
+    );
+  }
+  return update(args, options);
 };

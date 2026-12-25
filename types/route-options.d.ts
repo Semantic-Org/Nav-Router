@@ -582,7 +582,7 @@ interface Hooks<Read extends Reads, Tree> {
     | Target<Tree>
     | ((context: HookContextWith<Read>) => Target<Tree> | null | undefined | Promise<Target<Tree> | null | undefined>);
   title: string | ((context: TitleContextWith<Read>) => string | null | undefined | Promise<string | null | undefined>);
-  view: ViewOption<ViewContextWith<Read>>;
+  view: ViewOption<ViewContextWith<Read>> | null | false;
   layout: ViewOption<LayoutContextWith<Read>>;
   onCreated: (context: LifecycleContextWith<Read>) => void;
   onUpdated: (context: LifecycleContextWith<Read>) => void;
@@ -662,8 +662,8 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
   params?: Record<string, unknown>;
   /** A spec for each query key the route reads. Changing a declared key re-runs the route's `data`. */
   query?: Record<string, unknown>;
-  /** What the route shows when the URL ends at it. */
-  view?: ViewOption;
+  /** What the route shows when the URL ends at it, or `null` to show nothing. */
+  view?: ViewOption | null | false;
   /** A view that wraps the routes below, and stays mounted while they change. */
   layout?: ViewOption;
   /** Views for the named slots of a layout above. `null` or `false` shows the layout's fallback content. */

@@ -108,7 +108,7 @@ export interface RouteOptions extends RouteExtensions<ViewContext> {
   path?: string;
   params?: Record<string, Spec>;
   query?: Record<string, Spec>;
-  view?: ViewOption;
+  view?: ViewOption | null | false;
   layout?: ViewOption;
   slots?: Record<string, ViewOption | null | false>;
   statusViews?: Partial<Record<'loading' | 'notFound' | 'forbidden' | 'error', ViewOption | null | false>>;

@@ -1,5 +1,5 @@
 // nav-router's development entry: the same router plus its warnings
-import { watchAccess } from './advice.js';
+import { watchAccess, watchUpdate } from './advice.js';
 
 import { getRouter } from '../helpers/router.js';
 import * as core from '../index.js';
@@ -31,7 +31,7 @@ export const traverseTo = needRouter('traverseTo', core.traverseTo, { method: 't
 export const isActive = needRouter('isActive', core.isActive);
 export const isCurrent = needRouter('isCurrent', core.isCurrent);
 export const canAccess = needRouter('canAccess', watchAccess(core.canAccess));
-export const update = needRouter('update', core.update);
+export const update = needRouter('update', watchUpdate(core.update, getRouter));
 
 export const preload = needRouter('preload', core.preload, {
   method: 'preload',
