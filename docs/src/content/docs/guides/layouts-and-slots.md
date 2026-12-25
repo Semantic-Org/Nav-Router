@@ -9,7 +9,7 @@ updated: 2026-12-24
 Most apps keep a top navigation bar on every page while subsections add their own header or local navigation. Pass `layout` to [`router()`](/api/router/#router) for your outer app shell, and add `layout` to a `section` to wrap every route inside that branch:
 
 ```js for="core" label="routes.js"
-import { router } from 'nav-router';
+import { href, router } from 'nav-router';
 
 const app = router({
   mount: '#app',
@@ -21,16 +21,21 @@ const app = router({
   routes: [
     {
       path: '/teams/:org',
-      layout: ({ params }) => `
-        <div class="team-shell">
-          <h2>Team ${params.org}</h2>
+      layout({ params }) {
+        const { org } = params;
+        const shell = document.createElement('div');
+        shell.className = 'team-shell';
+        shell.innerHTML = `
+          <h2></h2>
           <nav>
-            <a href="/teams/${params.org}/members">Members</a>
-            <a href="/teams/${params.org}/settings">Settings</a>
+            <a href="${href('members', { org })}">Members</a>
+            <a href="${href('settings', { org })}">Settings</a>
           </nav>
           <section><slot></slot></section>
-        </div>
-      `,
+        `;
+        shell.querySelector('h2').textContent = `Team ${org}`;
+        return shell;
+      },
       routes: [
         { name: 'members', path: '/teams/:org/members', view: () => '<p>Member list</p>' },
         { name: 'settings', path: '/teams/:org/settings', view: () => '<p>Team settings</p>' },
@@ -164,7 +169,11 @@ const app = router({
           name: 'issues',
           path: '/projects/:id/issues',
           slots: {
-            sidebar: ({ params }) => `<nav>Filters for ${params.id}</nav>`,
+            sidebar({ params }) {
+              const nav = document.createElement('nav');
+              nav.textContent = `Filters for ${params.id}`;
+              return nav;
+            },
           },
           view: () => '<h1>Issues</h1>',
         },

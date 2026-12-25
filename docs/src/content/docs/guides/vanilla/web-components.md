@@ -8,7 +8,7 @@ updated: 2026-11-12
 
 Because Vanilla JS routes render HTML markup or DOM nodes directly, custom elements work in `view`, `layout`, `slots`, and `statusViews` without an adapter.
 
-Return an HTML tag string when passing string attributes like URL parameters, or create the element with `document.createElement()` to set rich `data` objects as JS properties and listen for custom events:
+Return an HTML tag string for static custom-element markup, or create the element with `document.createElement()` when passing URL `params`, setting rich `data` properties, or listening for custom events:
 
 ```js title="routes.js"
 import { navigate, router } from 'nav-router';
@@ -21,7 +21,11 @@ const app = router({
     {
       name: 'team',
       path: '/teams/:org',
-      view: ({ params }) => `<team-overview org="${params.org}"></team-overview>`,
+      view({ params }) {
+        const overview = document.createElement('team-overview');
+        overview.setAttribute('org', params.org);
+        return overview;
+      },
     },
     {
       name: 'member',
@@ -77,7 +81,11 @@ import './team-shell.js';
 
 app.section({
   path: '/teams/:org',
-  layout: ({ params }) => `<team-shell org="${params.org}"></team-shell>`,
+  layout({ params }) {
+    const shell = document.createElement('team-shell');
+    shell.setAttribute('org', params.org);
+    return shell;
+  },
   routes: [
     {
       name: 'members',

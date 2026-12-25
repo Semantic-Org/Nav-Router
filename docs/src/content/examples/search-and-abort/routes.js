@@ -29,12 +29,13 @@ export const routes = {
       data: async ({ query, signal }) => ({
         matches: await search(query.q, signal),
       }),
-      view: ({ query, data }) => {
+      view({ query, data }) {
         const items = data.matches.map((n) => `<li>${n}</li>`).join('');
         const recent = log.slice(0, 4).join(' → ');
-        return `
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
           <form action="${href('people')}">
-            <input id="q" name="q" value="${query.q}" placeholder="Search people…">
+            <input id="q" name="q" placeholder="Search people…">
             <button type="submit">Search</button>
           </form>
           <p class="muted">
@@ -43,7 +44,10 @@ export const routes = {
             <a href="${href('people')}">Reset</a>
           </p>
           <ul>${items || '<li>No matches</li>'}</ul>
-          ${recent ? `<p class="muted">${recent}</p>` : ''}`;
+          <p class="muted" id="recent"></p>`;
+        wrap.querySelector('#q').value = query.q;
+        wrap.querySelector('#recent').textContent = recent;
+        return [...wrap.childNodes];
       },
     },
   },

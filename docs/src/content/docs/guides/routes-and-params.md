@@ -77,7 +77,13 @@ import { router } from '../router.js';
 export const team = router.section({
   name: 'team',
   path: '/team/:org',
-  layout: ({ params }) => `<h2>Team ${params.org}</h2><section><slot></slot></section>`,
+  layout({ params }) {
+    const heading = document.createElement('h2');
+    heading.textContent = `Team ${params.org}`;
+    const section = document.createElement('section');
+    section.append(document.createElement('slot'));
+    return [heading, section];
+  },
 });
 
 team.index({
@@ -87,7 +93,11 @@ team.index({
 export const member = team.route({
   name: 'member',
   path: '/team/:org/members/:id',
-  view: ({ params }) => `<p>Member ${params.id}</p>`,
+  view({ params }) {
+    const p = document.createElement('p');
+    p.textContent = `Member ${params.id}`;
+    return p;
+  },
 });
 ```
 
