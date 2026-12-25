@@ -16,6 +16,8 @@ The server renders the one document a person arrives at, by a link or a reload. 
 
 :::for[solid]
 `@nav-router/solid` has the same pair, at `@nav-router/solid/server` and `@nav-router/solid/hydrate`. An app on Solid 1 takes them from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`, with `solid-js` 1.9.16 or later on the server. Compile both sides with `solid({ ssr: true })` in your Vite config.
+
+The server waits for the async memos a page reads, and the browser is handed their values, so nothing is asked twice. On Solid 1 put each resource under a `<Suspense>`, or its place stays empty in the browser too.
 :::
 
 :::for[svelte]
@@ -685,7 +687,7 @@ await hydrate(app, { data, mount: false });
 hydrateRoot(() => <Shell app={app} />, document.querySelector('#app'));
 ```
 
-A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
+A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, `import manifest from 'virtual:solid-manifest'`, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
 :::
 
 ## What to know before you ship
@@ -699,4 +701,8 @@ A route's view loaded with the router's `lazy()` needs nothing more. Solid's own
 
 :::for[vue]
 In Vue a `v-if="user"` around private text isn't a guard. In a production build Vue doesn't compare fixed text with the HTML it takes over, so that text stays on the screen when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
+:::
+
+:::for[solid]
+In Solid a `<Show when={props.user}>` isn't a guard. Solid compares nothing with the HTML it takes over, so a page with no guard keeps even `Hello Ada` when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
 :::
