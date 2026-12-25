@@ -142,6 +142,83 @@ new VueRouter(options?)
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.
 :::
 
+## Server
+
+:::entry
+### `renderPage()` :kind[function]
+
+```js signature
+import { renderPage } from '@nav-router/vue/server';
+
+renderPage(url, createRouter, options?)
+```
+
+Renders the page at `url` to HTML on a server, with its layouts, its slots and its data. `createRouter` is a function that makes the router, since each request needs a new one. The router is stopped once the page is rendered.
+
+**Returns** a promise of:
+
+- **`status`:** `200`, `302`, `403`, `404`, or `500` when a page failed to load or threw as it rendered.
+- **`location`:** Where a redirect goes, or `null`. A redirect has no `html`.
+- **`html`** and **`title`:** The page and its title. Escape the title before you put it in a `<title>`.
+- **`data`:** What the page's `data()` functions returned, for [`hydrate()`](#hydrate).
+- **`router`:** The router that rendered it, stopped.
+
+**Options**
+
+- **`shell`:** A function from the router to a Vue app with a [`RouterView`](#routerview) in it, for a page inside an app of your own. When the app itself throws, outside the `RouterView`, `status` is `500` and `html` is empty.
+
+**Example**
+
+```js title="server.js"
+import { renderPage } from '@nav-router/vue/server';
+import { createAppRouter } from './app.js';
+
+const { status, location, title, html, data } = await renderPage(request.url, createAppRouter);
+```
+
+- **Helpers:** `href()`, `isCurrent()` and `getRouter()` read the router of their own request, also after an `await`.
+- **Hooks:** `onCreated`, `onUpdated`, `onDestroyed` and `onRender` don't run on a server. `setup()` does, so code that needs `window` belongs in `onMounted`.
+- **`<Teleport>`:** Its content isn't in the HTML, and appears in the browser.
+:::
+
+:::entry
+### `hydrate()` :kind[function]
+
+```js signature
+import { hydrate } from '@nav-router/vue/hydrate';
+
+hydrate(router, options?)
+```
+
+Starts the router in the browser on a page that [`renderPage()`](#renderpage) made, in place of `start()`. Vue takes over the HTML that is there, and `data()` isn't called again for the routes in `data`.
+
+**Options**
+
+- **`data`:** The `data` that `renderPage()` returned.
+- **`mount`:** `false` when a [`RouterView`](#routerview) shows the page. Mount the app around it once `hydrate()` is done.
+
+**Example**
+
+```js title="client.js"
+import { hydrate } from '@nav-router/vue/hydrate';
+import { createAppRouter } from './app.js';
+
+const data = JSON.parse(document.querySelector('#data').textContent);
+await hydrate(createAppRouter(), { data });
+```
+
+```js title="client.js, with an app of your own"
+const router = createAppRouter();
+await hydrate(router, { data, mount: false });
+createSSRApp(Shell, { router }).mount('#app');
+```
+
+- **A different answer in the browser:** When a guard refuses here, or a page that failed on the server loads, the browser's own page takes the place of the server's.
+- **Private content needs a guard:** Somebody can be signed in on the server and signed out by the time the browser takes over. A page with a `permission` or a `redirect` is replaced then. A `v-if="user"` isn't enough, because in production Vue doesn't compare fixed text with the HTML it takes over.
+- **Data goes through JSON:** A `Date` that `data()` returns is a string in the browser.
+- **Refs read in `data()`:** They aren't watched on the page the server sent, and are once that route loads in the browser.
+:::
+
 ## View adapter
 
 :::entry
