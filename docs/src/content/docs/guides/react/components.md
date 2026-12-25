@@ -83,7 +83,7 @@ app.section({
 ```
 
 - **React Context flows into child routes.** Because `sidebar` and `children` render inside `<ThemeContext.Provider>`, `MemberPage` and `TeamSidebar` can call `useTheme()` directly.
-- **Layouts stay mounted across child navigations.** Moving from `/teams/acme/members/1` to `/teams/acme/members/2` swaps `{children}` in place while `TeamLayout` keeps its local `theme` state without re-rendering.
+- **Layouts stay mounted across child navigations.** Moving from `/teams/acme/members/1` to `/teams/acme/members/2` swaps `{children}` in place while `TeamLayout` keeps its local `theme` state. It renders once at each navigation, so its `params`, `query` and `page` are those of the page on screen.
 
 ## Reading router state with `useRouter()`
 

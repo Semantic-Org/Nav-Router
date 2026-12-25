@@ -254,6 +254,13 @@ export class ReactRouter extends Router {
     return super.commitPage(write, event);
   }
 
+  // a layout and its slots stay while the pages below change, and are told of each, so their props are never
+  // an earlier page's. react draws them again and leaves the views inside as they are
+  settleRoutes(previous, page) {
+    super.settleRoutes(previous, page);
+    page.activeRoutes.forEach(({ route }) => route.update(page));
+  }
+
   async batch(fn) {
     const leaving = [];
     let onScreen;
