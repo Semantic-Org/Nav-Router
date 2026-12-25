@@ -132,3 +132,46 @@ class SvelteView extends View
 - **Context:** What a layout sets with `setContext()` reaches the view and the slots inside it.
 - **Svelte 5 only:** A layout that uses Svelte 4's `<slot />` isn't supported.
 :::
+
+## Server rendering and hydration
+
+:::entry
+### `hydrate()` :kind[function]
+
+```js signature
+import { hydrate } from '@nav-router/svelte/hydrate';
+
+hydrate(router, options?)
+```
+
+Adopts server-rendered HTML and preloaded `data` (keyed by `route.id`) without re-running `data()` or flashing a loading view, then begins intercepting client navigation. Lives under `@nav-router/svelte/hydrate` so client-only SPAs that never import it do not bundle Svelte's hydration runtime.
+
+- **Router-owned mount (`mount: '#app'`):** Uses Svelte's `hydrate()` when the target holds the server page for the same routes, and falls back to `mount()` when the target is empty or the browser resolved a different page (such as a signed-out redirect or refusal).
+- **App-owned mount (`<RouterView {router} />`):** Call `await hydrate(app, { data, mount: false })` before calling Svelte's `hydrate(App, { target })`.
+
+**Example**
+
+```js title="client.js"
+import { hydrate } from '@nav-router/svelte/hydrate';
+import { createApp } from './router.js';
+
+const app = createApp();
+await hydrate(app, { data: window.__NAV_DATA__ });
+```
+:::
+
+:::entry
+### `renderPage()` :kind[function]
+
+```js signature
+import { renderPage } from '@nav-router/svelte/server';
+
+renderPage(url, createApp, options?)
+```
+
+Resolves `url` against a per-request [`SvelteRouter`](#svelterouter) inside `AsyncLocalStorage` and renders the active tree with `svelte/server`, returning `{ status, location, title, html, head, data, router }`:
+
+- **Status codes:** `200` on match, `302` with `location` on route or `signInRoute` redirect, `403` on refusal, `404` on not found, and `500` when `data()` or a Svelte view throws.
+- **Outer shell:** Pass `{ shell: App }` (and optional `props`) to render an outer Svelte component containing `<RouterView {router} />`.
+- **Serialization and escaping:** Data returned by `data()` must be JSON-serializable; escape `<` (for example `.replace(/</g, '\\u003c')`) before embedding `data` inside a `<script>` tag, and HTML-escape `title` before writing it into `<title>`.
+:::
