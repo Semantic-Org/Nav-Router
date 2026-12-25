@@ -75,8 +75,9 @@ export const app = router({
           path: '/team/:org/m/:id',
           query: { section: { default: 'profile', allowed: ['profile', 'activity'] } },
           // reads the members the team loaded above it
-          data: ({ params, data, notFound }) => {
-            const member = data.members.find((candidate) => candidate.id === params.id);
+          data: async ({ params, parent, notFound }) => {
+            const { members } = await parent();
+            const member = members.find((candidate) => candidate.id === params.id);
             return member ? { member } : notFound();
           },
           title: ({ data }) => data.member?.name,

@@ -49,9 +49,9 @@ export function HomePage({ data = {}, router } = {}) {
           </article>
 
           <article class="scenario-card">
-            <div class="scenario-tag">Async Cascade + Timing + entryCache</div>
+            <div class="scenario-tag">Async Cascade + Timing + cache</div>
             <h3>Analytics (Hold, Delay &amp; Min Loading)</h3>
-            <p>Resolves 3 parallel promises (400ms, 900ms, 1500ms) and warms lazy <code>analytics-page.js</code> on link intent. Traversing back reads instantaneously from <code>entryCache</code>.</p>
+            <p>Resolves 3 parallel promises (400ms, 900ms, 1500ms) and warms lazy <code>analytics-page.js</code> on link intent. Traversing back shows it at once, since the route has <code>cache: true</code>.</p>
             <div class="card-links">
               <a href="/team/acme/analytics" class="btn btn-primary">Acme Analytics</a>
               <a href="/team/globex/analytics" class="btn">Globex Analytics</a>

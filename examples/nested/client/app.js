@@ -161,20 +161,17 @@ function renderInspector() {
       const parsedUrl = entry.url ? new URL(entry.url, window.location.origin) : null;
       const labelPath = parsedUrl ? `${parsedUrl.pathname}${parsedUrl.search}` : '(unrouted)';
       const isCurrent = entry.key === currentEntryKey;
-      const isCached = Boolean(entry.key && app.entryCache.has(entry.key));
       const savedScroll = entry.getState?.()?.scroll?.['#sidebar-scroll']?.top;
       return `
               <button
                 type="button"
                 class="entry-chip ${isCurrent ? 'is-current' : ''}"
                 data-traverse-key="${escapeHTML(entry.key)}"
-                data-cached="${String(isCached)}"
-                title="index: ${entry.index} | key: ${entry.key} | id: ${entry.id} | cached: ${isCached}"
+                title="index: ${entry.index} | key: ${entry.key} | id: ${entry.id}"
               >
                 <span class="entry-idx">#${entry.index}</span>
                 <span class="entry-path">${escapeHTML(labelPath)}</span>
                 <span class="entry-key">${escapeHTML(String(entry.key ?? '').slice(0, 6))}</span>
-                ${isCached ? '<span class="entry-cached" title="Cached in router.entryCache">●</span>' : ''}
                 ${savedScroll !== undefined ? `<span class="entry-scroll">⇅${Math.round(savedScroll)}px</span>` : ''}
               </button>
             `;

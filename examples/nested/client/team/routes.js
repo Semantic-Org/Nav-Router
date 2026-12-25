@@ -53,6 +53,7 @@ export const analytics = team.route({
   name: 'analytics',
   path: '/team/:org/analytics',
   title: 'Analytics',
+  cache: true,
   data: ({ params, signal }) => ({
     org: params.org,
     latency: wait(400, { abortController: signal }).then(() => '14ms'),

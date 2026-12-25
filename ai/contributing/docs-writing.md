@@ -55,8 +55,8 @@ Apply **the one-sentence test**: ask *"What is the single simplest sentence a de
 
 Make the developer, their page, or their user the subject of sentences — not `"the router"` or internal machinery:
 
-- Prefer *"Navigating from `/teams/acme/members/1` to `/teams/acme/members/2` keeps `team` loaded and only re-runs `member`"* over *"The router diffs `activeRoutes` against `entryCache` and skips ancestor loaders whose keys match."*
-- Never expose private state or internal helpers (`#entries`, `entryCache`, `settleRoutes`, comment anchors) in user-facing pages.
+- Prefer *"Navigating from `/teams/acme/members/1` to `/teams/acme/members/2` keeps `team` loaded and only re-runs `member`"* over *"The router diffs `activeRoutes` against `loads` and skips ancestor loaders whose keys match."*
+- Never expose private state or internal helpers (`#entries`, `loads`, `settleRoutes`, comment anchors) in user-facing pages.
 - On integration base classes (`View`, `ReactiveRouter`, and `guides/writing-an-integration.md`), document only the public subclass contract (`static place`, `create`, `update`, `destroy`, `findSlot`, `createSignal`, `createReaction`, `untrack`, `batch`, `liveContext`) without over-specifying internal mechanics while integrations are actively settling.
 
 ---

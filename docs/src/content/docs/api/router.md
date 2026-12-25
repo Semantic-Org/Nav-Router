@@ -245,7 +245,7 @@ Adds a child route from [route options](/api/route-options/). Returns the new [`
 
 ## Navigation
 
-Each method below can also be imported directly from `nav-router` (`navigate`, `replace`, `reload`, `back`, `forward`, `traverseTo`) without passing your router around.
+Each method below can also be imported directly from `nav-router` (`navigate`, `replace`, `reload`, `invalidate`, `back`, `forward`, `traverseTo`) without passing your router around.
 
 :::entry
 ### `navigate()` :kind[method]
@@ -335,6 +335,28 @@ reload(options?)
 ```
 
 Re-runs guards and `data` for the current URL without a full browser reload, keeping scroll and focus in place.
+:::
+
+:::entry
+### `invalidate()` :kind[method]
+
+```js signature
+router.invalidate(target?)
+invalidate(target?)
+```
+
+Makes a route and the routes inside it load their data again: now if one is on the page, and otherwise at the next visit. Without a target, every route does. Call it after saving something, as in [After a change](/guides/loading-data/#after-a-change).
+
+Returns `{ committed, finished }`. While another navigation is on its way, that one lands first.
+
+**Parameters**
+
+```params
+- name: target
+  type: "string | Route"
+  default: router.root
+  description: Route name or `Route` instance. The name of a section covers its index and its child routes.
+```
 :::
 
 :::entry
