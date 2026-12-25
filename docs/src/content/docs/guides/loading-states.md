@@ -16,7 +16,7 @@ import { LoadingSkeleton } from './views.js';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,
@@ -30,7 +30,7 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: () => <p className="skeleton">Loading…</p> },
   routes,
@@ -44,7 +44,7 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: () => <p class="skeleton">Loading…</p> },
   routes,
@@ -58,7 +58,7 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: () => <p class="skeleton">Loading…</p> },
   routes,
@@ -73,7 +73,7 @@ import { routes } from './routes.js';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,
@@ -88,7 +88,7 @@ import { routes } from './routes.js';
 
 const app = createRouter({
   mount: '#app',
-  loadingDelay: '200ms',
+  loadingDelay: '150ms',
   loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,

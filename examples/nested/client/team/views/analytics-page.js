@@ -10,7 +10,7 @@ export function AnalyticsPage({ data = {}, params = {} } = {}) {
           <span class="eyebrow">Async Data Slices + Lazy View · <code>/team/:org/analytics</code></span>
           <h3>Real-Time Telemetry (${escapeHTML(org.toUpperCase())})</h3>
           <p class="toolbar-note">
-            Resolved parallel promises: <code>latency</code> (400ms), <code>uptime</code> (900ms), and <code>throughput</code> (1500ms) with <code>loadingDelay: '200ms'</code> and <code>loadingMin: '200ms'</code>.
+            Resolved parallel promises: <code>latency</code> (400ms), <code>uptime</code> (900ms), and <code>throughput</code> (1500ms) with <code>loadingDelay: '150ms'</code> and <code>loadingMin: '200ms'</code>.
           </p>
         </div>
         <div class="card-links">

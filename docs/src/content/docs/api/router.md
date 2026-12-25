@@ -116,7 +116,7 @@ Pass any of these settings to `createRouter(options)`:
   description: Initial value for `router.user`.
 - name: loadingDelay
   type: "string | number"
-  default: "'200ms'"
+  default: "'150ms'"
   description: How long after a click `statusViews.loading` shows, when the page isn't ready by then. The URL changes with whichever comes first.
 - name: loadingMin
   type: "string | number"

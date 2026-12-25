@@ -81,7 +81,7 @@ export class Router {
     // the user the guards read: a value, or a function of the navigation returning one or a promise of one
     identity: null,
     // from the click, how long the page on screen stays before the loading view takes over
-    loadingDelay: '200ms',
+    loadingDelay: '150ms',
     loadingMin: '200ms',
     restoreScroll: null,
     attachGlobal: 'router',
@@ -952,7 +952,7 @@ export class Router {
       if (guard?.status !== 'redirect') {
         break;
       }
-      const isRewrite = event.navigationType === 'push' || event.navigationType === 'replace';
+      const isRewrite = inArray(event.navigationType, ['push', 'replace']);
       const redirectedMatch = this.match(guard.redirect);
       if (!isRewrite || !redirectedMatch) {
         // a traverse or reload cannot be redirected before commit, and a target outside the routes is

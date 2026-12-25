@@ -13,7 +13,7 @@ export function LoadingPage({ page = {}, params = {} } = {}) {
         (<code>org: ${escapeHTML(params.org ?? 'acme')}</code>).
       </p>
       <div class="timing-pipeline">
-        <span class="timing-step">1. loadingDelay: <code>200ms</code></span>
+        <span class="timing-step">1. loadingDelay: <code>150ms</code></span>
         <span class="timing-sep">→</span>
         <span class="timing-step is-current">2. loadingMin: <code>200ms</code></span>
       </div>
