@@ -92,7 +92,7 @@ To load `nav-router` directly in the browser without a build step, add an import
 
 ## TypeScript
 
-Register your router type once so imported helpers like `href()` and `navigate()` check route names and required parameters across your project:
+Register your router type once so imported helpers like `href()` and `navigate()` check route names and required parameters across your project. When routes live in a file of their own, as here, end the object with `as const`. Without it TypeScript reads every path as a plain string and lets a missing parameter through:
 
 ```ts title="app.ts"
 import { createRouter } from 'nav-router';

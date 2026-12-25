@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 ## Submitting a form
 
-Send form writes directly with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active route loaders in place. In the examples below, each member page renders inside a team section whose layout lists [every member](/guides/loading-data/).
+Send form writes directly with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active route loaders in place. In the examples below, each member page renders inside a `people` section whose layout lists [every member](/guides/loading-data/).
 
 Wrap the request in a small helper that returns `null` when the update succeeds or an object of validation messages when it fails:
 
@@ -237,7 +237,7 @@ React 19 resets uncontrolled form inputs after a `<form action>` finishes even w
 :::
 
 :::note[Solid 1]{for="solid"}
-Use `value` instead of `defaultValue` in Solid 1. In Solid 2, an unbound value prop overwrites typed input whenever the component re-renders.
+Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a `value` binding writes its old value back over typed input as soon as something else in the same template updates, such as the disabled button.
 :::
 
 ## Resetting the form between records
