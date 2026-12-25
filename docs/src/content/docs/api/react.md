@@ -162,7 +162,7 @@ createRoot(document.getElementById('app')).render(
 
 - **Context:** Context from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
-- **One place for each router:** A second `<RouterView>` with the same router takes the page over, and the first shows nothing. The router goes on, so `data` isn't loaded again. What the page's components keep in state starts over.
+- **One place for each router:** A second `<RouterView>` with the same router takes the page over, and the first shows nothing. The router starts again there, so `data` is loaded again.
 - **Suspense:** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.
 - **Tests:** `render(<RouterView router={app} />)` from React Testing Library works in a real browser, such as Vitest's browser mode.
 :::

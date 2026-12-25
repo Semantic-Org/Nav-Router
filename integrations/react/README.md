@@ -140,7 +140,7 @@ createRoot(document.getElementById('app')).render(
 ```
 
 - **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
-- **Another shell.** When your app puts the same router in another `<RouterView>`, as one with a shell for phones does, the page moves there and nothing loads again. What its components keep in state starts over.
+- **Another shell.** When your app puts the same router in another `<RouterView>`, as one with a shell for phones does, the router starts again there, and its data loads again.
 - **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Suspense.** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.

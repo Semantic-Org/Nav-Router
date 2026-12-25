@@ -315,14 +315,7 @@ export const RouterView = ({ router }) => {
     if (router.navigator.attached && (!place || place.root.unmount)) {
       throw new Error('RouterView: it starts the router, so remove start(), or give hydrate() { mount: false }');
     }
-    // the same router in another RouterView: its page moves here, and nothing loads again
-    if (place && router.navigator.attached) {
-      // the one it leaves may have been given another router just now, and shows that one's page already
-      place.root.render((shown) => shown?.props.view === place ? null : shown);
-      place.root = { render };
-      render(createElement(Root, { view: place }));
-      return;
-    }
+    // the same router in another RouterView moves here
     leavePlace(router);
     place = makePlace(router);
     place.root = { render };
