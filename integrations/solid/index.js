@@ -1,5 +1,5 @@
 import { insert, registerDelegatedRoot, unregisterDelegatedRoot } from '@solidjs/web';
-import { View } from 'nav-router';
+import { getRouter, setRouter, View } from 'nav-router';
 import { createDeferred } from 'nav-router/internal/deferred';
 import { isPromise, noop } from 'nav-router/internal/utils';
 import { ReactiveRouter } from 'nav-router/reactive';
@@ -7,42 +7,55 @@ import {
   createComponent,
   createEffect,
   createErrorBoundary,
+  createMemo,
+  createRenderEffect,
   createRoot,
   createSignal,
   flush,
   getObserver,
+  getOwner,
   NotReadyError,
+  onCleanup,
   onSettled,
   resolve,
   runWithOwner,
   untrack,
 } from 'solid-js';
 
-// a root with no owner, so nothing disposes it wherever the app starts its router
-const createDetachedRoot = (fn) =>
-  runWithOwner(null, () =>
-    createRoot((end) => {
-      fn();
-      return end;
-    }));
+// a component reads what is on the screen, and the router what it wrote last
+const createCell = (value, equals = Object.is) => {
+  // wrapped in an object, since solid would call a value that is a function
+  const [read, write] = createSignal({ value }, { ownedWrite: true });
+  return {
+    get: () => read().value,
+    set: (next) => {
+      if (!equals(value, next)) {
+        value = next;
+        write({ value });
+      }
+    },
+    peek: () => value,
+  };
+};
 
-// a layout prop holding the view that fills it. solid renders the view where the layout reads the
-// prop, so it gets the layout's context, and disposes it when another takes its place
+// a layout prop or a RouterView, holding the view that fills it. solid renders the view where the prop is
+// read, so it gets the context there, and disposes it when another takes its place
 class Slot {
-  constructor() {
-    [this.view, this.setView] = createSignal(null, { ownedWrite: true });
-  }
+  view = createCell(null);
 
   fill(view) {
-    this.setView(view);
+    view.container = this;
+    this.view.set(view);
   }
 
   empty(view) {
-    this.setView((current) => (current === view ? null : current));
+    if (this.view.peek() === view) {
+      this.view.set(null);
+    }
   }
 
   render() {
-    return this.view()?.render();
+    return this.view.get()?.render();
   }
 }
 
@@ -52,13 +65,16 @@ class ElementSlot extends Slot {
   constructor(element) {
     super();
     this.element = element;
-    registerDelegatedRoot(element);
-    this.end = createDetachedRoot(() => insert(element, () => this.render(), null));
   }
 
-  destroy() {
-    unregisterDelegatedRoot(this.element);
-    this.end();
+  open(screen) {
+    const { element } = this;
+    registerDelegatedRoot(element);
+    const end = screen.openRoot(() => insert(element, () => this.render(), null));
+    this.end = () => {
+      unregisterDelegatedRoot(element);
+      end();
+    };
   }
 }
 
@@ -72,8 +88,10 @@ export class SolidView extends View {
     return this.slots[name] ??= new Slot();
   }
 
+  // the top view goes in the RouterView, or in the mount without one
   findSlot() {
-    return this.findLayout()?.getSlot(this.slot) ?? super.findSlot();
+    const { parent, router, slot } = this;
+    return (parent || slot ? this.findLayout()?.getSlot(slot) : router.screen.top) ?? super.findSlot();
   }
 
   create({ context, target }) {
@@ -85,14 +103,16 @@ export class SolidView extends View {
       get: (props, key) => (key in props || typeof key === 'symbol' ? props[key] : this.getSlot(key).render()),
     });
     this.tell = update;
+    let container = target;
+    if (!(target instanceof Slot)) {
+      container = new ElementSlot(target);
+      container.open(router.screen);
+    }
     // the mount keeps its root across pages, so a page stays up until the next is ready
-    if (target instanceof Slot) {
-      this.container = target;
+    if (!this.parent) {
+      router.screen.top = container;
     }
-    else {
-      this.container = this.parent ? new ElementSlot(target) : router.screen.mount ??= new ElementSlot(target);
-    }
-    this.container.fill(this);
+    container.fill(this);
   }
 
   update(context) {
@@ -104,7 +124,7 @@ export class SolidView extends View {
     this.container = null;
     container?.empty(this);
     if (container instanceof ElementSlot && this.parent) {
-      this.router.attempt(() => container.destroy(), this.context);
+      this.router.attempt(container.end, this.context);
       super.destroy();
     }
   }
@@ -145,19 +165,32 @@ const nameNotReady = (fn, name) => (context) => {
 // the router state solid has on screen, which trails what the router last wrote
 // solid stages a write until its update is on screen, and a page waiting on its own data can hold that back
 class Screen {
+  // the owner of the router's roots, since solid refuses a root with none inside an effect
+  owner = runWithOwner(null, () => createRoot(() => getOwner()));
   cells = {};
   waiting = [];
+  // the slot of the router's top view, null once it has stopped
+  top = undefined;
 
   constructor() {
     const [updates, countUpdate] = createSignal(0, { ownedWrite: true });
     this.countUpdate = countUpdate;
-    createDetachedRoot(() => {
+    this.openRoot(() => {
       createEffect(updates, () => {
         for (const resolve of this.waiting.splice(0)) {
           resolve();
         }
       });
     });
+  }
+
+  // a root that nothing disposes but its own end, wherever the app starts its router
+  openRoot(fn) {
+    return runWithOwner(this.owner, () =>
+      createRoot((end) => {
+        fn();
+        return end;
+      }));
   }
 
   // resolves once what was written is on screen. solid holds a whole update back while something it shows is
@@ -182,22 +215,15 @@ export class SolidRouter extends ReactiveRouter {
     if (typeof identity === 'function') {
       this.config.identity = this.whenReady(nameNotReady(identity, '`identity`'));
     }
+    // the helpers read this router before it starts, for a header that renders beside its RouterView
+    const current = getRouter();
+    if (!current || current.screen?.top === null) {
+      setRouter(this);
+    }
   }
 
-  // a component reads what is on the screen, and the router what it wrote last
   createSignal(value, { equals }) {
-    // wrapped in an object, since solid would call a value that is a function
-    const [read, write] = createSignal({ value }, { ownedWrite: true });
-    return {
-      get: () => read().value,
-      set: (next) => {
-        if (!equals(value, next)) {
-          value = next;
-          write({ value });
-        }
-      },
-      peek: () => value,
-    };
+    return createCell(value, equals);
   }
 
   defineCell(key, equals) {
@@ -259,7 +285,7 @@ export class SolidRouter extends ReactiveRouter {
         queueMicrotask(() => this.onError(error, this.page && question?.route?.viewContext(this.page)));
       }
     };
-    const end = createDetachedRoot(() => createEffect(run, { effect: () => {}, error: failed }));
+    const end = this.screen.openRoot(() => createEffect(run, { effect: () => {}, error: failed }));
     // solid would log a first run that throws and carry on, but the navigation has to know
     if (failure) {
       end();
@@ -347,10 +373,71 @@ export class SolidRouter extends ReactiveRouter {
   stop() {
     super.stop();
     this.flush();
-    this.screen.mount?.destroy();
-    this.screen.mount = null;
+    const { screen } = this;
+    if (screen.top?.end) {
+      screen.top.end();
+      screen.top = null;
+    }
+    // a RouterView is still up, so start() shows its pages there again, and a header beside it goes on using
+    // the helpers
+    else if (screen.top) {
+      setRouter(getRouter() ?? this);
+    }
   }
 }
+
+// stops the router of a RouterView that is taken away, unless its page has moved to another
+const leave = (router, slot) => {
+  if (router.screen.top === slot) {
+    router.stop();
+    router.screen.top = null;
+  }
+};
+
+// what a RouterView shows. it starts the router as it mounts, and stops it as it is taken away
+const showPages = (router) => {
+  const { screen } = router;
+  const slot = new Slot();
+  // before the app's own effects, so one that navigates finds the router started
+  createRenderEffect(noop, () => {
+    const { top } = screen;
+    if (!router.navigator.attached) {
+      screen.top = slot;
+      router.start();
+      return;
+    }
+    if (!top || top.element) {
+      throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+    }
+    // the same router in another RouterView: its page moves here. in a batch of the router's own, so a page
+    // whose cleanup throws goes to onError, where solid would stop for good
+    screen.top = slot;
+    queueMicrotask(() =>
+      router.batch(() => {
+        const view = top.view.peek();
+        if (view) {
+          top.empty(view);
+          slot.fill(view);
+        }
+      })
+    );
+  });
+  onCleanup(() => leave(router, slot));
+  return createMemo(() => slot.render());
+};
+
+// the router's pages inside a solid app of your own: <RouterView router={app} />
+// they are part of that app, so its context reaches every view
+export const RouterView = (props) =>
+  createMemo(() => {
+    const { router } = props;
+    if (!router) {
+      throw new Error(
+        'RouterView: pass it your router, as in `<RouterView router={app} />`. In a layout, write `{props.children}`',
+      );
+    }
+    return untrack(() => showPages(router));
+  });
 
 export * from 'nav-router';
 export const solidRouter = (options) => new SolidRouter(options);

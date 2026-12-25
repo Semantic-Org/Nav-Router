@@ -111,3 +111,25 @@ export function router<const Tree, const Written>(
 ): SolidRouter<RoutesOf<Tree, Written>>;
 
 export { router as createRouter, router as solidRouter };
+
+/**
+ * Shows a router's pages inside an app that has its own Solid root, in place of `mount`. It starts
+ * the router as it mounts and stops it when it is removed, so the app never calls `start()`.
+ *
+ * @param props - The `router` to show, made once and outside your components
+ *
+ * @example
+ * ```tsx
+ * render(
+ *   () => (
+ *     <Theme.Provider value='dark'>
+ *       <RouterView router={app} />
+ *     </Theme.Provider>
+ *   ),
+ *   document.getElementById('app'),
+ * );
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/solid/#routerview RouterView}
+ */
+export function RouterView(props: { router: SolidRouter<any> }): JSX.Element;
