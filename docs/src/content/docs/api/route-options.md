@@ -32,21 +32,25 @@ Pass these options when defining a node in [`router(options)`](/api/router/#rout
 
 ### Parameter and query specs
 
-Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `Date`, `String`), a default value (`1`, `false`, `'open'`), or a spec object:
+Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `Date`, `String`), a default value (`1`, `false`, `'open'`), or a spec object. In `query`, a list reads every value of a key that the URL repeats: a constructor in brackets (`[String]`), or a default that is a list (`['s', 'm']`). `allowed` and `validator` then check each item, and an item they refuse is left out.
 
 ```params
 - name: type
-  type: "String | Number | Boolean | Date"
-  description: Coerces URL strings before guards, `data`, and views run (also accepts `'string'`, `'number'`, `'boolean'`, or `'date'`). Inferred from `default` or `allowed[0]` when omitted.
+  type: "String | Number | Boolean | Date | [String]"
+  description: Coerces URL strings before guards, `data`, and views run (also accepts `'string'`, `'number'`, `'boolean'`, or `'date'`). Inferred from `default` or `allowed[0]` when omitted. In `query`, a type in brackets makes the key a list.
 - name: default
-  type: "string | number | boolean | Date"
-  description: Fallback when an optional `:param?` or query key is absent, or when a query value fails validation.
+  type: "string | number | boolean | Date | Array"
+  description: Fallback when an optional `:param?` or query key is absent, or when a query value fails validation. A list without one is `[]`.
 - name: allowed
   type: "Array<string | number | boolean | Date>"
   description: Whitelist of accepted values. Ranks above bare `:param` segments when multiple routes share a prefix.
 - name: validator
   type: "(value) => boolean"
   description: Predicate called with the coerced value. Returning `false` skips a `:param` match or resets a `query` key to `default`.
+- name: load
+  type: boolean
+  default: "true"
+  description: "`query` only. Set `false` for a key that only the views read, such as an open tab. A change to it leaves the route's `data` and `title` as they are."
 ```
 
 ```js title="routes.js"
@@ -60,6 +64,7 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
     status: { default: 'open', allowed: ['open', 'closed'] },
     page: { type: Number, default: 1, validator: (n) => n >= 1 },
     archived: false,
+    label: [String],
   },
 }
 ```
@@ -110,7 +115,26 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
 ```params
 - name: data
   type: "object | ((context) => object | Promise<object>)"
-  description: Loads data top-down from root to leaf before rendering so child routes read parent values on `context.data`. Top-level promises on a returned object resolve in parallel; return `context.notFound()` to render `statusViews.notFound`. See [Loading data](/guides/loading-data/).
+  description: Loads data before rendering, side by side with the other routes of the page. `await context.parent()` gives the data of the routes above. Top-level promises on a returned object resolve in parallel; return `context.notFound()` to render `statusViews.notFound`. See [Loading data](/guides/loading-data/).
+- name: cache
+  type: "boolean | ((context) => boolean)"
+  description: "Whether what the route loaded last time will do. Without one, data is kept while the route stays on the page and its params, declared query keys and `user` stay the same. `true` keeps it for later visits and Back as well, and `false` loads at every navigation. Inherited by child routes. See [Keeping data longer](/guides/loading-data/#keeping-data-longer)."
+  options:
+    - name: changed
+      type: boolean
+      description: Whether the route's params, its declared query keys, or `user` changed since it loaded.
+    - name: changes
+      type: "{ params, query, user }"
+      description: Which of the three changed, each a boolean.
+    - name: previous
+      type: "{ params, query, data, user, url, at }"
+      description: What the route's own `data` returned last time, what it was loaded for, and when, as `Date.now()` gave it.
+    - name: active
+      type: boolean
+      description: Whether the route is on the page now.
+    - name: navigationType
+      type: "'push' | 'replace' | 'traverse'"
+      description: How the navigation moves through history. The function is also given `params`, `query`, `url`, `user`, `route`, and `router`. It isn't called by `reload()` or `invalidate()`.
 - name: redirect
   type: "string | Route | ((context) => string | Route | null | undefined | Promise<string | Route | null | undefined>)"
   description: Redirects to a route name, `Route`, or path before `permission` and `data` run, carrying over matching `:params` automatically. Returning `null` or `undefined` from a function lets navigation proceed to the route. The function is given the same context as `permission`.

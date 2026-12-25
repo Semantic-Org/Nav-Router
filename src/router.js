@@ -1,5 +1,4 @@
 import {
-  createCache,
   each,
   extend,
   inArray,
@@ -30,6 +29,15 @@ const NOT_FOUND = Symbol('notFound');
 
 // the routers waiting to hear who the user is. kept apart, so a logged router does not show it
 const unanswered = new WeakSet();
+
+// the routers whose user no guard has seen yet
+const unseen = new WeakSet();
+
+// what the navigation on its way has asked of each route, the router's loads once it lands
+const nextLoads = new WeakMap();
+
+// whether a param or a query key is another value than it was
+const keysChanged = (keys, previous, next) => keys.some((key) => !isEqual(previous?.[key], next[key]));
 
 export class Router {
   /*******************************
@@ -77,15 +85,15 @@ export class Router {
     loadingMin: '500ms',
     restoreScroll: null,
     attachGlobal: 'router',
-    // the one state key declared here: the user the guards read, which the identity door writes
-    // after this, so config shows the one the router started with
+    // the one state key declared here: the user the guards read. config keeps the last that a setting named,
+    // this one or what identity answered, and router.user may be the app's
     user: null,
     onRender: null,
     onChange: null,
     // every error the router meets, a navigation that fails or a view that fails to render, with
     // the context of the route it was met at when there is one. logged, unless the app says otherwise
     onError: (error) => console.error(error),
-    // whether data recomputed outside a navigation moved: a deep compare, since a render costs more
+    // whether data recomputed outside a navigation changed: a deep compare, since a render costs more
     // than the walk. plain data asks it of the whole entry, and a reactive entry asks its cells instead
     dataChanged: (previous, next) => !isEqual(next, previous),
   };
@@ -105,8 +113,21 @@ export class Router {
     this.config = extend({}, defaults, settings);
     this.config.base = this.normalizeBase(this.config.base);
     // not settings, though declared among the defaults so the constructor keeps them from the root
-    // route: the user is state the identity door writes, the callbacks are the app's to assign
-    this.user = this.config.user;
+    // route: the user is state that identity and the app write, the callbacks are the app's to assign
+    let { user } = this.config;
+    Object.defineProperty(this, 'user', {
+      get: () => user,
+      set: (next) => {
+        const isChanged = this.config.dataChanged(user, next);
+        user = next;
+        if (isChanged) {
+          unseen.add(this);
+          this.checkUser();
+        }
+      },
+      enumerable: true,
+      configurable: true,
+    });
     this.onRender = this.config.onRender;
     this.onChange = this.config.onChange;
     this.onError = this.config.onError;
@@ -121,7 +142,8 @@ export class Router {
     this.pending = null;
     this.error = null;
 
-    this.entryCache = createCache({ maxSize: 100 });
+    // what each route last loaded that reached the page: its data, and the params, query, user and url it was for
+    this.loads = new Map();
     this.timers = new Set();
     this.listeners = new Set();
     this.initialAbort = null;
@@ -198,6 +220,7 @@ export class Router {
     if (!controller.signal.aborted) {
       this.pending = null;
       this.notify();
+      this.checkUser();
     }
     return this;
   }
@@ -261,7 +284,7 @@ export class Router {
       this.pending =
       this.error =
         null;
-    this.entryCache?.clear();
+    this.forget(this.root);
   }
 
   /*******************************
@@ -440,20 +463,23 @@ export class Router {
 
   coerceQuery(leaf, searchParams) {
     const query = {};
-    each(leaf.querySpecs, (spec, key) => {
-      if (spec.default !== undefined) {
-        query[key] = spec.default;
+    each(new Set([...Object.keys(leaf.querySpecs), ...searchParams.keys()]), (key) => {
+      const spec = leaf.querySpecs[key];
+      const values = searchParams.getAll(key)
+        // the return address is a path on this origin, declared or not
+        .filter((rawValue) => key !== 'returnTo' || (rawValue.startsWith('/') && this.sameOrigin(rawValue)))
+        // one that can't be read, or that the spec refuses, is left out, and an empty one of a list
+        .map((rawValue) => this.readValue(rawValue, spec))
+        .filter((value) => value !== null && (value !== '' || !spec?.isList));
+      const value = values.at(-1) ?? spec?.default;
+      if (spec?.isList) {
+        // ?tags= is a list with nothing in it. the default is copied, so a page may change the list it has
+        query[key] = values.length || searchParams.get(key) === '' ? values : [...spec.default];
+      }
+      else if (value !== undefined) {
+        query[key] = value;
       }
     });
-
-    for (const [key, rawValue] of searchParams.entries()) {
-      // the return address is a path on this origin, declared or not
-      if (key === 'returnTo' && !(rawValue.startsWith('/') && this.sameOrigin(rawValue))) {
-        continue;
-      }
-      query[key] = this.readValue(rawValue, leaf.querySpecs[key]) ?? leaf.querySpecs[key]?.default;
-    }
-
     return query;
   }
 
@@ -551,8 +577,9 @@ export class Router {
       }
       const name = encodeURIComponent(key);
       const isBare = value === true && spec?.type === Boolean;
-      // a list is its key once for each item
-      each(isArray(value) ? value : [value], (item) => {
+      // a list is its key once for each item, and once with none where its default has some
+      const items = isArray(value) ? value : [value];
+      each(spec?.isList && !items.length ? [''] : items, (item) => {
         pairs.push(isBare ? name : `${name}=${encodeURIComponent(this.formatParamValue(item))}`);
       });
     });
@@ -674,10 +701,30 @@ export class Router {
     );
   }
 
-  // asks for everything afresh, so a visit behind or ahead of this one is not shown as it was
+  // asks for everything afresh, and so does the next visit to any other page
   reload(options) {
-    this.entryCache?.clear();
+    this.forget(this.root);
     return this.navigator.reload(options);
+  }
+
+  // a route, by name or as a Route, and those below it ask for their data again at the next visit, or now where
+  // they are on the page. one on its way lands first
+  invalidate(target = this.root) {
+    const route = this.routesByName.get(target) ?? target;
+    this.forget(route);
+    // called inside data(), it does not make data() follow the page
+    return this.untrack(() =>
+      !this.pending && inArray(route, this.matchedRoutes(this.page).flatMap(({ ancestors }) => ancestors))
+        ? this.navigator.reload()
+        : this.navigator.catchNavigation()
+    );
+  }
+
+  // what a route and those below it loaded no longer stands
+  forget(route) {
+    this.loads.delete(route);
+    nextLoads.get(this)?.delete(route);
+    each(route.children, (child) => this.forget(child));
   }
 
   back(fallback = this.root.name, args = {}) {
@@ -732,7 +779,7 @@ export class Router {
   }
 
   entryChanged(entry, event) {
-    // a state-only change, such as scroll memory, moves no route and says nothing
+    // a state-only change, such as scroll memory, changes no route and says nothing
     if (event?.navigationType === null) {
       return;
     }
@@ -749,14 +796,33 @@ export class Router {
   }
 
   settled(event) {
+    const { pending } = this;
     this.pending = null;
     this.error = null;
     this.notify();
+    // invalidate() came while the page was on its way
+    if (pending && this.page?.activeRoutes.some(({ route }) => !this.loads.has(route))) {
+      this.navigator.reload();
+    }
+    this.checkUser(pending);
+  }
+
+  // loads the page again for a user its guards haven't seen. a moment later, since an app that signs somebody
+  // out often goes elsewhere in the same breath, and that navigation's guards see them. one on its way lands first
+  async checkUser(landed) {
+    await null;
+    // not after a reload, or a guard or data() that sets another user each time would go on for ever
+    if (!this.pending && landed?.navigationType !== 'reload' && unseen.delete(this)) {
+      // without a route or the Navigation API a reload is the document's, and an app that sets the user as it
+      // starts would do it again
+      this.current && globalThis.navigation ? this.navigator.reload() : this.notify();
+    }
   }
 
   async failed(error, event) {
     const pending = this.pending;
     this.pending = null;
+    this.checkUser(pending);
     // a superseded, cancelled or refused navigation is not an error to show
     if (error?.name === 'AbortError') {
       // the loading view it showed leaves, the standing page's own view comes back
@@ -780,6 +846,7 @@ export class Router {
       return;
     }
     this.onError(error, pending && this.contextFor(pending.route, pending));
+    nextLoads.delete(this);
     // a failure before commit left the standing page in place; only a committed one is shown as an error
     if (!pending || pending.committed) {
       const previous = this.page;
@@ -814,12 +881,6 @@ export class Router {
     }
   }
 
-  disposed(entry) {
-    if (entry?.key) {
-      this.entryCache?.delete(entry.key);
-    }
-  }
-
   /*******************************
           Entering a Route
   *******************************/
@@ -833,15 +894,21 @@ export class Router {
     const user = (await (isFunction(this.config.identity) ? this.config.identity(navigation) : this.config.identity))
       ?? null;
     if (!this.isAborted(navigation.signal)) {
-      this.user = user;
+      this.takeIdentity(user);
     }
   }
 
+  // whoever changed the user last is believed. an identity that answers as it did before has nothing to say of
+  // somebody the app has signed in or out since
+  takeIdentity(user) {
+    const { config } = this;
+    if (config.dataChanged(config.user, user)) {
+      this.user = user;
+    }
+    config.user = user;
+  }
+
   begin(matched, event, isQueryOnly, identity) {
-    const entryKey = event.navigationType === 'traverse' ? event.destination.key : null;
-    // the visit's result rides its entry: a traverse back shows what was seen for the same user, reload() refreshes it
-    const cached = entryKey ? this.entryCache?.get(entryKey) : null;
-    const cachedResult = () => (cached && !this.config.dataChanged(cached.user, this.user) ? cached.resolved : null);
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
     // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
@@ -856,13 +923,17 @@ export class Router {
       identity: identity
         ?? (unanswered.has(this) || this.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
     };
+    // overtaken, it asks nothing more
+    const isAborted = () => this.isAborted(navigation.signal);
     work.guards = work.identity.then(() => {
-      if (!this.isAborted(navigation.signal)) {
-        unanswered.delete(this);
+      if (isAborted()) {
+        return {};
       }
+      unanswered.delete(this);
+      unseen.delete(this);
       return this.runGuards(matched, navigation);
     });
-    work.ready = work.guards.then((guard) => guard ?? cachedResult() ?? this.runData(matched, navigation));
+    work.ready = work.guards.then((guard) => guard ?? (isAborted() ? {} : this.runData(matched, navigation)));
     const settle = () => {
       work.settled = true;
     };
@@ -979,10 +1050,7 @@ export class Router {
       if (loadingShownAt !== null && minMs > 0) {
         const elapsed = Date.now() - loadingShownAt;
         if (elapsed < minMs) {
-          await wait(minMs - elapsed, {
-            abortController: event.signal,
-            rejectOnAbort: false,
-          });
+          await wait(minMs - elapsed, { abortController: event.signal });
         }
         if (this.isAborted(event.signal)) {
           return;
@@ -1009,7 +1077,7 @@ export class Router {
   *******************************/
 
   // the door a hook rides, with what to do should its answer change. nothing here, since plain
-  // data never moves on its own; the reactive scaffold runs the hook again when what it read moves
+  // data never changes on its own; the reactive scaffold runs the hook again when what it read changes
   // and hands each later answer to changed. kind is guard or data: a guard runs every navigation,
   // data only when its route does. a plugin's own hook rides the same door
   evaluateHook(route, fn, context, { kind, changed }) {
@@ -1112,18 +1180,33 @@ export class Router {
     return null;
   }
 
-  // one entry per route in route order. a route runs when the url as it sees it moved, the params
-  // and query keys it can see with its ancestors' included, on a reload, or for another user;
-  // otherwise it keeps its entry and never runs
-  // the entry a route keeps across a navigation: the one it had on the page the navigation leaves,
-  // when the url as the route sees it did not move, unless every route runs again, on a reload or
-  // for another user
-  keptActiveRoute(route, matched, { reload = false, previous = null }) {
-    if (!previous || reload || this.config.dataChanged(previous.user, this.user)) {
-      return null;
+  // a route's own cache or the nearest above
+  getCache(route) {
+    return route.ancestors.findLast((above) => above.cache !== undefined)?.cache;
+  }
+
+  // whether what a route loaded before stands for this visit. by default it does while the route stays on the
+  // page and nothing changed for it. loading in place asks only for what was forgotten, whatever a cache says
+  isReused(route, matched, previous) {
+    const { active } = route;
+    const changes = this.getChanges(route, previous, matched);
+    const changed = inArray(true, Object.values(changes));
+    const { navigationType } = this.pending ?? {};
+    const cache = navigationType === 'reload' || (this.getCache(route) ?? active);
+    if (!isFunction(cache)) {
+      return cache && !changed;
     }
-    const activeRoute = previous.activeRoutes?.find((item) => item.route === route);
-    return activeRoute && !this.keysMoved(route, previous, matched) ? activeRoute : null;
+    return cache({
+      ...this.pageFor(matched),
+      user: this.user,
+      route,
+      router: this,
+      active,
+      navigationType,
+      changed,
+      changes,
+      previous,
+    });
   }
 
   async runData(matched, navigation) {
@@ -1141,43 +1224,25 @@ export class Router {
     return { status: 'ok', view: views.at(-1)?.view ?? null, views, activeRoutes: loaded.activeRoutes };
   }
 
-  // the page's active routes in route order, each seeing the data of the routes above it: a route keeps
-  // the entry it had when the url as it sees it did not move and runs its data otherwise, and one
-  // returning not-found, or throwing, ends the walk with that status. the data path walks every
-  // route; a refusal walks the routes above the refusing one, so their layouts stand with what they read
-  async loadRoutes(routes, matched, navigation) {
-    const { signal } = navigation;
+  // the page's active routes, in route order. every route starts to load at once, and the first that is not found
+  // or fails, from the root down, ends the page there. the data path loads every route; a refusal loads the
+  // routes above the refusing one, so their layouts stand with what they read
+  async loadRoutes(routes, matched, { signal, previous }) {
     const activeRoutes = [];
-    let flaggedNotFound = false;
-    const notFound = () => {
-      flaggedNotFound = true;
-      return NOT_FOUND;
-    };
+    const loads = new Map(this.loads);
+    nextLoads.set(this, loads);
+    const loading = [];
+    each(routes, (route) => {
+      const entry = this.loadRoute(route, matched, { signal, page: previous, loads, above: [...loading] });
+      entry.catch(noop);
+      loading.push(entry);
+    });
 
     try {
-      for (const route of routes) {
-        const kept = this.keptActiveRoute(route, matched, navigation);
-        if (kept) {
-          activeRoutes.push(kept);
-          continue;
-        }
-
-        let routeData = {};
-        if (route.data !== undefined) {
-          const rawData = await this.evaluateData(route, route.data, {
-            ...this.contextFor(route, matched, { activeRoutes: [...activeRoutes], signal }),
-            notFound,
-          });
-          if (flaggedNotFound || rawData === NOT_FOUND) {
-            return { activeRoutes, status: 'notFound' };
-          }
-          if (isPlainObject(rawData)) {
-            routeData = await this.resolveData(rawData);
-          }
-        }
-        // the entry exists before the title and the routes below run, so they can read it
-        const activeRoute = this.createActiveRoute(route, routeData);
-        if (route.title !== undefined) {
+      for (const entry of loading) {
+        const activeRoute = await entry;
+        const { route } = activeRoute;
+        if (route.title !== undefined && !inArray(activeRoute, previous?.activeRoutes)) {
           activeRoute.title = await this.resolveTitle(route, matched, {
             activeRoutes: [...activeRoutes, activeRoute],
             titles: this.getTitles(activeRoutes),
@@ -1188,6 +1253,9 @@ export class Router {
       }
     }
     catch (error) {
+      if (error === NOT_FOUND) {
+        return { activeRoutes, status: 'notFound' };
+      }
       // a navigation that was superseded or cancelled is not an error to show
       if (this.isAborted(signal) || error?.name === 'AbortError') {
         throw error;
@@ -1196,6 +1264,45 @@ export class Router {
     }
 
     return { activeRoutes };
+  }
+
+  // one route's entry on the page, with what it loaded before where that stands and what data() returns otherwise.
+  // data() is given parent(), a promise of the data above, and waits only if it calls it
+  async loadRoute(route, matched, { signal, page, loads, above }) {
+    const previous = loads.get(route);
+    if (previous && this.isReused(route, matched, previous)) {
+      const activeRoute = page?.activeRoutes.find((item) => item.route === route);
+      // the same entry means that nothing changed, so a route whose url did gets a new one with the data it had
+      return activeRoute && !inArray(true, Object.values(this.getChanges(route, page, matched)))
+        ? activeRoute
+        : this.createActiveRoute(route, previous.data);
+    }
+
+    const load = this.createLoad(matched, {});
+    loads.set(route, load);
+    if (route.data !== undefined) {
+      let isMissing = false;
+      const rawData = await this.evaluateData(route, route.data, {
+        ...this.contextFor(route, matched, { signal }),
+        data: undefined,
+        parent: () => {
+          const data = Promise.all(above).then((activeRoutes) => this.getData(activeRoutes));
+          data.catch(noop);
+          return data;
+        },
+        notFound: () => {
+          isMissing = true;
+          return NOT_FOUND;
+        },
+      });
+      if (isMissing) {
+        throw NOT_FOUND;
+      }
+      if (isPlainObject(rawData)) {
+        load.data = await this.resolveData(rawData);
+      }
+    }
+    return this.createActiveRoute(route, load.data);
   }
 
   // a route has no page: it refused, returned not-found or failed to load. the routes above it
@@ -1211,15 +1318,25 @@ export class Router {
     return { status, ...(error && { error }), view, views, activeRoutes };
   }
 
+  // what a route loaded, when and for what, which its cache decides by
+  createLoad({ params, query, url }, data) {
+    return { params, query, data, user: this.user, url, at: Date.now() };
+  }
+
   // a route's share of the page. the reactive scaffold gives it a signal the routes below read
   createActiveRoute(route, data) {
     return { route, data, title: null };
   }
 
-  // the url as this route sees it: every param and query key in its specs, ancestors' included
-  keysMoved(route, previous, matched) {
-    return Object.keys(route.paramSpecs).some((key) => !isEqual(previous.params?.[key], matched.params[key]))
-      || Object.keys(route.querySpecs).some((key) => !isEqual(previous.query?.[key], matched.query[key]));
+  // what changed for a route's data: a param or a query key in its specs, ancestors' included, or the user. a
+  // query key with load: false is left out
+  getChanges({ paramSpecs, querySpecs }, previous, matched) {
+    const dataKeys = Object.keys(querySpecs).filter((key) => querySpecs[key].load !== false);
+    return {
+      params: keysChanged(Object.keys(paramSpecs), previous.params, matched.params),
+      query: keysChanged(dataKeys, previous.query, matched.query),
+      user: this.config.dataChanged(previous.user, this.user),
+    };
   }
 
   // the data of the routes given, merged root first: what a route's context holds, and a page
@@ -1326,6 +1443,7 @@ export class Router {
     const { key } = this.getEntrySnapshot();
     const previous = this.page;
     const { activeRoutes } = resolved;
+    this.loads = nextLoads.get(this) ?? this.loads;
     const titles = this.getTitles(activeRoutes);
     // the page's write, its settle and its render are one moment to anything watching
     await this.commitPage(() => {
@@ -1348,9 +1466,6 @@ export class Router {
       };
       this.hydrating?.adopt(activeRoutes);
       this.settleRoutes(previous, this.page);
-      if (key && resolved.status === 'ok') {
-        this.entryCache?.set(key, { resolved, user: this.user });
-      }
       this.writeTitle(previous);
       return this.page;
     }, event);
@@ -1405,6 +1520,10 @@ export class Router {
     const findActiveRoute = (page, route) =>
       page?.activeRoutes?.find((activeRoute) => activeRoute.route === route) ?? null;
 
+    // a route that refused, was not found or failed asks again at the next visit
+    each(page.unresolvedRoutes, ({ route }) => {
+      this.loads.delete(route);
+    });
     each([...before].reverse(), (route) => {
       if (!inArray(route, after)) {
         this.destroyRoute(route, this.lifecycleContext(route, page, previous));
@@ -1421,13 +1540,16 @@ export class Router {
       }
       else {
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
-        // the page's own route also updates on any query change, so its slots and layout match its view
+        // the page's own route also updates on any query change, so its slots and layout match its view, and so
+        // does one with a key that changes without its data
         const { layout, slots, view } = route.rendered;
         const changedSlots = Object.keys(route.slots).filter((slot) =>
           slots[slot]?.failed || route.hasSlotBelow(previous, slot) !== route.hasSlotBelow(page, slot)
         );
-        const queryMoved = route === page.route && !isEqual(previous.query, page.query);
-        if (layout?.retry || view?.retry || queryMoved) {
+        const queryChanged = route === page.route
+          ? !isEqual(previous.query, page.query)
+          : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
+        if (layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1474,7 +1596,7 @@ export class Router {
     return route.onDestroyed?.(context);
   }
 
-  // what a moved hook does to the standing page, each the same landing as at navigation
+  // what a hook's later answer does to the standing page, each the same landing as at navigation
 
   async redirectChanged(route, target) {
     const resolved = await target;
@@ -1527,7 +1649,7 @@ export class Router {
     }
     const version = activeRoute.titleVersion = (activeRoute.titleVersion ?? 0) + 1;
     const title = this.titleText(await value);
-    // a navigation settled meanwhile, a newer run landed first, or nothing moved
+    // a navigation settled meanwhile, a newer run landed first, or nothing changed
     if (
       this.page?.activeRoutes !== activeRoutes || activeRoute.titleVersion !== version || title === activeRoute.title
     ) {
@@ -1541,7 +1663,7 @@ export class Router {
   // renders, and anything that read the entry follows on its own. notFound() lands as it does at
   // navigation: the not-found view in place, and the route's entry leaves with it, as the route
   // that returned not-found never has one. so data arriving for a route with no entry enters it as
-  // a fresh navigation would, while an ancestor's data moving on a not-found page only keeps it current
+  // a fresh navigation would, while an ancestor's data changing on a not-found page only keeps it current
   async updateData(route, value) {
     const page = this.page;
     const activeRoutes = page?.activeRoutes;
@@ -1549,7 +1671,7 @@ export class Router {
     if (!activeRoute) {
       // on a not-found page the route that returned it is the first unresolved, and its data arriving is the reload
       const returnedNotFound = page?.status === 'notFound' && page.unresolvedRoutes?.[0]?.route === route;
-      // the standing page is known by its routes: a parent's data moving in the same tick re-reads the
+      // the standing page is known by its routes: a parent's data changing in the same tick re-reads the
       // page from its active routes, which keeps them, while a navigation brings a new one
       if (
         returnedNotFound && (await value) !== NOT_FOUND && this.page?.activeRoutes === activeRoutes
@@ -1560,7 +1682,7 @@ export class Router {
       return;
     }
     const version = activeRoute.version = (activeRoute.version ?? 0) + 1;
-    // the entry left the page, a navigation moved it, or a newer run landed first: checked after every await
+    // the entry left the page, a navigation changed it, or a newer run landed first: checked after every await
     const stale = () => !inArray(activeRoute, this.page?.activeRoutes ?? []) || activeRoute.version !== version;
     const resolved = await value;
     if (stale()) {
@@ -1575,12 +1697,17 @@ export class Router {
       return;
     }
     const data = isPlainObject(resolved) ? await this.resolveData(resolved) : {};
-    if (!stale() && this.setRouteData(activeRoute, data)) {
+    if (stale()) {
+      return;
+    }
+    const isChanged = this.setRouteData(activeRoute, data);
+    Object.assign(this.loads.get(route) ?? {}, this.createLoad(this.page, activeRoute.data));
+    if (isChanged) {
       await this.updatePage(route);
     }
   }
 
-  // sets the entry and says whether it moved, one dataChanged compare. the reactive scaffold
+  // sets the entry and says whether it changed, one dataChanged compare. the reactive scaffold
   // writes each key through its cell and lets the cell's equality say
   setRouteData(activeRoute, data) {
     if (!this.config.dataChanged(activeRoute.data, data)) {
@@ -1591,7 +1718,7 @@ export class Router {
   }
 
   // the page re-read from its active routes, which several updates in one tick share, so none of them
-  // writes over another's. data moving tells the moved route and the routes below it at the render
+  // writes over another's. new data tells its route and the routes below it at the render
   // moment, since data flows down. a status landing at the route, a refusal or a not-found, brings
   // its view: the route and those below are no longer on the page, and settle ends them
   async updatePage(route, changes) {
@@ -1613,13 +1740,11 @@ export class Router {
       };
       this.writeTitle(previous);
       if (changes) {
-        // the history entry's cached result held these routes as an ok page, which it no longer is
-        this.entryCache?.delete(previous.key);
         this.page.unresolvedRoutes = this.getUnresolvedRoutes(activeRoutes, this.matchedRoutes(previous));
         this.settleRoutes(previous, this.page, { inPlace: true });
       }
       else {
-        each(activeRoutes.slice(index), (moved) => moved.route.update(this.page));
+        each(activeRoutes.slice(index), (activeRoute) => activeRoute.route.update(this.page));
       }
       return this.page;
     });

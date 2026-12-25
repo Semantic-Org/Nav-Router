@@ -107,7 +107,7 @@ Older client-side routers patched `history.pushState()` and relied on custom `<L
 
 - **Plain HTML links and forms** — standard `<a href>` clicks and GET `<form>` submissions fire a single `navigate` event. You write normal HTML without `<Link>` wrappers, while external links and file downloads pass straight to the browser.
 - **Automatic cancellation** — every navigation provides an `AbortSignal` passed to your `data` and guard functions as `signal`. Clicking another link mid-fetch aborts the stale `fetch()` call immediately.
-- **History-entry state** — each session history entry owns its own key and structured state. Pressing Back or Forward restores the scroll position from that visit. The plain, React, and Preact packages also restore the route data loaded then instead of fetching again.
+- **History-entry state** — each session history entry owns its own key and structured state. Pressing Back or Forward restores the scroll position from that visit. A route can [keep its data](/guides/loading-data/#keeping-data-longer) for the way back as well.
 - **Pre-commit guards** — redirects and `permission` checks run before the URL commits, keeping unauthorized pages out of browser history.
 
 ## Views and frameworks

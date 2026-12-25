@@ -4,7 +4,7 @@ import type { RegisteredUser } from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
 import type { Route } from './route.js';
 import type { ActiveRoute, Page, Router, UrlTarget } from './router.js';
-import type { SpecChecked } from './specs.js';
+import type { QuerySpecChecked, SpecChecked } from './specs.js';
 
 /*******************************
           Reading a Route
@@ -32,8 +32,10 @@ export interface Reads {
   query: unknown;
   /** The data of the route and of the routes above it. */
   data: unknown;
-  /** The data of the routes above it alone, which is what its own `data` function reads. */
+  /** The data of the routes above it alone, which is what `parent()` gives its own `data` function. */
   dataAbove: unknown;
+  /** The data of the route alone, which is what its `cache` function is shown of the last load. */
+  dataOwn: unknown;
   /** The names of the slots the route gives a view of its own. A framework's layout is handed each filled slot as a prop. */
   slots: PropertyKey;
   /** Every named route of the router. */
@@ -50,6 +52,7 @@ export interface AnyReads extends Reads {
   query: Record<string, any>;
   data: any;
   dataAbove: any;
+  dataOwn: any;
   slots: never;
   routes: any;
 }
@@ -65,6 +68,7 @@ export interface RootReads<Tree = unknown> extends Reads {
   query: {};
   data: {};
   dataAbove: {};
+  dataOwn: {};
   slots: never;
   routes: RoutesOf<Tree>;
 }
@@ -81,6 +85,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   query: QueryOf<MatchingOf<Options, Above['matching']>>;
   data: Shown<Above['data'] & DataOf<Options, Returned>>;
   dataAbove: Above['data'];
+  dataOwn: DataOf<Options, Returned>;
   slots: Options extends { slots: infer Slots } ? keyof Slots : never;
   routes: RoutesOf<Tree>;
 }
@@ -224,8 +229,22 @@ export type NotFound = typeof NOT_FOUND;
 export interface DataContextWith<Read extends Reads = AnyReads> extends Context<Read> {
   /** The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the reader is going. */
   url: UrlTarget;
-  /** The data of the routes above, merged root first. */
-  data: Read['dataAbove'];
+  /**
+   * The data of the routes above, once it has loaded. Every route's `data` starts at the same
+   * time, so a route that needs what the route above loaded waits for it here. A `data` function
+   * is handed no `data` of its own to read: on a first load there is none yet.
+   *
+   * @example
+   * ```ts
+   * data: async ({ params, parent }) => {
+   *   const { team } = await parent();
+   *   return { member: await loadMember(team.id, params.id) };
+   * }
+   * ```
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#layout-data Layout data}
+   */
+  parent(): Promise<Read['dataAbove']>;
   /**
    * Return its result to show `statusViews.notFound` in place of the page.
    *
@@ -374,6 +393,63 @@ export interface LifecycleContextWith<Read extends Reads = AnyReads> {
   interval(fn: () => void, ms: number): ReturnType<typeof setInterval>;
 }
 
+/**
+ * What a `cache` function is called with, to say whether what the route loaded last time may be
+ * used again. It is called only for a route that has loaded before, so `previous` is always there.
+ *
+ * @example
+ * ```ts
+ * // good for a minute, for the same params, query and user
+ * cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000
+ * ```
+ *
+ * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+ */
+export interface CacheContextWith<Read extends Reads = AnyReads> {
+  /** The params of the page being loaded. */
+  params: Read['params'];
+  /** The query of the page being loaded. */
+  query: Read['query'];
+  /** The whole URL being loaded, with its origin and any base path. */
+  url: UrlTarget;
+  /** The user the page is being loaded for. */
+  user: RegisteredUser;
+  /** The route the option is written on, or the one that takes it from a route above. */
+  route: Route;
+  /** The router. */
+  router: Router<Read['routes']>;
+  /** Whether the route is on the page now. */
+  active: boolean;
+  /** How the navigation moves through history. Never `reload`: a page that loads again in place asks no `cache`. */
+  navigationType: 'push' | 'replace' | 'traverse';
+  /** Whether anything the route's `data` reads has changed since it last loaded: its params, its declared query keys, or the user. */
+  changed: boolean;
+  /** Which of the three changed. */
+  changes: {
+    /** Whether a param of the route changed. */
+    params: boolean;
+    /** Whether a declared query key of the route changed. A key with `load: false` does not count. */
+    query: boolean;
+    /** Whether the user changed. */
+    user: boolean;
+  };
+  /** What the route loaded last time, and what it was loaded for. */
+  previous: {
+    /** The params it was loaded for. */
+    params: Read['params'];
+    /** The query it was loaded for. */
+    query: Read['query'];
+    /** What its own `data` function returned, with its promises settled. The data of the routes above is not in it. */
+    data: Read['dataOwn'];
+    /** The user it was loaded for. */
+    user: RegisteredUser;
+    /** The whole URL it was loaded for. */
+    url: UrlTarget;
+    /** When it loaded, as `Date.now()` gave it. */
+    at: number;
+  };
+}
+
 /*******************************
              Views
 *******************************/
@@ -492,6 +568,7 @@ type RoutesChecked<Children, Above extends Reads, Tree> = {
 };
 
 type SpecsChecked<Specs> = { [Name in keyof Specs]: SpecChecked<Specs[Name]> };
+type QuerySpecsChecked<Specs> = { [Name in keyof Specs]: QuerySpecChecked<Specs[Name]> };
 
 type Target<Tree> = unknown extends Tree ? string | Route : (keyof RouteMap<Tree> & string) | UrlTarget | Route;
 
@@ -507,7 +584,8 @@ type Target<Tree> = unknown extends Tree ? string | Route : (keyof RouteMap<Tree
  */
 export type RouteOption<Key extends keyof Options, Options, Above extends Reads, Tree> = Key extends 'name' | 'id' | 'path'
   ? string
-  : Key extends 'params' | 'query' ? SpecsChecked<Options[Key]>
+  : Key extends 'params' ? SpecsChecked<Options[Key]>
+  : Key extends 'query' ? QuerySpecsChecked<Options[Key]>
   : Key extends 'index'
     ? IfRead<Options[Key], RouteChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>, IndexHooks<Options, Above, Tree>>
   : Key extends 'routes' ? RoutesChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>
@@ -602,6 +680,7 @@ interface Hooks<Read extends Reads, Tree> {
   onUpdated: (context: LifecycleContextWith<Read>) => void;
   // the page ahead is another route's, or none when the router stops, so nothing of this route's is promised
   onDestroyed: (context: LifecycleContextWith) => void;
+  cache: boolean | ((context: CacheContextWith<Read>) => boolean);
 }
 
 /**
@@ -699,6 +778,13 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
     | ((context: HookContextWith) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
   /** The guard that decides who may enter. `false` redirects to `signInRoute`, or shows the forbidden view. */
   permission?: boolean | ((context: HookContextWith) => boolean | Promise<boolean>);
+  /**
+   * Whether what the route loaded may be used again without calling `data`. Left out, it is kept
+   * while the route stays on the page and nothing its `data` reads has changed. `true` keeps it
+   * across Back, Forward and a later visit too, `false` never, and a function decides each time.
+   * The routes below take it from the nearest route above that says.
+   */
+  cache?: boolean | ((context: CacheContextWith) => boolean);
   /** Called after the route enters the page and its views are mounted. */
   onCreated?: (context: LifecycleContextWith) => void;
   /** Called when the route stays on the page and its params, declared query keys, user or data change. */

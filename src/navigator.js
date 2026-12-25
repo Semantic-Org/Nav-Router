@@ -87,12 +87,6 @@ export class Navigator {
     this.entry = nav?.currentEntry ?? null;
     this.entries = nav?.entries?.() ?? [];
     this.activation = nav?.activation ?? null;
-    each(this.entries, (entry) => {
-      // the entry's own handler slot, so binding again binds once
-      if (entry) {
-        entry.ondispose = () => this.onDispose(entry);
-      }
-    });
   }
 
   // back inside the app: the previous entry is same-document and one of ours
@@ -403,10 +397,6 @@ export class Navigator {
     // the document came back intact: re-read the platform, re-run nothing
     this.updateEntries();
     this.router.restored();
-  }
-
-  onDispose(entry) {
-    this.router.disposed(entry);
   }
 }
 

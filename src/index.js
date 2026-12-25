@@ -14,6 +14,7 @@ export {
   forward,
   getRouter,
   href,
+  invalidate,
   match,
   navigate,
   reload,

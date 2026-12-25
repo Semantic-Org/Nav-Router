@@ -54,7 +54,16 @@ const app = router({
 
 `identity` is called when the page or one of its `:params` changes, and on [`reload()`](/api/router/#reload). A change to the query alone, such as a filter written with [`update()`](/api/update/), keeps the user it has, while `redirect` and `permission` still run. Return a value you have kept, as `session` is here, and not a new request. Call `reload()` when the user may have changed.
 
-When you manage sessions client-side without `identity`, assign `app.user` directly after signing in or out and navigate where the user should go next:
+After somebody signs in or out, assign `app.user`. It stands until `identity` answers with another user than it did before, so a kept `session` doesn't sign them in again:
+
+```js
+const signOut = async () => {
+  await fetch('/api/signout', { method: 'POST' });
+  app.user = null;
+};
+```
+
+If they should go somewhere else as well, navigate right after:
 
 ```js
 // After sign-in succeeds:
@@ -69,7 +78,7 @@ app.navigate('sign-in');
 The page the user signed out of stays on screen until the next page is ready.
 
 :::for[core react preact]
-Assigning `app.user` changes nothing on screen by itself. To apply it where the user already is, call [`reload()`](/api/router/#reload) in place of `navigate()`.
+Without a `navigate()`, assigning another user loads the page on screen again for them, as [`reload()`](/api/router/#reload) does. Its guards run, so a page they may not see gives way to the sign-in page or to `statusViews.forbidden`. An equal user changes nothing. To fetch the user as the app starts, use `identity`: a user your `data` assigns loads the page a second time.
 :::
 
 :::for[solid vue svelte preact]

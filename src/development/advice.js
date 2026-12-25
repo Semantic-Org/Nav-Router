@@ -19,7 +19,7 @@ const warnOnce = (message) => {
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
 const { documentLoad } = Navigator.prototype;
-const { commitPage, evaluateData, getData, href, resolveView, routeAdded, updateData } = Router.prototype;
+const { commitPage, evaluateData, getData, href, invalidate, resolveView, routeAdded, updateData } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
 const { findSlot, start: startView } = View.prototype;
 
@@ -80,9 +80,29 @@ const watchQuery = (route, query) => {
   });
 };
 
+// the routes above load at the same time as this one, so data() has parent() and no data. a getter that a
+// spread or a log leaves alone, on the context as the function gets it
+const watchParent = (route, fn) => {
+  const watched = (context) =>
+    fn(Object.defineProperty(context, 'data', {
+      get() {
+        warnOnce(
+          `route '${
+            nameOf(route)
+          }': \`data()\` read \`data\`, which it does not have, because every route's \`data()\` starts at once. Wait for the routes above with \`await parent()\`, as in \`data: async ({ parent }) => { const { team } = await parent(); ... }\``,
+        );
+      },
+      enumerable: false,
+      configurable: true,
+    }));
+  // solid names the function in its own message
+  return Object.defineProperty(watched, 'name', { value: fn.name });
+};
+
 Router.prototype.evaluateData = function(route, fn, context) {
-  const watched = isFunction(fn) && context ? { ...context, query: watchQuery(route, context.query) } : context;
-  const value = evaluateData.call(this, route, fn, watched);
+  const isWatched = isFunction(fn) && context;
+  const watched = isWatched ? { ...context, query: watchQuery(route, context.query) } : context;
+  const value = evaluateData.call(this, route, isWatched ? watchParent(route, fn) : fn, watched);
   checkData(route, value);
   return value;
 };
@@ -259,6 +279,16 @@ Router.prototype.href = function(target, args, options) {
     warnOnce(`no route is named '${target}', so it was treated as a path. Check the name, or start a path with \`/\``);
   }
   return href.call(this, target, args, options);
+};
+
+Router.prototype.invalidate = function(...args) {
+  const [target] = args;
+  if (isString(target) && !this.routesByName.has(target)) {
+    warnOnce(
+      `no route is named '${target}', so \`invalidate()\` did nothing. It takes a route's name or a \`Route\`, not a path`,
+    );
+  }
+  return invalidate.apply(this, args);
 };
 
 /*******************************

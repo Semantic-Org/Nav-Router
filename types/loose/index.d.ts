@@ -49,7 +49,7 @@ export interface HookContext<Name extends string = string> extends Context {
 }
 export interface DataContext<Name extends string = string> extends Context {
   url: string;
-  data: any;
+  parent(): Promise<any>;
   notFound(): NotFound;
 }
 export interface TitleContext<Name extends string = string> extends Context {
@@ -78,6 +78,19 @@ export interface LifecycleContext<Name extends string = string> {
   timeout(fn: () => void, ms: number): ReturnType<typeof setTimeout>;
   interval(fn: () => void, ms: number): ReturnType<typeof setInterval>;
 }
+export interface CacheContext<Name extends string = string> {
+  params: Record<string, any>;
+  query: Record<string, any>;
+  url: string;
+  user: RegisteredUser;
+  route: Route;
+  router: Router;
+  active: boolean;
+  navigationType: 'push' | 'replace' | 'traverse';
+  changed: boolean;
+  changes: { params: boolean; query: boolean; user: boolean };
+  previous: { params: Record<string, any>; query: Record<string, any>; data: Record<string, any>; user: RegisteredUser; url: string; at: number };
+}
 
 /*******************************
             Options
@@ -104,7 +117,8 @@ type Spec =
   | boolean
   | Date
   | (new(...args: any[]) => unknown)
-  | { type?: unknown; default?: unknown; allowed?: readonly unknown[]; validator?: (value: any) => boolean };
+  | readonly unknown[]
+  | { type?: unknown; default?: unknown; allowed?: readonly unknown[]; validator?: (value: any) => boolean; load?: boolean };
 
 export interface RouteOptions extends RouteExtensions<ViewContext> {
   name?: string;
@@ -125,6 +139,7 @@ export interface RouteOptions extends RouteExtensions<ViewContext> {
     | Route
     | ((context: HookContext) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
   permission?: boolean | ((context: HookContext) => boolean | Promise<boolean>);
+  cache?: boolean | ((context: CacheContext) => boolean);
   onCreated?: (context: LifecycleContext) => void;
   onUpdated?: (context: LifecycleContext) => void;
   onDestroyed?: (context: LifecycleContext) => void;
@@ -305,6 +320,7 @@ export class Router<Routes = any> {
   href(target: Target, args?: Bag, options?: HrefOptions): string;
   navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;
   reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
+  invalidate(target?: Target): NavigationResult;
   back(fallback?: Target, args?: Bag): NavigationResult;
   forward(): NavigationResult;
   traverseTo(key: string, options?: { info?: unknown }): NavigationResult;
@@ -365,6 +381,7 @@ export function match(url: string | URL | null | undefined): Match | null;
 export function navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;
 export function replace(target: Target, args?: Bag, options?: Omit<NavigateOptions, 'history'>): NavigationResult;
 export function reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
+export function invalidate(target?: Target): NavigationResult;
 export function back(fallback?: Target, args?: Bag): NavigationResult;
 export function forward(): NavigationResult;
 export function traverseTo(key: string, options?: { info?: unknown }): NavigationResult;

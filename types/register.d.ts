@@ -4,6 +4,7 @@ import type {
   DataContextWith,
   HookContextWith,
   LayoutContextWith,
+  CacheContextWith,
   LifecycleContextWith,
   Reads,
   TitleContextWith,
@@ -197,6 +198,7 @@ interface NamedReads<Name extends RouteName> extends Reads {
   query: 0 extends 1 & Name ? Record<string, any> : Query<Name>;
   data: 0 extends 1 & Name ? any : Data<Name>;
   dataAbove: 0 extends 1 & Name ? any : Info<Name, 'dataAbove'>;
+  dataOwn: 0 extends 1 & Name ? any : Info<Name, 'dataOwn'>;
   slots: 0 extends 1 & Name ? never : Info<Name, 'slots'> & PropertyKey;
   routes: RegisteredRoutes;
 }
@@ -236,8 +238,8 @@ export interface ViewContext<Name extends RouteName = any> extends ViewContextWi
 export type LayoutContext<Name extends RouteName = any> = LayoutContextWith<NamedReads<Name>>;
 
 /**
- * What a route's `data` function is called with, by the route's name. Its `data` is that of the
- * routes above.
+ * What a route's `data` function is called with, by the route's name. Its `parent()` resolves to
+ * the data of the routes above.
  *
  * Say what the function returns when a function written inside the routes reads its data. The
  * routes name the function and the function names the route, and TypeScript cannot work out both
@@ -245,8 +247,9 @@ export type LayoutContext<Name extends RouteName = any> = LayoutContextWith<Name
  *
  * @example
  * ```ts
- * export async function loadMember({ params, signal, notFound }: DataContext<'member'>): Promise<{ member: Member } | NotFound> {
- *   const response = await fetch(`/api/members/${params.id}`, { signal });
+ * export async function loadMember({ params, parent, signal, notFound }: DataContext<'member'>): Promise<{ member: Member } | NotFound> {
+ *   const { team } = await parent();
+ *   const response = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
  *   return response.ok ? { member: await response.json() } : notFound();
  * }
  * ```
@@ -297,3 +300,17 @@ export interface HookContext<Name extends RouteName = any> extends HookContextWi
  * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
  */
 export interface LifecycleContext<Name extends RouteName = any> extends LifecycleContextWith<NamedReads<Name>> {}
+
+/**
+ * What a route's `cache` function is called with, by the route's name.
+ *
+ * @example
+ * ```ts
+ * export function freshForAMinute({ changed, previous }: CacheContext<'member'>) {
+ *   return !changed && Date.now() - previous.at < 60_000;
+ * }
+ * ```
+ *
+ * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+ */
+export interface CacheContext<Name extends RouteName = any> extends CacheContextWith<NamedReads<Name>> {}

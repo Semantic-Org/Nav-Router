@@ -430,8 +430,9 @@ export class Router<Routes = AnyRoutes> {
   /** The resolved settings. */
   config: Required<RouterSettings>;
   /**
-   * The user the guards, `data` functions and views read. Assign it after a sign-in or a sign-out.
-   * A reactive router applies it to the page at once, and any other at the next navigation or `reload()`.
+   * The user the guards, `data` functions and views read. Assign it after a sign-in or a sign-out, and the
+   * page on screen is checked again: in place on a reactive router, by loading it again on any other.
+   * It stands until `identity` answers with another user than it did before.
    */
   user: RegisteredUser;
   /** The `onRender` setting. */
@@ -741,6 +742,21 @@ export class Router<Routes = AnyRoutes> {
    * @see {@link https://navrouter.dev/api/router/#reload reload}
    */
   reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
+  /**
+   * Forgets what a route loaded, so that its `data` is called again, and loads the current page
+   * afresh where that route is on it. With no route, forgets what every route loaded.
+   *
+   * @param target - A route name or a `Route`. Every route when left out
+   *
+   * @example
+   * ```ts
+   * await saveMember(form);
+   * app.invalidate('member');
+   * ```
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+   */
+  invalidate(target?: (keyof Routes & string) | Route<any>): NavigationResult;
   /**
    * Goes back one history entry when it is a route of this router, and navigates to `fallback`
    * when it is not, so a Back button in the app never leaves the site.

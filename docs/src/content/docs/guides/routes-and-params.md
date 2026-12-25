@@ -153,7 +153,8 @@ Each key in `params` or `query` accepts any of these forms:
 
 - **Type constructor** — `String`, `Number`, `Boolean`, or `Date` converts the raw value (`'42'` becomes `42`; ISO-8601 dates become `Date` instances).
 - **Default shorthand** — passing a literal value such as `archived: false` or `page: 1` sets `default` and infers its type automatically.
-- **Spec object** — an object with `type`, `default`, `allowed`, and `validator(value)`. When `type` is omitted, it is inferred from `default` or `allowed[0]`.
+- **Spec object** — an object with `type`, `default`, `allowed`, and `validator(value)`. When `type` is omitted, it is inferred from `default` or `allowed[0]`. A `query` key also takes `load: false`, for one that [`data` doesn't read](/guides/loading-data/#when-data-re-runs).
+- **List** — in `query`, a type in brackets such as `[String]`, for a key that the URL may repeat. `?tag=ui&tag=bug` reads as `['ui', 'bug']`, and as `[]` with no `tag` in the URL.
 
 Child routes inherit `params` and `query` specs from their parent sections. Boolean query parameters accept bare flags (`?archived` parses as `true`), and [`href()`](/api/router/#href) omits query values equal to their `default` so URLs stay clean. Undeclared query keys in the URL still pass through on `query` as strings — try it live in the [Query params](/examples/query-params/) example.
 

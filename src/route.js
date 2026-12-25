@@ -1,4 +1,4 @@
-import { each, extend, inArray, isPlainObject, isString } from './internal-helpers/utils.js';
+import { each, extend, inArray, isArray, isPlainObject, isString } from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
 
@@ -118,14 +118,21 @@ export class Route {
     return specs;
   }
 
+  // a list is a type or a default in brackets, [String] or ['a', 'b'], and what its spec says is said of each item
   normalizeSpec(spec) {
-    const options = isPlainObject(spec) ? spec : { [inArray(spec, Object.values(TYPES)) ? 'type' : 'default']: spec };
-    const { type, default: value, allowed, validator } = options;
+    const isType = inArray(isArray(spec) ? spec[0] : spec, Object.values(TYPES));
+    const options = isPlainObject(spec) ? spec : { [isType ? 'type' : 'default']: spec };
+    const { type: rawType, default: value, allowed, validator, load } = options;
+    const isList = isArray(rawType) || isArray(value);
+    const [type] = [rawType].flat();
+    const [example] = [value ?? [], allowed ?? []].flat();
     return {
-      type: TYPES[type] ?? type ?? this.inferType(value !== undefined ? value : allowed?.[0]),
-      default: value,
+      type: TYPES[type] ?? type ?? this.inferType(example),
+      isList,
+      default: isList ? (value ?? []) : value,
       allowed,
       validator,
+      load,
     };
   }
 
@@ -149,7 +156,7 @@ export class Route {
   // a route's active life is its signal: whatever it stores while active hangs on it, and
   // onDestroyed is where that is released. what it shows lives with it too: its layout, its named
   // slot content and, as the leaf route, the page's view go through the router's seams when it
-  // activates, are told when it or the data above it moves, and are destroyed when it deactivates.
+  // activates, are told when it or the data above it changes, and are destroyed when it deactivates.
   // rendered mirrors those three declarations with what the seams returned, a rendered element or
   // component, and the page they were rendered for
 

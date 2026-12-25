@@ -120,13 +120,21 @@ Path segments and query parameters arrive on the `data` argument with any defaul
 }
 ```
 
-A query key that appears more than once in the URL, such as `?tag=ui&tag=bug`, reads as its last value. A view can read them all with `new URL(page.url).searchParams.getAll('tag')`, and passing a list to [`href()`](/api/router/#href) or [`navigate()`](/api/router/#navigate) writes such a URL. `data` runs again only for a key the route declares, and a declared key holds one value. When `data` loads by a list, write the list as one value: `navigate('issues', { tags: ['ui', 'bug'].join(',') })`.
+A query key that the URL may repeat, such as `?tag=ui&tag=bug`, is declared as a list and reads as one:
+
+```js
+query: {
+  tag: [String], // ['ui', 'bug'], and [] when the URL has none
+},
+```
+
+Passing a list to [`href()`](/api/router/#href) or [`navigate()`](/api/router/#navigate) writes such a URL: `navigate('issues', { tag: ['ui', 'bug'] })`. A key that isn't declared as a list reads as its last value.
 
 Alongside `params` and `query`, the `data` argument includes:
 
 - **`signal`** — `AbortSignal` tied to this navigation; pass it to `fetch()` so stale requests cancel automatically when a user clicks quickly through links
 - **`user`** — the current user from `identity` or `router.user`
-- **`data`** — data already loaded by parent routes
+- **`parent()`** — a promise of the data that parent routes load, for a route that [needs it](#layout-data)
 - **`notFound`** — renders `statusViews.notFound` when a record doesn't exist
 
 ## Layout data
@@ -148,8 +156,9 @@ app.section({
     {
       name: 'member',
       path: '/teams/:org/members/:id',
-      async data({ params, data, signal }) {
-        const res = await fetch(`/api/teams/${data.team.id}/members/${params.id}`, { signal });
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
         return { member: await res.json() };
       },
       view: ({ data }) => `<h1>${data.member.name} (${data.team.name})</h1>`,
@@ -158,15 +167,18 @@ app.section({
 });
 ```
 
-Here `member` reads `data.team` in both its `data` function and its view without fetching the team twice.
+A view reads the team as `data.team`, next to its own data. A `data` function runs before all of it is there, so it asks with `await parent()`. Going from one member to the next, the team is already loaded and `parent()` answers at once.
 
+- A route that doesn't call `parent()` doesn't wait for the routes above it.
 - If a child route returns the same key as a parent, the child's value wins for that route and anything below it.
 - `data` can also be a plain object (such as `data: { fullWidth: true }`) for static route metadata.
 - Merged data from every active route on the page is available on `router.page.data`.
 
 ## Avoiding waterfalls
 
-Awaiting two independent requests one after the other forces the second to wait on the first. Return an object of promises instead so both start immediately in parallel:
+The routes of a page load side by side. A section that takes 200 ms and a page inside it that takes 200 ms are both there after 200 ms. Every [guard](/guides/guards/) on the way to the page has answered before any `data` starts.
+
+Inside one `data` function, awaiting two independent requests one after the other forces the second to wait on the first. Return an object of promises instead so both start immediately in parallel:
 
 ```js title="routes.js"
 {
@@ -183,45 +195,78 @@ Awaiting two independent requests one after the other forces the second to wait 
 
 Your view receives the resolved `project` and `activity` values once both finish.
 
-:::note
-Parent `data` finishes before child `data` starts so child routes can read parent values like `data.team.id`. To run unrelated parent and child requests in parallel, start both on the parent route.
-:::
+A route that calls `parent()` waits for the routes above it. When only one of its requests needs their data, start the others first:
+
+```js
+async data({ params, parent, signal }) {
+  const activity = loadActivity(params.id, { signal });
+  const { team } = await parent();
+  return { activity, member: await loadMember(team.id, params.id, { signal }) };
+}
+```
 
 ## When `data` re-runs
 
 Navigating from `/teams/acme/members/1` to `/teams/acme/members/2` stays inside `/teams/acme`, so `/teams/:org` keeps its loaded `team` and only `member` re-runs.
 
-An active route reuses its loaded data across navigations unless:
+A route that stays on the page keeps its loaded data unless:
 
 - A `:param` on that route (or a parent route) changes
 - A `query` key declared on that route (or a parent route) changes
 - `router.user` changes
-- You call [`reload()`](/api/router/#reload)
+- You call [`reload()`](/api/router/#reload) or [`invalidate()`](#after-a-change)
 
-Declare any query parameter your `data` function reads in `query` on that route so changes to it trigger a refresh without re-running parent layouts above it.
+A route that somebody left loads again when they come back to it, by a link or with Back.
 
-:::for[core react preact]
-Back/Forward navigation restores data from the earlier visit instead of fetching again.
-:::
-
-:::for[solid vue svelte preact]
-In the Solid, Vue, and Svelte packages, and in Preact with signals, Back/Forward navigation runs `data` again.
-:::
-
-After saving a form or mutating server state, call [`reload()`](/api/router/#reload) to refresh the current page:
+Declare in `query` each key your `data` reads, on the route that reads it. A change to it loads that route again and leaves the routes above alone. When only your views read a key, declare it with `load: false`, and changing it leaves the data alone:
 
 ```js
-import { reload } from 'nav-router';
-
-await updateMember(memberId, changes);
-await reload().finished;
+query: {
+  status: 'open', // data reads it, so it loads again
+  tab: { default: 'activity', allowed: ['activity', 'settings'], load: false },
+},
 ```
 
-To go back to a list after saving, call `navigate('list')` rather than `back()`. It shows the saved data in every package.
-
-:::for[solid]
-In `@nav-router/solid`, `data` runs inside a reactive computation rather than caching per history entry. Any Solid signal read inside `data` is tracked, and changing that signal re-runs `data` in place.
+:::for[solid vue svelte preact]
+In the Solid, Vue and Svelte packages, and in Preact with signals, a signal your `data` reads is followed. When it changes, that route loads again in place.
 :::
+
+### Keeping data longer
+
+`cache` on a route says whether what it loaded last time will do. The routes below it take the same answer unless they have a `cache` of their own, and [`createRouter()`](/api/router/#router) takes one for the whole app.
+
+- **`cache: true`** — keeps the data for a later visit too, so Back shows the page at once. The same params, query and user are still needed.
+- **`cache: false`** — loads on every navigation.
+- **A function** — is asked at each visit after the first, and returns whether to keep the data. `changed` is true when the params, the query or the user changed, and `previous` is what was loaded and when:
+
+```js title="routes.js"
+{
+  name: 'reports',
+  path: '/reports',
+  // good for a minute
+  cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000,
+  data: ({ signal }) => loadReports({ signal }),
+}
+```
+
+A route keeps one load, its latest. Going from one member to another and back loads the first one again, whatever `cache` says.
+
+:::for[solid vue svelte preact]
+In the Solid, Vue, and Svelte packages, and in Preact with signals, a kept route goes on following the signals its `data` read. When one changes while somebody is on another page, the next visit loads again.
+:::
+
+### After a change
+
+After saving something, call [`invalidate()`](/api/router/#invalidate) with the name of the route that shows it. That route and those inside it load again, now if they are on the page and otherwise at the next visit:
+
+```js
+import { invalidate } from 'nav-router';
+
+await updateMember(memberId, changes);
+invalidate('team');
+```
+
+Without a name, every route loads again, as with [`reload()`](/api/router/#reload).
 
 ## Missing pages and errors
 
