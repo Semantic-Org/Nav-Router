@@ -10,9 +10,12 @@ import {
   createRoot,
   createSignal,
   onCleanup,
+  onMount,
   untrack,
 } from 'solid-js';
-import { insert } from 'solid-js/web';
+import { insert, isServer } from 'solid-js/web';
+
+import { places } from './1/places.js';
 
 // an onError that throws goes to the window, since solid drops the rest of an update when something in it
 // throws, and what was waiting may never run again
@@ -24,10 +27,6 @@ const report = (fn) => {
     reportError(error);
   }
 };
-
-// the slot of each router's top view while a RouterView shows it, or null once that was taken away. a router
-// that never had one shows its pages at its mount
-const places = new WeakMap();
 
 // a solid component. its props are the router's reactive context, so it updates only for the keys it read,
 // plus a layout's slots: the view below it as children, and each named slot under its name
@@ -54,15 +53,29 @@ export class SolidView extends View {
       has: (props, key) => key === $PROXY || key in props,
     });
     this.tell = update;
+    // `mount: false` and no RouterView: the router is asked for its state alone
+    if (target === this.router) {
+      return;
+    }
     if (!target.nodeType) {
       this.fill(target);
       return;
     }
     // no owner, since an effect of a view that is leaving can be what brought this one
-    createRoot((end) => {
-      this.end = end;
-      insert(target, () => this.render(), anchor);
-    }, null);
+    const open = () =>
+      createRoot((end) => {
+        this.end = end;
+        insert(target, () => this.render(), anchor, this.nodes);
+      }, null);
+    const { hydrating } = this.router;
+    // a server's html is taken over at the end of the batch, once every view is in its slot. html that solid
+    // can't take over is replaced: core's hydrate() was called, or the page was compiled without ssr
+    if (!this.parent && hydrating?.dom && hydrating.takeOver && target.querySelector('[data-hk]')) {
+      Object.assign(hydrating, { open, target });
+    }
+    else {
+      open();
+    }
   }
 
   fill(slot) {
@@ -112,6 +125,17 @@ export class SolidRouter extends ReactiveRouter {
     }
   }
 
+  // solid's server build keeps no signal going, so a test under plain node would wait or fail without a word
+  // renderPage() has made a place for the page by now
+  async start(options) {
+    if (isServer && !places.get(this)) {
+      throw new Error(
+        "start: this is Solid's server build. In a test, run node with `--conditions=browser`. On a server, call renderPage() from '@nav-router/solid/1/server'",
+      );
+    }
+    return super.start(options);
+  }
+
   // solid runs effects at the write, so one of the app's that throws would stop the router midway
   // a thunk to the setter, so a function value is stored and not called
   createSignal(initialValue, { equals }) {
@@ -154,6 +178,7 @@ export class SolidRouter extends ReactiveRouter {
     if (failure) {
       throw failure.error;
     }
+    this.hydrating?.takeOver?.();
     return result;
   }
 
@@ -188,6 +213,24 @@ const leave = (router, place) => {
 const showPages = (router) => {
   const { attached } = router.navigator;
   const shown = places.get(router);
+  // hydrate() or renderPage() has started it, and its page waits here
+  if (shown?.isWaiting && (attached || isServer)) {
+    // a server may render it again, once what is around it has loaded
+    shown.isWaiting = isServer;
+    // a server's render ends before the router's page has been read
+    if (!isServer) {
+      onCleanup(() => leave(router, shown));
+    }
+    // solid doesn't compare text with the html it takes over, so what the server drew of another page, or of this
+    // one before a click or for somebody else, is dropped first
+    const isSame = shown.page === router.page && shown.user === router.user;
+    const isDrawn = router.createSignal(isSame, { equals: Object.is });
+    if (!isSame) {
+      onMount(() => isDrawn.set(true));
+    }
+    return createMemo(() => (isDrawn.get() ? shown.get()?.render() : null));
+  }
+
   if (attached && !shown) {
     throw new Error('RouterView: it starts the router itself, so remove the call to start()');
   }
@@ -200,7 +243,7 @@ const showPages = (router) => {
     shown.set(null);
     view?.fill(place);
   }
-  else {
+  else if (!isServer) {
     router.start();
   }
   return createMemo(() => place.get()?.render());
