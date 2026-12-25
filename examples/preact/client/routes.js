@@ -1,4 +1,4 @@
-import { lazy, router } from '@nav-router/preact';
+import { createRouter, lazy } from '@nav-router/preact';
 import { wait } from '@semantic-ui/utils';
 
 import { store } from './store.js';
@@ -18,9 +18,8 @@ import { TeamLayout } from './views/team-layout.jsx';
 import { TeamOverviewPage } from './views/team-overview-page.jsx';
 import { TeamSidebar } from './views/team-sidebar.jsx';
 
-export const app = router({
+export const app = createRouter({
   name: 'home',
-  mount: '#app',
   title: 'Acme Console',
   layout: RootLayout,
   slots: { breadcrumbs: Breadcrumbs },
@@ -31,11 +30,6 @@ export const app = router({
     error: ErrorPage,
   },
   signInRoute: 'signIn',
-  // read once per navigation, and handed to the guards and the views as user
-  identity: () => store.user,
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
   meta: { description: 'Acme Console, a Preact app on nav-router' },
 
@@ -59,7 +53,7 @@ export const app = router({
       title: ({ params }) => `Team ${params.org}`,
       layout: TeamLayout,
       slots: { sidebar: TeamSidebar },
-      // read from the store on every run, so an edit followed by reload() reaches the views
+      // read from the store on every load, so an edit followed by invalidate('team') reaches the views
       data: ({ params }) => ({
         members: store.members.filter((member) => member.org === params.org),
         removedCount: store.removed.length,
@@ -103,7 +97,7 @@ export const app = router({
         settings: {
           path: '/team/:org/settings',
           title: 'Settings',
-          // run again by the reload a sign-out makes, so the page is refused in place
+          // run again when router.user changes, so a sign-out refuses the page in place
           permission: ({ user }) => user?.role === 'admin',
           view: SettingsPage,
         },

@@ -1,3 +1,5 @@
+import { href } from '@nav-router/preact';
+
 import { addMember, restoreMember } from '../store.js';
 
 export const TeamSidebar = ({ data, params }) => (
@@ -8,7 +10,7 @@ export const TeamSidebar = ({ data, params }) => (
     <ul class='list'>
       {data.members.map((member) => (
         <li key={member.id}>
-          <a href={`/team/${member.org}/m/${member.id}`} class='item'>
+          <a href={href('member', { org: member.org, id: member.id })} class='item'>
             <span class='dot' data-access={member.access}></span>
             {member.name}
           </a>
