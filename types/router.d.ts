@@ -624,8 +624,8 @@ export class Router<Routes = AnyRoutes> {
    *
    * @see {@link https://navrouter.dev/api/router/#index index}
    */
-  index<const Options, Returned = never>(
-    options?: RouteNode<Options, RootReads, Returned>,
+  index<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, RootReads, Returned, Keys>,
   ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
   /**
    * Adds a section to the root: routes that share a path, a layout, a guard or `data`. Its route
@@ -641,8 +641,8 @@ export class Router<Routes = AnyRoutes> {
    *
    * @see {@link https://navrouter.dev/api/router/#section section}
    */
-  section<const Options, Returned = never>(
-    options?: RouteNode<Options, RootReads, Returned>,
+  section<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, RootReads, Returned, Keys>,
   ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
   /**
    * Adds a route to the root. Its route can be passed to `href()` in place of a name.
@@ -651,8 +651,8 @@ export class Router<Routes = AnyRoutes> {
    *
    * @see {@link https://navrouter.dev/api/router/#route route}
    */
-  route<const Options, Returned = never>(
-    options?: RouteNode<Options, RootReads, Returned>,
+  route<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, RootReads, Returned, Keys>,
   ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
 
   /**

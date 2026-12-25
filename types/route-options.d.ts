@@ -106,13 +106,15 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
  * route a call, and can say what it returned as `Returned`. Inside one nested object nothing
  * can, and the data is `Unread`.
  *
- * A route written with nothing but functions is not read at all, and `Options` is `unknown`. It
- * may have a `data` function, so its data is open: any key, beside those of the routes above.
+ * A route written with nothing but functions is not read at all, and `Options` is `unknown`. Its
+ * data is then what `Returned` says, and with `never` there it has none of its own: a wrong key of
+ * the data above it is still an error. `index()`, `section()` and `route()` read the names of the
+ * keys they are given, and say `OpenData` where a `data` function was written.
  *
  * @internal The declarations work out a route's data with it. An app writes `Data<'member'>`.
  */
 export type DataOf<Options, Returned = never> = unknown extends Options
-  ? ([Returned] extends [never] ? OpenData : DataReturned<Awaited<Returned>>)
+  ? ([Returned] extends [never] ? {} : DataReturned<Awaited<Returned>>)
   : Options extends { data: infer Data }
     ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
     : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
@@ -120,7 +122,8 @@ export type DataOf<Options, Returned = never> = unknown extends Options
     : {}
   : {};
 
-// data nobody has read: any key. the keys of the routes above keep their types beside it
+// what a `data` function gave when it was written and nobody has read it: any key. the keys of the routes
+// above keep their types beside it
 type OpenData = { [key: string]: Unread };
 
 /**
@@ -587,14 +590,19 @@ interface Hooks<Read extends Reads, Tree> {
  * One call makes one route, so TypeScript can do here what it cannot inside a nested object: read
  * what the route's `data` function returns, as `Returned`, after it has given the function its context.
  *
+ * `Keys` is the names of the keys that were written. They can be read where their values cannot, in
+ * a route written with nothing but functions, and they say whether a `data` function is among them.
+ *
  * @internal `section()`, `route()` and `index()` name it.
  */
-export type RouteNode<Options, Above extends Reads, Returned> =
+export type RouteNode<Options, Above extends Reads, Returned, Keys extends string = never> =
   & Reading<Options>
   & NoInfer<{ [Key in keyof Options]: Key extends 'data' ? unknown : RouteOption<Key, Options, Above, unknown> }>
   // with nothing read, the type above has no keys: `index({ view: ({ data }) => ... })`. this one names them
-  & NoInfer<IfRead<Options, unknown, Omit<HooksUnread<Above, unknown, Returned>, 'data'>>>
+  & NoInfer<IfRead<Options, unknown, Omit<HooksUnread<Above, unknown, 'data' extends Keys ? OpenData : never>, 'data'>>>
   & NoInfer<Described<Options, RouteOptions>>
+  // the names of the keys can be read where their values cannot, and say whether a `data` function was written
+  & { [Key in Keys]?: unknown }
   & {
     data?:
       | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>

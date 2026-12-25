@@ -83,8 +83,8 @@ export class Route<Read extends Reads = AnyReads> {
    *
    * @see {@link https://navrouter.dev/api/route/#index index}
    */
-  index<const Options, Returned = never>(
-    options?: RouteNode<Options, Read, Returned>,
+  index<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, Read, Returned, Keys>,
   ): Route<ReadsOf<Options, Read, unknown, Returned>>;
 
   /**
@@ -95,8 +95,8 @@ export class Route<Read extends Reads = AnyReads> {
    *
    * @see {@link https://navrouter.dev/api/route/#section section}
    */
-  section<const Options, Returned = never>(
-    options?: RouteNode<Options, Read, Returned>,
+  section<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, Read, Returned, Keys>,
   ): Route<ReadsOf<Options, Read, unknown, Returned>>;
 
   /**
@@ -112,8 +112,8 @@ export class Route<Read extends Reads = AnyReads> {
    *
    * @see {@link https://navrouter.dev/api/route/#route-1 route}
    */
-  route<const Options, Returned = never>(
-    options?: RouteNode<Options, Read, Returned>,
+  route<const Options, Returned = never, Keys extends string = never>(
+    options?: RouteNode<Options, Read, Returned, Keys>,
   ): Route<ReadsOf<Options, Read, unknown, Returned>>;
 
   /**
