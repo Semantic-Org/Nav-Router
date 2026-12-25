@@ -430,8 +430,9 @@ export class Router<Routes = AnyRoutes> {
   /** The resolved settings. */
   config: Required<RouterSettings>;
   /**
-   * The user the guards, `data` functions and views read. Assign it after a sign-in or a sign-out.
-   * A reactive router applies it to the page at once, and any other at the next navigation or `reload()`.
+   * The user the guards, `data` functions and views read. Assign it after a sign-in or a sign-out, and the
+   * page on screen is checked again: in place on a reactive router, by loading it again on any other.
+   * It stands until `identity` answers with another user than it did before.
    */
   user: RegisteredUser;
   /** The `onRender` setting. */

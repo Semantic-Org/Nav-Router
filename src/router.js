@@ -30,6 +30,9 @@ const NOT_FOUND = Symbol('notFound');
 // the routers waiting to hear who the user is. kept apart, so a logged router does not show it
 const unanswered = new WeakSet();
 
+// the routers whose user no guard has seen yet
+const unseen = new WeakSet();
+
 // what the navigation on its way has asked of each route, the router's loads once it lands
 const nextLoads = new WeakMap();
 
@@ -82,8 +85,8 @@ export class Router {
     loadingMin: '500ms',
     restoreScroll: null,
     attachGlobal: 'router',
-    // the one state key declared here: the user the guards read, which the identity door writes
-    // after this, so config shows the one the router started with
+    // the one state key declared here: the user the guards read. config keeps the last that a setting named,
+    // this one or what identity answered, and router.user may be the app's
     user: null,
     onRender: null,
     onChange: null,
@@ -110,8 +113,21 @@ export class Router {
     this.config = extend({}, defaults, settings);
     this.config.base = this.normalizeBase(this.config.base);
     // not settings, though declared among the defaults so the constructor keeps them from the root
-    // route: the user is state the identity door writes, the callbacks are the app's to assign
-    this.user = this.config.user;
+    // route: the user is state that identity and the app write, the callbacks are the app's to assign
+    let { user } = this.config;
+    Object.defineProperty(this, 'user', {
+      get: () => user,
+      set: (next) => {
+        const isChanged = this.config.dataChanged(user, next);
+        user = next;
+        if (isChanged) {
+          unseen.add(this);
+          this.checkUser();
+        }
+      },
+      enumerable: true,
+      configurable: true,
+    });
     this.onRender = this.config.onRender;
     this.onChange = this.config.onChange;
     this.onError = this.config.onError;
@@ -204,6 +220,7 @@ export class Router {
     if (!controller.signal.aborted) {
       this.pending = null;
       this.notify();
+      this.checkUser();
     }
     return this;
   }
@@ -787,11 +804,25 @@ export class Router {
     if (pending && this.page?.activeRoutes.some(({ route }) => !this.loads.has(route))) {
       this.navigator.reload();
     }
+    this.checkUser(pending);
+  }
+
+  // loads the page again for a user its guards haven't seen. a moment later, since an app that signs somebody
+  // out often goes elsewhere in the same breath, and that navigation's guards see them. one on its way lands first
+  async checkUser(landed) {
+    await null;
+    // not after a reload, or a guard or data() that sets another user each time would go on for ever
+    if (!this.pending && landed?.navigationType !== 'reload' && unseen.delete(this)) {
+      // without a route or the Navigation API a reload is the document's, and an app that sets the user as it
+      // starts would do it again
+      this.current && globalThis.navigation ? this.navigator.reload() : this.notify();
+    }
   }
 
   async failed(error, event) {
     const pending = this.pending;
     this.pending = null;
+    this.checkUser(pending);
     // a superseded, cancelled or refused navigation is not an error to show
     if (error?.name === 'AbortError') {
       // the loading view it showed leaves, the standing page's own view comes back
@@ -863,8 +894,18 @@ export class Router {
     const user = (await (isFunction(this.config.identity) ? this.config.identity(navigation) : this.config.identity))
       ?? null;
     if (!this.isAborted(navigation.signal)) {
+      this.takeIdentity(user);
+    }
+  }
+
+  // whoever changed the user last is believed. an identity that answers as it did before has nothing to say of
+  // somebody the app has signed in or out since
+  takeIdentity(user) {
+    const { config } = this;
+    if (config.dataChanged(config.user, user)) {
       this.user = user;
     }
+    config.user = user;
   }
 
   begin(matched, event, isQueryOnly, identity) {
@@ -889,6 +930,7 @@ export class Router {
         return {};
       }
       unanswered.delete(this);
+      unseen.delete(this);
       return this.runGuards(matched, navigation);
     });
     work.ready = work.guards.then((guard) => guard ?? (isAborted() ? {} : this.runData(matched, navigation)));

@@ -180,7 +180,7 @@ export class ReactiveRouter extends Router {
       return;
     }
     if (stands) {
-      this.user = user ?? null;
+      this.takeIdentity(user ?? null);
     }
     pending.resolve();
   }

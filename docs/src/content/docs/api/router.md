@@ -160,7 +160,7 @@ Pass any of these to `router(options)`:
 | `current` | `object \| null` | Committed URL match (`route`, `url`, `params`, `query`, `entry`, `state`). Moves ahead of `page` while slow `data` loads. |
 | `pending` | `object \| null` | In-flight navigation (`route`, `url`, `navigationType`, `loading`, `committed`), or `null` when idle. |
 | `error` | `object \| null` | Last navigation error (`error`, `from`, `url`), cleared once a later navigation succeeds. |
-| `user` | `unknown` | Current user read by guards, `data`, and views. |
+| `user` | `unknown` | Current user read by guards, `data`, and views. Assigning another one checks the page on screen again. |
 | `canGoBack` | `boolean` | `true` when the previous history entry matches a route on this router. |
 | `canGoForward` | `boolean` | `true` when a forward history entry exists. |
 | `entry` | `NavigationHistoryEntry \| null` | Current browser history entry. |
