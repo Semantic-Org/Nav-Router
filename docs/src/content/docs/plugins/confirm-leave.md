@@ -22,11 +22,15 @@ export const router = createRouter({
   routes: {
     editPost: {
       path: '/posts/:id/edit',
-      view: () => '<form id="post-editor"><textarea name="body"></textarea></form>',
-      onCreated({ abortSignal }) {
+      // runs for every post, where onCreated runs once for them all
+      view() {
         dirty = false;
-        document.querySelector('#post-editor')
-          ?.addEventListener('input', () => { dirty = true; }, { signal: abortSignal });
+        const form = document.createElement('form');
+        form.innerHTML = '<textarea name="body"></textarea>';
+        form.addEventListener('input', () => { dirty = true; });
+        return form;
+      },
+      onCreated({ abortSignal }) {
         confirmLeave(
           () => (dirty ? 'Discard unsaved changes?' : true),
           { signal: abortSignal },
@@ -61,7 +65,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: ({ params }) => <PostEditor key={params.id} />,
+    },
+  },
 });
 
 await router.start();
@@ -89,7 +98,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: ({ params }) => <PostEditor key={params.id} />,
+    },
+  },
 });
 
 await router.start();
@@ -98,7 +112,7 @@ await router.start();
 ```jsx for="solid" label="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from '@nav-router/solid';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal, onCleanup, Show } from 'solid-js';
 
 function PostEditor() {
   const [dirty, setDirty] = createSignal(false);
@@ -114,7 +128,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: (props) => <Show when={props.params.id} keyed><PostEditor /></Show>,
+    },
+  },
 });
 
 await router.start();
@@ -153,6 +172,10 @@ onUnmounted(stop);
   <textarea name="body"></textarea>
 </form>
 ```
+
+:::for[vue svelte]
+Going from one post's editor straight to another's keeps this component and what was typed in it. [Tie it to the post](/guides/saving-a-form/#one-form-for-each-person) with a key in the view around it.
+:::
 
 Each leave guard receives a context object with the current page, destination, and navigation type, and can return:
 
