@@ -12,7 +12,12 @@ export const hydrators = new WeakMap();
 
 // a place filled before anything shows it: on a server, or by hydrate() for a RouterView
 export const preparePlace = (router) => {
-  const place = { fills: new SvelteMap(), leaving: new SvelteMap(), isWaiting: true };
+  const place = {
+    fills: new SvelteMap(),
+    leaving: new SvelteMap(),
+    owner: router.createSignal(null, { equals: Object.is }),
+    isWaiting: true,
+  };
   places.set(router, place);
   return place;
 };

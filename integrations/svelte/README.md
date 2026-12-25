@@ -76,7 +76,7 @@ export const app = router({
 <RouterView router={app} />
 ```
 
-`<RouterView>` starts the router before sibling `onMount` / `$effect` hooks run, and stops it when unmounted. Anything set with `setContext()` above `<RouterView>` reaches every layout, named slot, page, and status view. Do not also call `app.start()`, and in layouts render `{@render children?.()}` rather than `<RouterView />`. A page whose cleanup throws as the app unmounts `<RouterView>` reaches the app instead of `onError`, matching plain Svelte. With more than one router on the page, read state directly on the router you mean (`app.page`) instead of `getRouter()`.
+`<RouterView>` starts the router before sibling `onMount` / `$effect` hooks run, and stops it when unmounted. When your app puts the same router in another `<RouterView>` (for example when swapping responsive shells), the page moves there without stopping the router or re-running `data()`, while component-local `$state` starts fresh in the new place. Anything set with `setContext()` above `<RouterView>` reaches every layout, named slot, page, and status view. Do not also call `app.start()`, and in layouts render `{@render children?.()}` rather than `<RouterView />`. A page whose cleanup throws as the app unmounts `<RouterView>` reaches the app instead of `onError`, matching plain Svelte. With more than one router on the page, read state directly on the router you mean (`app.page`) instead of `getRouter()`.
 
 ## Server rendering and hydration
 
