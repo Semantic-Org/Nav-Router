@@ -65,21 +65,28 @@ const hydrateShell = async (router, shell, options) => {
   if (!element) {
     throw new Error(`hydrate: nothing on the page matches the mount '${mount}'`);
   }
-  // stop() ends it, by then the shell
-  shells.set(router, () => {});
+  // stop() takes this away while there is no shell yet, which says that it was called
+  const waiting = () => {};
+  shells.set(router, waiting);
   try {
     await takeOver(router, { ...options, mount: false });
-    if (navigator.attached) {
+    if (shells.get(router) === waiting) {
       const place = places.get(router);
       const { page, user } = router;
-      if (place.page === page && place.user === user && element.querySelector('[data-hk]')) {
+      const isServed = place.page === page && place.user === user && element.querySelector('[data-hk]');
+      if (isServed) {
         assertScript();
-        shells.set(router, hydrateSolid(() => shell(router), element));
       }
       else {
         element.replaceChildren();
         Object.assign(place, { page, user });
-        shells.set(router, render(() => shell(router), element));
+      }
+      const end = (isServed ? hydrateSolid : render)(() => shell(router), element);
+      const isStopped = shells.get(router) !== waiting;
+      shells.set(router, end);
+      // a shell that stops the router as it comes up goes with it
+      if (isStopped) {
+        router.stop();
       }
     }
   }
@@ -95,4 +102,4 @@ const hydrateShell = async (router, shell, options) => {
 };
 
 export const hydrate = (router, { shell, ...options } = {}) =>
-  shell ? hydrateShell(router, shell, options) : takeOver(router, options);
+  shell && router?.config ? hydrateShell(router, shell, options) : takeOver(router, options);
