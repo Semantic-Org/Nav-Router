@@ -35,6 +35,16 @@ a layout is a Vue component with Vue's own slots: `<slot />` is where the pages 
 slot for every page below it, `slots: { sidebar: TeamSidebar }`. a page can fill it with a view of its own,
 or clear it with `null`, as the print page does.
 
+## links
+
+a link is an `<a>` with `href()`. in a menu it's a `<NavLink>`, which has `aria-current` while somebody
+is on its page or in its section, so one line of css marks it:
+
+```vue
+<a :href="href('team', { org: 'acme' })">Open Team Acme</a>
+<NavLink to="team" :args="{ org: 'acme' }">Acme</NavLink>
+```
+
 ## provide and plugins
 
 what a layout provides reaches every page and slot inside it. a Vue plugin, a global component or an app

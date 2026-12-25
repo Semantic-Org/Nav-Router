@@ -1,15 +1,23 @@
 <script setup>
 import { invalidate } from '@nav-router/vue';
+import { ref } from 'vue';
 
 import { follow } from './api.js';
 
 // What this route loaded, and what the team's route above it did
 const { params, data } = defineProps(['params', 'data']);
+const saving = ref(false);
 
 async function save() {
-  await follow(params.id);
-  // loads this member again, and leaves the team alone
-  invalidate('member');
+  saving.value = true;
+  try {
+    await follow(params.id);
+    // loads this member again, and leaves the team alone
+    await invalidate('member').finished.catch(() => {});
+  }
+  finally {
+    saving.value = false;
+  }
 }
 </script>
 
@@ -17,6 +25,6 @@ async function save() {
   <article>
     <h1>{{ data.member.name }}</h1>
     <p>{{ data.member.role }} at {{ data.team.name }}</p>
-    <button type="button" @click="save">Follow · {{ data.member.followers }}</button>
+    <button type="button" :disabled="saving" @click="save">Follow · {{ data.member.followers }}</button>
   </article>
 </template>

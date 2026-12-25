@@ -1,6 +1,7 @@
 <script setup>
+import { NavLink } from '@nav-router/vue';
+
 import { orgs } from '../store.js';
-import RouteLink from './route-link.vue';
 
 defineProps(['params']);
 </script>
@@ -13,12 +14,12 @@ defineProps(['params']);
         <small>{{ orgs[params.org]?.region ?? '' }}</small>
       </h2>
       <nav class="tabs" aria-label="Team">
-        <RouteLink route="team" :args="{ org: params.org, tab: 'overview' }" class="tab">Overview</RouteLink>
-        <RouteLink route="team" :args="{ org: params.org, tab: 'members' }" class="tab">Members</RouteLink>
-        <RouteLink route="team" :args="{ org: params.org, tab: 'activity' }" class="tab">Activity</RouteLink>
-        <RouteLink route="analytics" :args="{ org: params.org }" class="tab">Analytics</RouteLink>
-        <RouteLink route="settings" :args="{ org: params.org }" class="tab">Settings</RouteLink>
-        <RouteLink route="print" :args="{ org: params.org }" class="tab">Print</RouteLink>
+        <NavLink to="roster" :args="{ org: params.org, tab: 'overview' }" class="tab">Overview</NavLink>
+        <NavLink to="roster" :args="{ org: params.org, tab: 'members' }" class="tab">Members</NavLink>
+        <NavLink to="roster" :args="{ org: params.org, tab: 'activity' }" class="tab">Activity</NavLink>
+        <NavLink to="analytics" :args="{ org: params.org }" class="tab">Analytics</NavLink>
+        <NavLink to="settings" :args="{ org: params.org }" class="tab">Settings</NavLink>
+        <NavLink to="print" :args="{ org: params.org }" class="tab">Print</NavLink>
       </nav>
     </div>
     <div class="team-body">

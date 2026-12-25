@@ -39,7 +39,12 @@ const FRAMEWORK_API = {
     ['SignalsRouter', '#signalsrouter', true],
   ],
   solid: [['SolidRouter', '#solidrouter', true], ['SolidView', '#solidview', true]],
-  vue: [['VueRouter', '#vuerouter', true], ['VueView', '#vueview', true]],
+  vue: [
+    ['NavLink', '#navlink', true],
+    ['RouterView', '#routerview', true],
+    ['VueRouter', '#vuerouter', true],
+    ['VueView', '#vueview', true],
+  ],
   svelte: [
     ['SvelteRouter', '#svelterouter', true],
     ['NavLink', '#navlink', true],

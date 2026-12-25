@@ -1,7 +1,16 @@
-import type { AnyRoutes, RouterOptions, RoutesOf } from 'nav-router';
+import type { AnyRoutes, LinkTo, RouterOptions, RoutesOf } from 'nav-router';
 import { View } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
-import type { App, ComponentOptions, ComponentPublicInstance, DefineComponent, VNodeChild } from 'vue';
+import type {
+  AnchorHTMLAttributes,
+  App,
+  ComponentOptions,
+  ComponentPublicInstance,
+  DefineComponent,
+  FunctionalComponent,
+  VNodeChild,
+  VNodeProps,
+} from 'vue';
 
 export * from 'nav-router';
 
@@ -90,6 +99,34 @@ export class VueRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {
  * @see {@link https://navrouter.dev/api/vue/#routerview RouterView}
  */
 export const RouterView: DefineComponent<{ router: VueRouter<any> }>;
+
+/**
+ * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ *
+ * @see {@link https://navrouter.dev/api/vue/#navlink NavLink}
+ */
+export type NavLinkProps =
+  & LinkTo
+  & Omit<AnchorHTMLAttributes, 'href'>
+  & VNodeProps
+  // a strict template reads data-id as dataId
+  & { [key: `data-${string}` | `data${Capitalize<string>}`]: unknown };
+
+/**
+ * A link to a route that says when somebody is there, for a menu. On that page it has
+ * `aria-current="page"`, and on a page inside that section `aria-current="true"`, so `a[aria-current]`
+ * styles both. Any other link is an `<a>` with `href()`. A template ref on it is the `<a>` itself.
+ *
+ * @param props - `to` and `args`, and any attribute of an `<a>`
+ *
+ * @example
+ * ```vue
+ * <NavLink to="team" :args="{ org: 'acme' }" class="tab">Team</NavLink>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/vue/#navlink NavLink}
+ */
+export const NavLink: FunctionalComponent<NavLinkProps>;
 
 /**
  * Creates a router whose views are Vue components. The routes are read as they are written,

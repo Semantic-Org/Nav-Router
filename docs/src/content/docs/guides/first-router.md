@@ -110,14 +110,14 @@ Mounting `<RouterView>` inside your framework root as in the Quickstart and pass
    ```vue for="vue" label="Vue"
    <!-- Layout.vue -->
    <script setup>
-   import { href } from '@nav-router/vue';
+   import { NavLink } from '@nav-router/vue';
    </script>
 
    <template>
      <header>
-       <a :href="href('home')">Team</a>
-       <a :href="href('member', { userId: 'ada' })">Ada</a>
-       <a :href="href('member', { userId: 'mo' })">Mo</a>
+       <NavLink to="home">Team</NavLink>
+       <NavLink to="member" :args="{ userId: 'ada' }">Ada</NavLink>
+       <NavLink to="member" :args="{ userId: 'mo' }">Mo</NavLink>
      </header>
      <main><slot /></main>
    </template>
@@ -158,7 +158,7 @@ Mounting `<RouterView>` inside your framework root as in the Quickstart and pass
    :::
 
    :::for[vue]
-   In Vue, layouts place a standard `<slot />` outlet inside their template where child components render.
+   In Vue, [`NavLink`](/api/vue/#navlink) builds the URL from the route name and marks active links, while layouts place a standard `<slot />` outlet inside their template where child components render.
    :::
 
    :::for[svelte]

@@ -1,5 +1,5 @@
 <script setup>
-import { href, isActive } from '@nav-router/vue';
+import { NavLink } from '@nav-router/vue';
 import { ref } from 'vue';
 
 defineProps(['params', 'data']);
@@ -14,10 +14,7 @@ const showRoles = ref(false);
       <h2>{{ data.team.name }}</h2>
       <ul>
         <li v-for="{ id, name, role } in data.team.members" :key="id">
-          <a
-            :href="href('member', { org: params.org, id })"
-            :class="{ active: isActive('member', { org: params.org, id }) }"
-          >{{ name }}</a>
+          <NavLink to="member" :args="{ org: params.org, id }">{{ name }}</NavLink>
           <small v-if="showRoles">{{ role }}</small>
         </li>
       </ul>

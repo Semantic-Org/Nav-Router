@@ -1,5 +1,5 @@
 <script setup>
-import { href } from '@nav-router/vue';
+import { href, NavLink } from '@nav-router/vue';
 
 import { removeMember, renameMember } from '../store.js';
 
@@ -23,8 +23,8 @@ defineProps(['params', 'query', 'data']);
       <input :value="data.member.name" @input="renameMember(params.id, $event.target.value)" />
     </label>
     <nav class="sub">
-      <a :href="href('member', params)">Profile</a>
-      <a :href="href('member', { ...params, section: 'activity' })">Activity</a>
+      <NavLink to="member" :args="{ ...params, section: 'profile' }">Profile</NavLink>
+      <NavLink to="member" :args="{ ...params, section: 'activity' }">Activity</NavLink>
     </nav>
     <button type="button" class="danger" @click="removeMember(params.id)">Remove {{ data.member.name }}</button>
   </article>

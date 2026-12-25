@@ -1,8 +1,7 @@
 <script setup>
-import { href } from '@nav-router/vue';
+import { href, NavLink } from '@nav-router/vue';
 
 import { signIn, user } from '../store.js';
-import RouteLink from './route-link.vue';
 </script>
 
 <template>
@@ -11,12 +10,12 @@ import RouteLink from './route-link.vue';
       <a :href="href('home')" class="brand">Acme Console</a>
       <slot name="breadcrumbs" />
       <nav class="links" aria-label="Primary">
-        <RouteLink route="home">Overview</RouteLink>
-        <RouteLink route="team" :args="{ org: 'acme' }" under>Acme</RouteLink>
-        <RouteLink route="team" :args="{ org: 'globex' }" under>Globex</RouteLink>
-        <RouteLink route="analytics" :args="{ org: 'acme' }">Analytics</RouteLink>
-        <RouteLink route="settings" :args="{ org: 'acme' }">Settings</RouteLink>
-        <RouteLink route="legacyDocs">Old docs</RouteLink>
+        <NavLink to="home">Overview</NavLink>
+        <NavLink to="team" :args="{ org: 'acme' }">Acme</NavLink>
+        <NavLink to="team" :args="{ org: 'globex' }">Globex</NavLink>
+        <NavLink to="analytics" :args="{ org: 'acme' }">Analytics</NavLink>
+        <NavLink to="settings" :args="{ org: 'acme' }">Settings</NavLink>
+        <NavLink to="legacyDocs">Old docs</NavLink>
       </nav>
       <div class="who">
         <span class="badge" :data-role="user?.role ?? 'none'">

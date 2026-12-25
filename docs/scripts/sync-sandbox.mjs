@@ -80,6 +80,9 @@ export interface App<HostElement = any> {
 export type ComponentOptions<P = any> = Record<string, any>;
 export type ComponentPublicInstance<P = any> = Record<string, any>;
 export type DefineComponent<Props = any> = new (...args: any[]) => { $props: Props };
+export type FunctionalComponent<Props = any> = (props: Props, context: any) => any;
+export type VNodeProps = Record<string, any>;
+export type AnchorHTMLAttributes = Record<string, any>;
 export interface Ref<T = any> { value: T; }
 export function ref<T>(value: T): Ref<T>;
 export function shallowRef<T>(value: T): Ref<T>;

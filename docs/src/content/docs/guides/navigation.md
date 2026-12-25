@@ -139,15 +139,13 @@ export function NavLink(props) {
 ```vue for="vue" label="Vue"
 <!-- Menu.vue -->
 <script setup>
-import { href, isActive } from '@nav-router/vue';
+import { NavLink } from '@nav-router/vue';
 </script>
 
 <template>
   <nav>
-    <a :href="href('member', { id: 42 })" :class="{ active: isActive('member', { id: 42 }) }">
-      Profile
-    </a>
-    <a :href="href('settings')" :class="{ active: isActive('settings') }">Settings</a>
+    <NavLink to="member" :args="{ id: 42 }">Profile</NavLink>
+    <NavLink to="settings">Settings</NavLink>
   </nav>
 </template>
 ```
@@ -220,19 +218,15 @@ export function NavLink(props: LinkTo & { children?: JSX.Element }) {
 }
 ```
 
-```vue for="vue" label="Vue"
-<!-- NavLink.vue -->
-<script setup lang="ts">
-import { href, isActive, type LinkTo } from '@nav-router/vue';
+```ts for="vue" label="Vue"
+// tab.ts
+import { NavLink, type NavLinkProps } from '@nav-router/vue';
+import { type FunctionalComponent, h } from 'vue';
 
-defineProps<LinkTo>();
-</script>
+export const Tab: FunctionalComponent<NavLinkProps> = (props, { slots }) =>
+  h('li', { class: 'tab' }, h(NavLink, props, slots));
 
-<template>
-  <a :href="href(to, args)" :class="{ active: isActive(to, args) }">
-    <slot />
-  </a>
-</template>
+Tab.inheritAttrs = false;
 ```
 
 ```svelte for="svelte" label="Svelte"
@@ -248,6 +242,10 @@ defineProps<LinkTo>();
   {@render children?.()}
 </a>
 ```
+
+:::for[vue]
+The link is a function because Vue's compiler can't read `NavLinkProps` or `LinkTo` inside `defineProps()`.
+:::
 
 ## Scroll and focus
 

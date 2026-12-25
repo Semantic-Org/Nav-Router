@@ -1,7 +1,7 @@
 body { margin: 0; padding: 20px 24px; font: 15px/1.55 system-ui, sans-serif; background: #0a0d14; color: #e8e8ea; }
 a { color: #79c0ff; text-decoration: none; }
 a:hover { text-decoration: underline; }
-a.active { color: #e8e8ea; font-weight: 600; }
+a[aria-current] { color: #e8e8ea; font-weight: 600; }
 h1 { margin: 0 0 6px; font-size: 22px; }
 h2 { margin: 0 0 8px; font-size: 15px; }
 p { margin: 0 0 12px; color: #b4b4ba; }
