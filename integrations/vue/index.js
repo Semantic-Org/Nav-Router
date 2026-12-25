@@ -1,4 +1,4 @@
-import { View } from 'nav-router';
+import { getRouter, setRouter, View } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
   computed,
@@ -7,7 +7,10 @@ import {
   effectScope,
   getCurrentInstance,
   h,
+  markRaw,
   nextTick,
+  onBeforeMount,
+  onBeforeUnmount,
   onErrorCaptured,
   ReactiveEffect,
   shallowReactive,
@@ -72,6 +75,16 @@ const catchErrors = (router, around) => {
   });
 };
 
+// the setup of whatever shows a router's top view, an app the router makes or a RouterView in an app of your own
+const setupTop = (router, fills, name) => {
+  catchErrors(router);
+  return () => h(Slot, { fills, name, root: true });
+};
+
+// the RouterView each router shows its top view in, or null once that was taken away. a router that
+// never had one has an app at its mount
+const places = new WeakMap();
+
 // vue's names for the errors that stop a component rendering: words in development, a code in production
 const renderErrors = /^(setup function|render function|component update)$|#runtime-(0|1|15)$/;
 
@@ -94,17 +107,18 @@ export class VueView extends View {
   filled = computed(() => Object.keys(this.fills).sort().join(' '));
 
   findSlot() {
-    return this.findLayout() ?? super.findSlot();
+    const { parent, router, slot } = this;
+    return (parent || slot ? this.findLayout() : places.get(router)) ?? super.findSlot();
   }
 
-  // rendered by its layout, or by an app: one app for every view at the mount, so plugin state outlives
-  // the page, and one of its own for a view in a dom layout's slot
+  // rendered by its layout or a RouterView, or by an app: one app for every view at the mount, so plugin
+  // state outlives the page, and one of its own for a view in a dom layout's slot
   create({ context }) {
     const { parent, router, target } = this;
     const { context: live, update } = router.liveContext(context);
     this.live = live;
     this.tell = update;
-    if (target instanceof VueView) {
+    if (target.fills) {
       this.holder = target;
     }
     else if (parent) {
@@ -176,14 +190,20 @@ export class VueRouter extends ReactiveRouter {
 
   app = null;
 
+  // the helpers read this router before it starts, for a header that renders above its RouterView
+  constructor(options) {
+    super(options);
+    // an app may keep it in a ref or in data(), and vue would hand back a proxy of it
+    markRaw(this);
+    const current = getRouter();
+    if (!current || places.get(current) === null) {
+      setRouter(this);
+    }
+  }
+
   // a vue app where a view goes. it has fills, as a layout does, for the view there now
   mountApp({ target, slotName }) {
-    const app = createApp({
-      setup: () => {
-        catchErrors(this);
-        return () => h(Slot, { fills: app.fills, name: slotName, root: true });
-      },
-    });
+    const app = createApp({ setup: () => setupTop(this, app.fills, slotName) });
     app.fills = shallowReactive({});
     this.config.setupApp?.(app);
     app.mount(target);
@@ -194,6 +214,10 @@ export class VueRouter extends ReactiveRouter {
     super.stop();
     this.app?.unmount();
     this.app = null;
+    // a header beside a RouterView is still up, and goes on using the helpers
+    if (places.get(this)) {
+      setRouter(getRouter() ?? this);
+    }
   }
 
   /*******************************
@@ -276,6 +300,54 @@ export class VueRouter extends ReactiveRouter {
     return Promise.all([result, nextTick()]);
   }
 }
+
+// starts its router as it mounts, and stops it as it is taken away
+const Place = {
+  props: ['router'],
+  setup({ router }) {
+    const place = { fills: shallowReactive({}) };
+
+    // before any onMounted in the app, so one that navigates finds the router started
+    // vue runs neither hook on a server, so nothing starts there
+    onBeforeMount(() => {
+      if (router.navigator.attached) {
+        if (!places.get(router)) {
+          throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+        }
+        // the same router in another RouterView moves here
+        router.stop();
+      }
+      places.set(router, place);
+      router.start();
+    });
+
+    onBeforeUnmount(() => {
+      if (places.get(router) === place) {
+        router.stop();
+        places.set(router, null);
+      }
+    });
+
+    return setupTop(router, place.fills, 'default');
+  },
+};
+
+// the router's pages inside a vue app of your own: <RouterView :router="app" />
+// they are part of that app, so its plugins, its global components and what it provides reach every view
+// the key gives another router a place of its own
+export const RouterView = {
+  name: 'RouterView',
+  props: ['router'],
+  setup: (props) => () => {
+    // vue-router has a component of this name that takes none, and goes in layouts
+    if (!props.router) {
+      throw new Error(
+        'RouterView: pass it your router, as in `<RouterView :router="app" />`. In a layout, write `<slot />`',
+      );
+    }
+    return h(Place, { key: props.router, router: props.router });
+  },
+};
 
 export * from 'nav-router';
 export const vueRouter = (options) => new VueRouter(options);

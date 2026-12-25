@@ -1,7 +1,7 @@
 import type { AnyRoutes, RouterOptions, RoutesOf } from 'nav-router';
 import { View } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
-import type { App, ComponentOptions, ComponentPublicInstance, VNodeChild } from 'vue';
+import type { App, ComponentOptions, ComponentPublicInstance, DefineComponent, VNodeChild } from 'vue';
 
 export * from 'nav-router';
 
@@ -29,6 +29,7 @@ declare module 'nav-router' {
     /**
      * Called with a Vue app before it mounts, for what every view shares: plugins, global
      * components, `provide`. There is one app, and another for each slot of a layout that is plain DOM.
+     * With a `RouterView` the app is yours, and this is called only for those slots.
      *
      * @example
      * ```ts
@@ -61,9 +62,34 @@ export class VueView extends View {}
  * @see {@link https://navrouter.dev/api/vue/#vuerouter VueRouter}
  */
 export class VueRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {
-  /** The Vue app at the mount, from the first page until the router stops. */
+  /**
+   * The Vue app the router made at the mount, from the first page until the router stops. It stays
+   * `null` with a `RouterView`, where the app is yours.
+   */
   app: App | null;
 }
+
+/**
+ * Shows a router's pages inside a Vue app of your own, in place of `mount`. It starts the router
+ * when it mounts and stops it when it is removed, so the app never calls `start()`.
+ *
+ * @param props - The `router` to show, made once and outside your components
+ *
+ * @example
+ * ```vue
+ * <script setup>
+ * import { RouterView } from '@nav-router/vue';
+ * import { app } from './app.js';
+ * </script>
+ *
+ * <template>
+ *   <RouterView :router="app" />
+ * </template>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/vue/#routerview RouterView}
+ */
+export const RouterView: DefineComponent<{ router: VueRouter<any> }>;
 
 /**
  * Creates a router whose views are Vue components. The routes are read as they are written,
