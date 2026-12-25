@@ -32,7 +32,7 @@ export interface Reads {
   query: unknown;
   /** The data of the route and of the routes above it. */
   data: unknown;
-  /** The data of the routes above it alone, which is what its own `data` function reads. */
+  /** The data of the routes above it alone, which is what `parent()` gives its own `data` function. */
   dataAbove: unknown;
   /** The names of the slots the route gives a view of its own. A framework's layout is handed each filled slot as a prop. */
   slots: PropertyKey;
