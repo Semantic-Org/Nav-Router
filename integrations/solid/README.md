@@ -98,7 +98,14 @@ export default function MemberPage(props: ViewContext<'member'>) { ... }
 function TeamLayout(props: LayoutContext<'team'>) { ... }   // a prop for each slot the route lists
 ```
 
-  Write such a component as a `function`, or give the constant a type (`const Page: Component<ViewContext<'member'>> = ...`).
+  Written as an arrow, a component takes its type on the constant, and a layout takes a function type in place of `Component` (`Component` is from `solid-js`, and `JSX` from `@solidjs/web`, or from `solid-js` on Solid 1):
+
+```tsx
+export const MemberPage: Component<ViewContext<'member'>> = (props) => { ... };
+const TeamLayout: (props: LayoutContext<'team'>) => JSX.Element = (props) => { ... };
+```
+
+  With the type on the arrow's own parameters, `(props: ViewContext<'member'>) => ...`, TypeScript needs the app's type to check them while the app's type still needs the component. It reports that `'app' implicitly has type 'any'`, and that types in the package's `register.d.ts` circularly reference themselves. `Component<LayoutContext<'team'>>` on a layout does the same.
 
   `data` is typed from what the route's `data` function returns, with nothing to add. One case is loose: a component written inside `router({...})`, beside a `data` function that takes its argument as it comes (`data: ({ params }) => ...`), reads that data as `any`. Give the component a function of its own, as above, and its `data` is typed.
 
