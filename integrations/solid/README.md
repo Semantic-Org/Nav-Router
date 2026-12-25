@@ -210,7 +210,7 @@ hydrateRoot(() => <Shell app={app} />, document.getElementById('app'));
 - **Async memos.** The server waits for what a page reads, under a `<Loading>` or not, and the browser is handed the value and doesn't ask again.
 - **Solid's own `lazy()`** inside a page needs Solid's asset manifest: `import manifest from 'virtual:solid-manifest'`, and `renderPage(url, createApp, { manifest })`. A route's view with the router's `lazy()` needs nothing.
 - **Give both sides the same user**, as above. Solid doesn't compare a page with the HTML it takes over. If the browser finds nobody signed in, a page with a `permission` or a `redirect` is replaced by the right one. A page with no guard keeps what the server drew, `<Show when={props.user}>` and `Hello {props.user.name}` alike.
-- **Errors.** A view that throws goes to `onError` whole, and Solid takes the message out of what it sends. `status` is `500`, the error view is in the HTML, and the browser renders the page new.
+- **Errors.** A view that throws goes to `onError` whole, and Solid takes the message out of what it sends. `status` is `500`, the error view is in the HTML, and the browser renders the page new. Solid 2.0.4 and before say nothing of an error under a `<Loading>`, and `status` stays `200`.
 - **Hooks.** `onCreated`, `onUpdated`, `onDestroyed` and `onRender` wait for the browser, and so does `onSettled`. A component's own body runs on both sides.
 - **Data goes through JSON.** A `Date` that `data()` returns is a string in the browser. A signal read only in `data()` isn't followed until that route loads in the browser.
 

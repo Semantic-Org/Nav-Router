@@ -163,7 +163,7 @@ const page = await renderPage(request.url, createApp, { shell: (app) => <Shell a
 
 - **Compiling:** Both sides need `solid({ ssr: true })` in the Vite config. Without it Solid has nothing to take over: with `mount` the page is rendered new, and an app with a `RouterView` doesn't come alive.
 - **Async memos:** The page is sent in one piece, once what it reads has loaded. The browser is handed the values and doesn't ask again.
-- **Errors:** A component that throws goes to `onError` whole. Its error view is rendered in its place, and the layouts around it stay. Solid takes the message out of what it sends.
+- **Errors:** A component that throws goes to `onError` whole. Its error view is rendered in its place, and the layouts around it stay. Solid takes the message out of what it sends. On Solid 2.0.4 and before, an error under a `<Loading>` isn't heard on a server, and `status` stays `200`.
 :::
 
 :::entry
