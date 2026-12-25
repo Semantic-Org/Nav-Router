@@ -163,3 +163,16 @@ const app = router({
   routes,
 });
 ```
+
+A page that draws a skeleton and then fetches its own rows is still short when the scroll is put back, so Back lands at the top. Loading the rows in the route's [`data`](/guides/loading-data/) avoids it, because the page isn't drawn until they are in. Where the page has to load them itself, name `html` in `restoreScroll` so the router restores the window too, and return a promise from `onRender` on Back and Forward that settles when the rows are in:
+
+```js title="app.js"
+const app = router({
+  mount: '#app',
+  restoreScroll: 'html',
+  onRender: (page, event) => (event?.navigationType === 'traverse' ? rowsIn() : undefined),
+  routes,
+});
+```
+
+`rowsIn()` stands for a function of yours that returns that promise. Settle it when the rows fail too, since the navigation isn't finished until it does. A click on another link still goes through at once.

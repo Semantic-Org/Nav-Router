@@ -2,7 +2,7 @@
 title: '@nav-router/vue'
 lede: Renders Vue 3 components as route views and nested layouts, with router state that templates, `computed` and `watch` track.
 import: import { router } from '@nav-router/vue'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ```bash
@@ -134,6 +134,7 @@ new VueRouter(options?)
 [`ReactiveRouter`](/api/reactive-router/) subclass on Vue's reactivity:
 
 - **Live router state:** `router.page`, `router.pending`, `router.user`, or one key of `router.params`, read in a template, a `computed` or a `watch`, is tracked as a ref would be.
+- **One part of `current`:** `router.current` is one value, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, a `watchEffect` that reads only `current.pathname` included. Read the part through a `computed` and the effect runs only when that part changes: `const pathname = computed(() => router.current?.pathname)`.
 - **Reactive route options:** `data`, `permission`, and `title` track the refs they read and run again when one changes.
 - **`router.app`:** The Vue app the router made at the mount, from the first page until the router stops. It stays `null` with a [`RouterView`](#routerview), where the app is yours.
 - **`setupApp`:** A router setting, called with the Vue app before it mounts. Use it for what every view shares: plugins, global components, and `provide`. A layout that is plain DOM gets a Vue app for each of its slots, and `setupApp` is called with each.
