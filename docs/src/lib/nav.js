@@ -94,6 +94,7 @@ export const SECTIONS = [
           { title: 'Routes and params', slug: 'guides/routes-and-params' },
           { title: 'Layouts and slots', slug: 'guides/layouts-and-slots' },
           { title: 'Loading data', slug: 'guides/loading-data' },
+          { title: 'Saving a form', slug: 'guides/saving-a-form' },
           { title: 'Guards and redirects', slug: 'guides/guards' },
           { title: 'Navigation and links', slug: 'guides/navigation' },
           { title: 'Loading states and errors', slug: 'guides/loading-states' },

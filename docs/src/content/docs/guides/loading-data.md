@@ -559,7 +559,7 @@ export async function saveMember(id, body) {
 }
 ```
 
-Active routes matching that target reload fresh data in place without a full document reload, while inactive cached routes refresh on their next visit. Call [`navigate()`](/api/router/#navigate) instead when a mutation moves the user to a new URL.
+Active routes matching that target reload fresh data in place without a full document reload, while inactive cached routes refresh on their next visit. Call [`navigate()`](/api/router/#navigate) instead when a mutation moves the user to a new URL. [Saving a form](/guides/saving-a-form/) has the button, the refused fields and the wait for fresh data.
 
 ## Missing pages and errors
 
