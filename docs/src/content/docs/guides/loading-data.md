@@ -555,7 +555,7 @@ export async function saveMember(id, body) {
   if (!res.ok) {
     throw new Error(`Save failed: ${res.status}`);
   }
-  await invalidate('member').finished;
+  invalidate('member');
 }
 ```
 
