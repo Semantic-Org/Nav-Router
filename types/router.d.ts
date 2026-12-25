@@ -191,11 +191,12 @@ export interface RouterSettings {
   identity?: Identity;
   /** The first value of `router.user`. */
   user?: NonNullable<RegisteredUser> | null;
-  /** How long a navigation waits for fast `data` before it commits the URL. `'300ms'` when left out, and `0` commits at once. */
-  holdCommit?: string | number;
-  /** How long after the commit the loading view waits before it shows. `'200ms'` when left out. */
+  /**
+   * How long after the click the loading view shows, when the page is not ready by then. The URL changes with
+   * whichever comes first. `'150ms'` when left out.
+   */
   loadingDelay?: string | number;
-  /** The shortest time the loading view stays once shown, so that it does not flicker. `'500ms'` when left out. */
+  /** The shortest time the loading view stays once shown, so that it does not flicker. `'200ms'` when left out. */
   loadingMin?: string | number;
   /** A selector, or a list of them, for the scroll containers to restore on Back and Forward. The window's own scroll needs none. */
   restoreScroll?: string | string[] | null;

@@ -18,8 +18,5 @@ export const router = defineRouter({
     error: ErrorPage,
   },
   signInRoute: 'signIn',
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
 });

@@ -46,7 +46,6 @@ afterEach(() => {
 
 test('clicking a link loads and renders the member route', async () => {
   router = createRouter({
-    holdCommit: 0,
     layout: Layout,
     index: { name: 'home', view: () => <h1>Team</h1> },
     routes: {
@@ -70,7 +69,7 @@ test('clicking a link loads and renders the member route', async () => {
 Keep two habits in every test file so tests stay fast and isolated:
 
 - **Reset between tests:** restore the starting URL with `history.replaceState()` before each test and call `router.stop()` afterward so previous listeners detach.
-- **Zero out visual timers:** pass `holdCommit: 0` and `loadingMin: 0` so tests with async loaders never wait on transition delays.
+- **Zero out visual timers:** pass `loadingDelay: 0` and `loadingMin: 0` in a test that shows a loading view, so it never waits for either. A page that is ready sooner needs neither.
 
 ## Running in a real browser
 

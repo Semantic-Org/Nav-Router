@@ -162,7 +162,6 @@ export interface RouterSettings {
   signInRoute?: string | Route | null;
   identity?: {} | null | ((navigation: IdentityContext) => unknown);
   user?: unknown;
-  holdCommit?: string | number;
   loadingDelay?: string | number;
   loadingMin?: string | number;
   restoreScroll?: string | string[] | null;
