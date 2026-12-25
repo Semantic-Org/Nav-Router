@@ -61,7 +61,6 @@ export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
 - **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
 - **Params below a view.** A component under a view says whose params it reads: `useRouter((r) => r.current?.params as Params<'member'> | undefined)`.
-- **No server rendering yet.** It renders in the browser only for now.
 - **Layouts.** The child route's view is `children`. The layout stays mounted while the views inside it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
@@ -131,3 +130,59 @@ createRoot(document.getElementById('app')).render(
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Suspense.** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.
 - **Tests.** `render(<RouterView router={app} />)` from React Testing Library works in a real browser, such as Vitest's browser mode. jsdom has no Navigation API.
+
+## Server rendering
+
+Make the router in a function, since each request needs one of its own:
+
+```jsx
+// app.jsx
+export const createApp = (options) => router({ mount: '#app', layout: Layout, routes: { ... }, ...options });
+```
+
+```jsx
+// server.jsx
+import { renderPage } from '@nav-router/react/server';
+import { createApp } from './app.jsx';
+
+export const handle = async (request) => {
+  const page = await renderPage(request.url, () => createApp({ identity: () => readSession(request) }));
+  if (page.location) {
+    return new Response(null, { status: page.status, headers: { location: page.location } });
+  }
+  // a `<` in somebody's text would end the tag it is in
+  const data = JSON.stringify(page.data).replaceAll('<', '\\u003c');
+  const html = `<!doctype html>
+    <title>${page.title.replaceAll('<', '&lt;')}</title>
+    <div id="app">${page.html}</div>
+    <script type="application/json" id="data">${data}</script>
+    <script type="module" src="/client.js"></script>`;
+  return new Response(html, { status: page.status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+};
+```
+
+```jsx
+// client.jsx
+import { hydrate } from '@nav-router/react/hydrate';
+import { createApp } from './app.jsx';
+
+const app = createApp({ identity: () => fetch('/api/me').then((response) => response.json()) });
+await hydrate(app, { data: JSON.parse(document.getElementById('data').textContent) });
+```
+
+With a `<RouterView>`, give the server the app around it, and take the page over with your own `hydrateRoot`:
+
+```jsx
+// server.jsx
+const page = await renderPage(request.url, createApp, { shell: (app) => <App router={app} /> });
+
+// client.jsx
+await hydrate(app, { data, mount: false });
+hydrateRoot(document.getElementById('app'), <App router={app} />);
+```
+
+- **Status.** `page.status` is 200, 302 with a `location`, 403, 404 or 500, from your guards, `notFound()` and what fails. The not-found, forbidden and error views are in `page.html`.
+- **Data.** The `data` functions of the page the server sent don't run again in the browser. What they return is sent as JSON, so a `Date` arrives as a string.
+- **Private pages need a guard.** The browser takes a page over as the server drew it. When a guard answers differently there, because a session has ended, the server's page is cleared and the browser's own is drawn.
+- **Suspense.** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error.
+- **Behind a proxy** `request.url` can have another host than the one people see. `page.url` in your views is the URL you pass.

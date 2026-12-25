@@ -2,7 +2,7 @@
 title: '@nav-router/react'
 lede: Renders React 18 and 19 components as route views and nested layouts with synchronous navigation commits.
 import: import { router, useRouter } from '@nav-router/react'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ```bash
@@ -164,6 +164,79 @@ createRoot(document.getElementById('app')).render(
 - **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Suspense:** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.
 - **Tests:** `render(<RouterView router={app} />)` from React Testing Library works in a real browser, such as Vitest's browser mode.
+:::
+
+## Server rendering
+
+:::entry
+### `renderPage()` :kind[function]
+
+```js signature
+import { renderPage } from '@nav-router/react/server'
+
+renderPage(url, createApp, options?)
+```
+
+Renders the page at `url` to HTML on a server. `createApp` returns a router for this request alone, and may be async. Everything a request reads through `getRouter()`, `href()` or `useRouter()` is its own router, however many are rendered at once.
+
+**Returns** a promise of:
+
+- `status` — `200`, `302` with a `location`, `403`, `404`, or `500` when a load or a component failed.
+- `location` — Where a redirect goes, or `null`.
+- `title` — The page's title, not escaped.
+- `html` — The page. The not-found, forbidden and error views are in it.
+- `data` — What each `data` function returned, for [`hydrate()`](#hydrate).
+- `router` — The request's router, stopped.
+
+**Options**
+
+- `shell` — A function of the router that returns the whole app around a [`RouterView`](#routerview). Leave it out for an app that renders into `mount`.
+
+**Example**
+
+```jsx title="server.jsx"
+const page = await renderPage(request.url, () => createApp({ identity: () => readSession(request) }));
+
+// an app with its own React root
+const page = await renderPage(request.url, createApp, { shell: (app) => <App router={app} /> });
+```
+
+- **Errors:** A component that throws goes to `onError`, once. Its error view is rendered in its place, and the layouts around it stay.
+- **Suspense:** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error.
+:::
+
+:::entry
+### `hydrate()` :kind[function]
+
+```js signature
+import { hydrate } from '@nav-router/react/hydrate'
+
+hydrate(router, options?)
+```
+
+Starts a router on a page the server rendered. React takes the HTML over as it is, and the `data` functions the server ran don't run again. Resolves to the router once the page is taken over.
+
+**Options**
+
+- `data` — The `data` from [`renderPage()`](#renderpage), after a trip through JSON.
+- `mount` — `false` when the app has a [`RouterView`](#routerview). The app then calls React's own `hydrateRoot`.
+- `url` — The page's address, when it isn't `location.href`.
+
+**Example**
+
+```jsx title="client.jsx"
+const app = createApp();
+const data = JSON.parse(document.getElementById('data').textContent);
+await hydrate(app, { data });
+
+// an app with its own React root
+await hydrate(app, { data, mount: false });
+hydrateRoot(document.getElementById('app'), <App router={app} />);
+```
+
+- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. In an app with a `RouterView`, React also says in the console that the HTML didn't match.
+- **Private pages need a guard:** The page is taken over as the server drew it, for whoever the server read. A page with no guard that shows less to somebody signed out is still the same page.
+- **A click before the page is taken over** goes to the page clicked. The server's page stays on screen until that one is ready.
 :::
 
 ## View adapter
