@@ -1,7 +1,7 @@
 ---
 title: Installation
 lede: This guide covers how to install `nav-router` with a package manager or load it in the browser with an import map.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Install packages
@@ -86,6 +86,79 @@ declare module 'nav-router' {
 ```
 
 The module to declare is always `'nav-router'`, whichever package you import `router` from. The full types need TypeScript 6.0 or later.
+
+A view kept in a file of its own asks for its context by its route's name. Written as a `function`, it takes the type on its parameter. Written as an arrow, it takes the type on the constant:
+
+```ts title="pages.ts" for="core"
+import type { ViewContext } from 'nav-router';
+
+export function Member({ params }: ViewContext<'member'>) {
+  return `<h1>Member ${params.id}</h1>`;
+}
+
+export const SignIn: (context: ViewContext<'signin'>) => string = ({ query }) =>
+  `<a href="${query.returnTo ?? '/'}">Back</a>`;
+```
+
+```tsx title="pages.tsx" for="react"
+import type { LayoutContext, ViewContext } from '@nav-router/react';
+import type { FC, ReactNode } from 'react';
+
+export function MemberPage({ params, data }: ViewContext<'member'>) {
+  return <h1>{data.name}, member {params.id}</h1>;
+}
+
+export const SignIn: FC<ViewContext<'signin'>> = ({ query }) => <a href={query.returnTo ?? '/'}>Back</a>;
+
+// a layout written as an arrow takes a function type, not FC
+export const TeamLayout: (props: LayoutContext<'team'>) => ReactNode = ({ children, sidebar }) => (
+  <>
+    <aside>{sidebar}</aside>
+    <main>{children}</main>
+  </>
+);
+```
+
+```tsx title="pages.tsx" for="preact"
+import type { LayoutContext, ViewContext } from '@nav-router/preact';
+import type { ComponentChildren, FunctionComponent } from 'preact';
+
+export function MemberPage({ params, data }: ViewContext<'member'>) {
+  return <h1>{data.name}, member {params.id}</h1>;
+}
+
+export const SignIn: FunctionComponent<ViewContext<'signin'>> = ({ query }) => <a href={query.returnTo ?? '/'}>Back</a>;
+
+// a layout written as an arrow takes a function type, not FunctionComponent
+export const TeamLayout: (props: LayoutContext<'team'>) => ComponentChildren = ({ children, sidebar }) => (
+  <>
+    <aside>{sidebar}</aside>
+    <main>{children}</main>
+  </>
+);
+```
+
+```tsx title="pages.tsx" for="solid"
+import type { LayoutContext, ViewContext } from '@nav-router/solid';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
+
+export function MemberPage(props: ViewContext<'member'>) {
+  return <h1>{props.data.name}, member {props.params.id}</h1>;
+}
+
+export const SignIn: Component<ViewContext<'signin'>> = (props) => <a href={props.query.returnTo ?? '/'}>Back</a>;
+
+// a layout written as an arrow takes a function type, not Component
+export const TeamLayout: (props: LayoutContext<'team'>) => JSX.Element = (props) => (
+  <>
+    <aside>{props.sidebar}</aside>
+    <main>{props.children}</main>
+  </>
+);
+```
+
+With the type on the arrow's own parameters, `({ query }: ViewContext<'signin'>) => ...`, TypeScript needs the app's type to check them while the app's type still needs the view. It reports that `'app' implicitly has type 'any'`, and that types in the package's `register.d.ts` circularly reference themselves.
 
 ## Browser support
 
