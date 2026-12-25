@@ -95,14 +95,14 @@ const TeamLayout = ({ children, sidebar }: { children?: ReactNode; sidebar?: Rea
 };
 ```
 
-  To take them as props instead, write a function, `function MemberPage({ params, data }: ViewContext<'member'>)`, or put the type on the constant. A layout takes a function type in place of `FC`:
+  To take them as props instead, write a function, `function MemberPage({ params, data }: ViewContext<'member'>)`, or put the type on the constant:
 
 ```tsx
 export const MemberPage: FC<ViewContext<'member'>> = ({ params, data, query }) => { ... };
-const TeamLayout: (props: LayoutContext<'team'>) => ReactNode = ({ children, sidebar }) => { ... };
+const TeamLayout: FC<LayoutContext<'team'>> = ({ children, sidebar }) => { ... };
 ```
 
-  With the type on the arrow's own parameters, `({ params }: ViewContext<'member'>) => ...`, TypeScript needs the app's type to check them while the app's type still needs the component. It reports that `'app' implicitly has type 'any'`, and that types in the package's `register.d.ts` circularly reference themselves. `FC<LayoutContext<'team'>>` on a layout does the same.
+  With the type on the arrow's own parameters, `({ params }: ViewContext<'member'>) => ...`, TypeScript needs the app's type to check them while the app's type still needs the component. It reports that `'app' implicitly has type 'any'`, and that types in the package's `register.d.ts` circularly reference themselves.
 
   `data` is typed from what the route's `data` function returns, with nothing to add. One case is loose: a component written inside `router({...})`, beside a `data` function that takes its argument as it comes (`data: ({ params }) => ...`), reads that data as `any`. Give the component a function of its own, as above, and its `data` is typed.
 
