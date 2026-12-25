@@ -670,7 +670,18 @@ type HookAsWritten<Value, Expected> = Value extends () => void ? Expected : AsWr
   names no key, so an object compared with it where it is written, `data: { plan: 'pro' }`, would
   be told that `plan` is not a known property.
 */
-type DataAsWritten<Value, Expected> = [Value] extends [DataObject] ? Value : HookAsWritten<Value, Expected>;
+type DataAsWritten<Value, Expected> = IsDataObject<Value> extends true ? Value : HookAsWritten<Value, Expected>;
+
+/*
+  Whether what was written as `data` is a plain object. It is asked of a copy of the type, made key
+  by key. TypeScript before 6.0 hands over the type of an object that `Reading` read as if it were
+  still being written, and compared like that every key in it is one that `DataObject` does not know.
+  A copy of a function's type has no keys, so a function is turned away first.
+*/
+type IsDataObject<Value> = unknown extends Value ? false
+  : [Value] extends [Function] ? false
+  : [Shown<Value>] extends [DataObject] ? true
+  : false;
 
 interface Hooks<Read extends Reads, Tree> {
   data: DataObject | ((context: DataContextWith<Read>) => DataResult | Promise<DataResult>);
@@ -710,7 +721,7 @@ export type RouteNode<Options, Above extends Reads, Returned, Keys extends strin
   & { [Key in Keys]?: unknown }
   & {
     data?:
-      | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>
+      | NoInfer<Options extends { data: infer Data } ? (IsDataObject<Data> extends true ? Data : DataObject) : DataObject>
       // `| DataResult` is for a view written before `data`: by then `Returned` is settled as nothing, and
       // what the function returns still has to be taken
       | ((context: NoInfer<DataContextWith<ReadsOf<Options, Above>>>) => Returned | DataResult);
