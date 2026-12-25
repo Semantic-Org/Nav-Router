@@ -1,6 +1,6 @@
 # @nav-router/polyfill
 
-Installs a Navigation API polyfill over the History API onto `globalThis.navigation` only when native support is missing (Safari before 26.4, Firefox before 147, Chromium before 102, and `jsdom` / `happy-dom` / Node tests). Zero runtime dependencies.
+Installs a Navigation API polyfill over the History API onto `globalThis.navigation` only when native support is missing (Safari before 26.2, Firefox before 147, Chrome before 102, and `jsdom` / `happy-dom` / Node tests). Zero runtime dependencies.
 
 ```bash
 npm i @nav-router/polyfill

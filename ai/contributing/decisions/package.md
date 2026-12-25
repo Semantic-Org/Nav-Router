@@ -8,7 +8,7 @@ Source: `52f4ca5` (2026-11-02), `ai/nav-api-reference.md` ("No polyfills or Hist
 
 `nav-router` intercepts navigations directly through `window.navigation` with no History API fallback and no polyfill; where the Navigation API is absent, links perform document loads and `navigate()` degrades to `location.assign`. What lost: a History API router (cannot claim stable per-entry identity, per-entry state surviving reloads, or `dispose` events, and forces `<Link>` wrappers plus custom scroll/focus/cancellation machinery) and a polyfill (fragile single-release packages). The browser floor belongs in the first paragraph of docs so evaluators on pinned browsers know up front.
 
-Reopen: mobile share of browsers supporting the Navigation API measured below a line the maintainer sets.
+Superseded by D7 (2026-12-25).
 
 ## D2: Plugins patch Router.prototype moments on import instead of router.use() (2026-11-09)
 
@@ -43,3 +43,11 @@ Source: Maintainer direction (2026-12-24), measured against `@semantic-ui/utils`
 Depending on `@semantic-ui/utils` added 872 B Brotli to `import { router }` (992 B with plugins) in unused option branches (`isEqual` options, `createCache` strategies, `configured` coercion globals, `each` context/array-likes) and required Node >=24 on install. `src/internal-helpers/utils.js` (shared with lockstep `@nav-router/plugins` via untyped `nav-router/internal/*` with no semver guarantee) and `packages/plugins/src/helpers/timeline.js` keep upstream names, arguments, and meanings while dropping branches `nav-router` never calls; integrations that already depend on `@semantic-ui/utils` (such as `@nav-router/semantic`) override `Router.prototype.coerceValue` to honor boot-time `.config` vocabularies.
 
 Reopen: `@semantic-ui/utils` ships per-helper tree-shakeable entrypoints with zero unused branch overhead and Semantic UI bundle deduplication outweighs zero-dependency installs.
+
+## D7: Core builds directly on the Navigation API while `@nav-router/polyfill` covers browsers without `window.navigation` and `jsdom` (2026-12-25)
+
+Source: Maintainer direction (2026-12-25), superseding D1's no-polyfill rule while preserving its core architecture.
+
+`nav-router` and its framework integrations continue to target `window.navigation` directly with zero legacy-browser bytes (`0 B`) in core; without a polyfill, links and `navigate()`/`update()` fall back to document loads where `window.navigation` is absent. Apps supporting older browsers import `@nav-router/polyfill` once before starting the router, adding a 59-byte conditional check that dynamically imports the History API implementation only where `window.navigation` is absent (such as Safari before 26.2, Firefox before 147, Chrome before 102, and `jsdom`), while Node, `jsdom`, and `happy-dom` unit tests import `@nav-router/polyfill/sync`. Safari 26.2 and 26.3 ship native `window.navigation` below the supported 26.4 floor (`event.signal` reliability) so the polyfill stays out there, and Chrome 102 to 104 shipped an early `window.navigation` without `intercept()`.
+
+Reopen: baseline mobile and desktop browsers ship native `window.navigation` universally enough that `@nav-router/polyfill` is no longer needed by supported apps, or a native browser gap requires a core workaround on supported versions.
