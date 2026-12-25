@@ -14,6 +14,12 @@ The server renders the one document a person arrives at, by a link or a reload. 
 `@nav-router/preact` has the same pair, at `@nav-router/preact/server` and `@nav-router/preact/hydrate`, and an app on signals takes them from `@nav-router/preact/signals/server` and `@nav-router/preact/signals/hydrate`. The server needs `preact-render-to-string` installed.
 :::
 
+:::for[solid]
+`@nav-router/solid` has the same pair, at `@nav-router/solid/server` and `@nav-router/solid/hydrate`. An app on Solid 1 takes them from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`, with `solid-js` 1.9.16 or later on the server. Compile both sides with `solid({ ssr: true })` in your Vite config.
+
+The server waits for the async memos a page reads, and the browser is handed their values, so nothing is asked twice. On Solid 1 put each resource under a `<Suspense>`, or its place stays empty in the browser too.
+:::
+
 :::for[svelte]
 `@nav-router/svelte` has the same pair, at `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`. The page is rendered with Svelte's own `render`, and taken over with its `hydrate`. Each view is a component in a file of its own:
 
@@ -175,6 +181,53 @@ export const createApp = ({ user = null } = {}) =>
         path: '/account',
         permission: ({ user }) => Boolean(user),
         view: ({ user }) => <h1>Account of {user.name}</h1>,
+      },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import { createRouter } from '@nav-router/solid';
+import { loadMember } from './members.js';
+
+const Layout = (props) => (
+  <>
+    <nav>
+      <a href="/">Home</a> <a href="/members/7">Ada</a> <a href="/account">Account</a>
+    </nav>
+    <main>{props.children}</main>
+  </>
+);
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: {
+      notFound: () => <h1>No such page</h1>,
+      forbidden: () => <h1>Sign in to see this</h1>,
+      error: () => <h1>Something went wrong</h1>,
+    },
+    index: { name: 'home', view: () => <h1>Home</h1> },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: (props) => <h1>{props.data.member.name}</h1>,
+      },
+      account: {
+        path: '/account',
+        permission: ({ user }) => Boolean(user),
+        view: (props) => <h1>Account of {props.user.name}</h1>,
       },
       people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
     },
@@ -371,6 +424,45 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
+```js for="solid" label="Solid"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/solid/server';
+import { createApp } from './app.jsx';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, head, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  ${head}
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, {
+    'content-type': 'text/html; charset=utf-8',
+    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
+  }).end(document(page, user));
+}).listen(3000);
+```
+
 ```js for="svelte" label="Svelte"
 // server.js
 import { createServer } from 'node:http';
@@ -458,6 +550,10 @@ createServer(async (request, response) => {
 
 `renderPage()` takes a function and calls it once for the request. Hand it a router made once for everybody and it refuses.
 
+:::for[solid]
+Solid's `renderPage()` also returns `head`, and it goes in every page, before the HTML. It holds Solid's hydration script, and Solid can't take the page over without it.
+:::
+
 :::for[svelte]
 Svelte's `renderPage()` also returns `head`: what your components put in `<svelte:head>`, to go inside the document's `<head>`.
 :::
@@ -491,6 +587,16 @@ await hydrate(createApp({ user }), { data });
 ```js for="preact" label="Preact"
 // client.js
 import { hydrate } from '@nav-router/preact/hydrate';
+import { createApp } from './app.jsx';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
+```js for="solid" label="Solid"
+// client.js
+import { hydrate } from '@nav-router/solid/hydrate';
 import { createApp } from './app.jsx';
 
 const { data, user } = JSON.parse(document.querySelector('#page').textContent);
@@ -561,7 +667,27 @@ await hydrate(app, { data, mount: false });
 preactHydrate(<Shell app={app} />, document.querySelector('#app'));
 ```
 
-`preactHydrate` here is `hydrate` from `preact`, under another name beside the router's. The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data`.
+`preactHydrate` here is `hydrate` from `preact`, under another name beside the router's. The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data()`.
+:::
+
+:::for[solid]
+An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with Solid's own `hydrate`. Start the router first, and then Solid:
+
+```jsx
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), {
+  shell: (app) => <Shell app={app} />,
+});
+
+// client.js
+import { hydrate as hydrateRoot } from '@solidjs/web';
+
+const app = createApp({ user });
+await hydrate(app, { data, mount: false });
+hydrateRoot(() => <Shell app={app} />, document.querySelector('#app'));
+```
+
+A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, `import manifest from 'virtual:solid-manifest'`, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
 :::
 
 ## What to know before you ship
@@ -575,4 +701,8 @@ preactHydrate(<Shell app={app} />, document.querySelector('#app'));
 
 :::for[vue]
 In Vue a `v-if="user"` around private text isn't a guard. In a production build Vue doesn't compare fixed text with the HTML it takes over, so that text stays on the screen when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
+:::
+
+:::for[solid]
+In Solid a `<Show when={props.user}>` isn't a guard. Solid compares nothing with the HTML it takes over, so a page with no guard keeps even `Hello Ada` when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
 :::
