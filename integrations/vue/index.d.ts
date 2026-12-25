@@ -63,8 +63,8 @@ export class VueView extends View {}
  */
 export class VueRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {
   /**
-   * The Vue app the router made at the mount, from the first page until the router stops. It stays
-   * `null` with a `RouterView`, where the app is yours.
+   * The Vue app at the mount, from the first page until the router stops: the one the router made, or
+   * the `shell` given to `hydrate()`. It stays `null` where you mount an app with a `RouterView` yourself.
    */
   app: App | null;
 }

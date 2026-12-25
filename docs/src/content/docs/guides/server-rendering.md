@@ -705,6 +705,21 @@ await hydrate(app, { data, shell: App });
 ```
 :::
 
+:::for[vue]
+An app of your own with a `<RouterView>` in it is a function from the router to that app. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `router.stop()` unmounts it:
+
+```js
+// shell.js
+export const shell = (router) => createSSRApp(Shell, { router }).use(createPinia());
+
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), { shell });
+
+// client.js
+await hydrate(createApp({ user }), { data, shell });
+```
+:::
+
 ## What to know before you ship
 
 - **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
