@@ -61,7 +61,6 @@ export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
 - **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
 - **Params below a view.** A component under a view says whose params it reads: `useRouter((r) => r.current?.params as Params<'member'> | undefined)`.
-- **No server rendering yet.** It renders in the browser only for now.
 - **Layouts.** The child view is `children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./page.jsx'))`.
@@ -117,3 +116,57 @@ render(
 - **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Tests.** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode. jsdom has no Navigation API.
+
+## Rendering on a server
+
+Install `preact-render-to-string` on the server (`npm install preact-render-to-string`), and put the router in a function that both sides import, since every request needs a new one:
+
+```jsx
+// app.jsx
+import { createRouter } from '@nav-router/preact';
+
+export const createAppRouter = () => createRouter({ mount: '#app', layout: Layout, index, routes });
+```
+
+`renderPage()` (from `@nav-router/preact/server`, or `@nav-router/preact/signals/server`) answers with the HTML and the data the page was made from:
+
+```js
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/preact/server';
+import { createAppRouter } from './app.jsx';
+
+const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+createServer(async (request, response) => {
+  const { status, location, title, html, data } = await renderPage(request.url, createAppRouter);
+  if (location) {
+    response.writeHead(status, { location }).end();
+    return;
+  }
+  const json = JSON.stringify(data).replaceAll('<', '\\u003c');
+  response.writeHead(status, { 'content-type': 'text/html; charset=utf-8' });
+  response.end(`<!doctype html>
+<title>${escape(title)}</title>
+<div id="app">${html}</div>
+<script type="application/json" id="data">${json}</script>
+<script type="module" src="/client.js"></script>`);
+}).listen(3000);
+```
+
+In the browser, `hydrate()` (from `@nav-router/preact/hydrate`, or `@nav-router/preact/signals/hydrate`) takes the place of `start()`. It keeps the HTML and doesn't load the data again:
+
+```js
+// client.js
+import { hydrate } from '@nav-router/preact/hydrate';
+import { createAppRouter } from './app.jsx';
+
+const data = JSON.parse(document.querySelector('#data').textContent);
+await hydrate(createAppRouter(), { data });
+```
+
+- **Inside an app of your own.** Leave `mount` out of the router, pass `{ shell: (app) => <Shell app={app} /> }` to `renderPage()`, and in the browser call `await hydrate(app, { data, mount: false })` before `preact.hydrate(<Shell app={app} />, document.getElementById('app'))`. Put `<RouterView router={app} />` in an element of its own, such as `<main><RouterView router={app} /></main>`, when your shell renders elements after it: Preact matches hydrated siblings by tag name, so an element after an unwrapped `RouterView` could otherwise keep attributes from a server page that a guard replaced.
+- **Code splitting and data.** `renderPage()` renders in one pass with `renderToString`, where a component that suspends is an error. Load a page's code with the route's `lazy()` and its data with `data()`.
+- **Private content needs a guard.** Somebody can be signed in on the server and signed out when the browser takes over. A page with a `permission` or a `redirect` is replaced then. What only a signed-in person may see belongs on a page with a guard.
+- **Data goes through JSON.** A `Date` that `data()` returns is a string in the browser.
+- **Hooks and signals.** `onCreated`, `onUpdated`, `onDestroyed` and `onRender` wait for the browser, as `useEffect` and `useLayoutEffect` do in Preact. With `@nav-router/preact/signals`, a signal read in `data()` isn't watched on the page the server sent, and is once that route loads in the browser.

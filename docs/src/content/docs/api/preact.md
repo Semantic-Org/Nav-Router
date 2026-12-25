@@ -9,7 +9,7 @@ updated: 2026-12-25
 npm install nav-router @nav-router/preact
 ```
 
-Requires the same version of `nav-router`, and `preact` (`>=10.28.4`), as peer dependencies. `@preact/signals` (`>=2`) is an optional peer, needed only for [`@nav-router/preact/signals`](#signals).
+Requires the same version of `nav-router`, and `preact` (`>=10.28.4`), as peer dependencies. `@preact/signals` (`>=2`, for [`@nav-router/preact/signals`](#signals)) and `preact-render-to-string` (`>=6.8`, for [`@nav-router/preact/server`](#renderpage)) are optional peers.
 
 `@nav-router/preact` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` and `createRouter` with `preactRouter`.
 
@@ -155,6 +155,87 @@ render(
 - **Context:** Context from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Tests:** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode.
+:::
+
+## Server rendering
+
+:::entry
+### `renderPage()` :kind[function]
+
+```js signature
+import { renderPage } from '@nav-router/preact/server';
+
+renderPage(url, createApp, options?)
+```
+
+Renders the page at `url` to HTML on a server (also exported from `@nav-router/preact/signals/server`), with its layouts, its slots and its data. `createApp` makes a fresh router for the request, and the router is stopped once the page is rendered.
+
+**Returns** a promise of:
+
+- **`status`:** `200`, `302`, `403`, `404`, or `500` when a page failed to load or threw as it rendered.
+- **`location`:** Where a redirect goes, or `null`. A redirect has no `html`.
+- **`html`** and **`title`:** The page and its title. Escape the title before placing it in `<title>`.
+- **`data`:** What the page's `data()` functions returned, for [`hydrate()`](#hydrate).
+- **`router`:** The router that rendered it, stopped.
+
+**Options**
+
+- **`shell`:** A function `(router) => <Shell app={router} />` wrapping [`RouterView`](#routerview), for a page inside an app of your own. Put `RouterView` in an element of its own, such as `<main><RouterView router={app} /></main>`, when your shell has elements after it so Preact never matches a trailing shell element by tag name against a server page that a browser guard replaced. When the shell itself throws outside `RouterView`, `status` is `500` and `html` is empty.
+
+**Example**
+
+```js title="server.js"
+import { renderPage } from '@nav-router/preact/server';
+import { createAppRouter } from './app.jsx';
+
+const { status, location, title, html, data } = await renderPage(request.url, createAppRouter);
+```
+
+- **Helpers:** `href()`, `isCurrent()`, `useRouter()` and `getRouter()` read the router of their own request, also after an `await`.
+- **Code splitting and data:** `renderPage()` renders synchronously with `renderToString`, where a suspending component is an error. Load a page's code with the route's `lazy()` and its data with `data()`.
+- **Hooks:** `onCreated`, `onUpdated`, `onDestroyed`, `onRender`, `useEffect` and `useLayoutEffect` don't run on a server.
+:::
+
+:::entry
+### `hydrate()` :kind[function]
+
+```js signature
+import { hydrate } from '@nav-router/preact/hydrate';
+
+hydrate(router, options?)
+```
+
+Starts the router in the browser on a page that [`renderPage()`](#renderpage) made, in place of `start()` (also exported from `@nav-router/preact/signals/hydrate`). Preact takes over the HTML that is there, and `data()` isn't called again for the routes in `data`.
+
+**Options**
+
+- **`data`:** The `data` that `renderPage()` returned.
+- **`mount`:** `false` when a [`RouterView`](#routerview) shows the page. Call `preact.hydrate()` on the app around it once `hydrate()` is done.
+
+**Example**
+
+```js title="client.js"
+import { hydrate } from '@nav-router/preact/hydrate';
+import { createAppRouter } from './app.jsx';
+
+const data = JSON.parse(document.querySelector('#data').textContent);
+await hydrate(createAppRouter(), { data });
+```
+
+```jsx title="client.jsx, with an app of your own"
+import { hydrate as preactHydrate } from 'preact';
+import { hydrate } from '@nav-router/preact/hydrate';
+import { createAppRouter, Shell } from './app.jsx';
+
+const app = createAppRouter();
+await hydrate(app, { data, mount: false });
+preactHydrate(<Shell app={app} />, document.getElementById('app'));
+```
+
+- **A different answer in the browser:** When a guard refuses here, or a page that failed on the server loads, the browser's own page takes the place of the server's.
+- **Private content needs a guard:** What only a signed-in person may see belongs on a page with a guard. A page is taken over as the server drew it, for whoever the server read.
+- **Data goes through JSON:** A `Date` that `data()` returns is a string in the browser.
+- **Signals read in `data()`:** With `@nav-router/preact/signals`, they aren't watched on the page the server sent, and are once that route loads in the browser.
 :::
 
 ## View adapter
