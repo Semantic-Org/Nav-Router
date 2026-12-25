@@ -25,7 +25,7 @@ export class SignalsRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 /**
  * Creates a reactive router whose views are Preact components. The routes are read as they are
  * written, so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `createRouter` and `signalsRouter`.
+ * `router`, `createRouter` and `signalsRouter` are the same function.
  *
  * @param options - The settings, and the root route's options beside them
  *
