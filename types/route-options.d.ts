@@ -190,6 +190,11 @@ interface Context<Read extends Reads> {
  * @see {@link https://navrouter.dev/api/route-options/#data-and-guards Data and guards}
  */
 export interface HookContextWith<Read extends Reads = AnyReads> extends Context<Read> {
+  /**
+   * The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the
+   * reader is going. When `canAccess()` is called without a param the path needs, that param stays as `:org`.
+   */
+  url: UrlTarget;
   /** Empty: a guard runs before any `data` function. */
   data: {};
 }
@@ -217,6 +222,8 @@ export type NotFound = typeof NOT_FOUND;
  * @see {@link https://navrouter.dev/api/route-options/#data-and-guards Data and guards}
  */
 export interface DataContextWith<Read extends Reads = AnyReads> extends Context<Read> {
+  /** The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the reader is going. */
+  url: UrlTarget;
   /** The data of the routes above, merged root first. */
   data: Read['dataAbove'];
   /**
@@ -233,6 +240,8 @@ export interface DataContextWith<Read extends Reads = AnyReads> extends Context<
  * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
  */
 export interface TitleContextWith<Read extends Reads = AnyReads> extends Context<Read> {
+  /** The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the reader is going. */
+  url: UrlTarget;
   /** The route's own data, and that of the routes above. */
   data: Read['data'];
   /** The titles of the routes above, nearest first. */
@@ -280,6 +289,11 @@ export interface ViewContextWith<Read extends Reads = AnyReads> extends Context<
   data: Read['data'];
   /** The rendered page: its URL, status, title and every active route. */
   page: Page;
+  /**
+   * The route the view is written on. A status view is given the route that stopped the navigation: the
+   * one whose guard said no, whose data said not found, or that failed, and the root when no route matched.
+   */
+  route: Route;
 }
 
 /**

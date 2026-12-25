@@ -33,7 +33,8 @@ export class View {
   // a view that fails to render goes to onError and stands empty, with nothing of it left behind,
   // and the page stands. what goes inside a layout that failed has no slot, which is not a failure of its own
   start(context) {
-    this.route = context.route;
+    // the route it is drawn on, where a status view's context has the route it speaks for
+    this.route = this.placement.route ?? context.route;
     this.context = context;
     this.failed = this.parent?.failed;
     if (!this.failed) {

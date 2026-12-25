@@ -32,6 +32,7 @@ const routes = [
 - **Resolves before commit** — on link clicks and programmatic navigations, redirects run before the browser commits the URL. Intermediate URLs never enter session history, so Back skips straight past them.
 - **Conditional redirects** — when a `redirect` function returns `null` or `undefined`, the router continues into the route normally instead of redirecting.
 - **Carries matching `:params`** — redirecting to a named route forwards any path parameters declared on both routes (such as `:org` above). Call [`href()`](/api/router/#href) when you also need to build query parameters or rename keys.
+- **Knows the whole address** — a `redirect` or `permission` function is given `url`, so an old address can keep its query and `#hash`: ``redirect: ({ url }) => `/docs${new URL(url).search}${new URL(url).hash}` ``. With a [`base`](/api/router/#settings), the path in `url` includes it.
 - **Follows chains** — a redirect may point to another redirecting route (up to 5 hops) before settling on the final destination.
 
 ## Resolving the current user
@@ -51,7 +52,7 @@ const app = router({
 });
 ```
 
-`identity` is called on every navigation, including each change [`update()`](/api/update/) makes to the URL. Return a value you have kept, as `session` is here, and not a new request.
+`identity` is called when the page or one of its `:params` changes, and on [`reload()`](/api/router/#reload). A change to the query alone, such as a filter written with [`update()`](/api/update/), keeps the user it has, while `redirect` and `permission` still run. Return a value you have kept, as `session` is here, and not a new request. Call `reload()` when the user may have changed.
 
 When you manage sessions client-side without `identity`, assign `app.user` directly after signing in or out and navigate where the user should go next:
 

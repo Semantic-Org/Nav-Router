@@ -280,7 +280,8 @@ export class Navigator {
 
     const { current } = this.router;
     const isSameRoute = current?.route === matched.route && isEqual(current?.params, matched.params);
-    if (event.hashChange && isSameRoute && isEqual(current?.query, matched.query)) {
+    const isQueryOnlyChange = isSameRoute && current.search !== matched.search;
+    if (event.hashChange && isSameRoute && !isQueryOnlyChange) {
       return;
     }
 
@@ -288,7 +289,6 @@ export class Navigator {
     this.saveScroll();
 
     const meta = event.info?.[this.infoKey];
-    const isQueryOnlyChange = isSameRoute && !isEqual(current?.query, matched.query);
     const resetScroll = isQueryOnlyChange ? false : (meta?.resetScroll ?? true);
     const resetFocus = isQueryOnlyChange ? false : (meta?.resetFocus ?? true);
 
@@ -302,7 +302,7 @@ export class Navigator {
 
     let work = null;
     let precommitRan = false;
-    const getWork = () => (work ??= this.router.begin(matched, event));
+    const getWork = () => (work ??= this.router.begin(matched, event, isQueryOnlyChange));
 
     const interceptOptions = {
       scroll: resetScroll ? 'after-transition' : 'manual',

@@ -267,11 +267,15 @@ export class ReactiveRouter extends Router {
       };
     }
     const activeRoutes = this.createSignal(context.activeRoutes, { equals: this.constructor.equality.activeRoutes });
+    // one status view can stand for one route after another
+    const route = this.createSignal(context.route, { equals: Object.is });
     // the merged data is built once per active routes array, the cells inside it doing the tracking
     let cachedRoutes = null;
     let cachedData = null;
     const live = {
-      route: context.route,
+      get route() {
+        return route.get();
+      },
       router,
       signal: context.signal,
       params: this.params,
@@ -294,7 +298,11 @@ export class ReactiveRouter extends Router {
         return cachedData;
       },
     };
-    return { context: live, update: (next) => activeRoutes.set(next.activeRoutes) };
+    const update = (next) => {
+      activeRoutes.set(next.activeRoutes);
+      route.set(next.route);
+    };
+    return { context: live, update };
   }
 
   // the data of the routes given, merged behind per-key getters, so reading data.team tracks team's
@@ -386,7 +394,12 @@ export class ReactiveRouter extends Router {
       // attached. a later run that throws is a rejected promise, applied as one
       let value;
       try {
-        value = fn(createHookContext({ signal: run.attached ? this.getSignal(route) : signal }));
+        // on the standing page the address may have moved since the hook last ran, by a key it does not declare
+        value = fn(createHookContext(
+          run.attached
+            ? { ...this.untrack(() => this.pageFor(this.page)), route, signal: this.getSignal(route) }
+            : { signal },
+        ));
       }
       catch (error) {
         value = Promise.reject(error);

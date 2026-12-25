@@ -22,8 +22,18 @@ export const canAccess = (target, args = {}) => {
     return false;
   }
   const { params, query } = instance.splitArgs(route, args);
+  const origin = globalThis.location?.origin ?? 'http://localhost';
+  let url;
+  try {
+    url = new URL(instance.href(route, args), origin).href;
+  }
+  catch {
+    // a param the path needs and args leave out stays as the path writes it, `:org`
+    url = origin + instance.prependBase(route.path);
+  }
   const matched = {
     route,
+    url,
     params: { ...defaultParams(route), ...params },
     query,
     routes: route.ancestors,

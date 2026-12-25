@@ -1,15 +1,9 @@
-import {
-  each,
-  extend,
-  inArray,
-  isBoolean,
-  isDate,
-  isNumber,
-  isPlainObject,
-  isString,
-} from './internal-helpers/utils.js';
+import { each, extend, inArray, isPlainObject, isString } from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
+
+// what a param or query key is coerced to, by the name a spec may use for it
+const TYPES = { string: String, number: Number, boolean: Boolean, date: Date };
 
 export class Route {
   // brand route
@@ -125,30 +119,19 @@ export class Route {
   }
 
   normalizeSpec(spec) {
-    if (spec === String || spec === Number || spec === Boolean || spec === Date) {
-      return { type: spec, default: undefined, allowed: undefined };
-    }
-    if (isPlainObject(spec)) {
-      const sample = spec.default !== undefined ? spec.default : spec.allowed?.[0];
-      return {
-        type: spec.type ?? this.inferType(sample),
-        default: spec.default,
-        allowed: spec.allowed,
-        validator: spec.validator,
-      };
-    }
+    const options = isPlainObject(spec) ? spec : { [inArray(spec, Object.values(TYPES)) ? 'type' : 'default']: spec };
+    const { type, default: value, allowed, validator } = options;
     return {
-      type: this.inferType(spec),
-      default: spec,
-      allowed: undefined,
+      type: TYPES[type] ?? type ?? this.inferType(value !== undefined ? value : allowed?.[0]),
+      default: value,
+      allowed,
+      validator,
     };
   }
 
   inferType(value) {
-    if (isBoolean(value)) { return Boolean; }
-    if (isNumber(value)) { return Number; }
-    if (isDate(value)) { return Date; }
-    return String;
+    const type = value?.constructor;
+    return inArray(type, Object.values(TYPES)) ? type : String;
   }
 
   isSectionConfig(config) {
@@ -238,8 +221,8 @@ export class Route {
       rendered.view = this.createOrUpdateView({
         prior: rendered.view,
         view: page.view,
-        placement: { parent: rendered.layout ?? this.parentLayout(), slot: undefined },
-        context: () => this.viewContext(page),
+        placement: { parent: rendered.layout ?? this.parentLayout(), slot: undefined, route: this },
+        context: () => this.viewContext(page, page.unresolvedRoutes?.[0]?.route),
       });
     }
     else if (rendered.view) {
@@ -311,9 +294,12 @@ export class Route {
   }
 
   // what a view sees: the page's params and query, and the data of this route and the routes above it
-  viewContext(page) {
+  // a status view speaks for the route that refused, was not found or failed, which is not the one it is drawn on
+  viewContext(page, route = this) {
     const activeRoutes = (page.activeRoutes ?? []).filter((activeRoute) => inArray(activeRoute.route, this.ancestors));
-    return { ...this.router.contextFor(this, page, { activeRoutes }), page };
+    // the url is a hook's, which decides on it. a view has it on page, and its own props may hold slots
+    const { url, ...context } = this.router.contextFor(this, page, { activeRoutes });
+    return { ...context, route, page };
   }
 
   timeout(fn, ms) {

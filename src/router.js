@@ -3,6 +3,7 @@ import {
   each,
   extend,
   inArray,
+  isArray,
   isEqual,
   isFunction,
   isPlainObject,
@@ -26,6 +27,9 @@ import { DomView } from './view.js';
 
 // what a data() returns through notFound(), at navigation or on the standing page
 const NOT_FOUND = Symbol('notFound');
+
+// the routers waiting to hear who the user is. kept apart, so a logged router does not show it
+const unanswered = new WeakSet();
 
 export class Router {
   /*******************************
@@ -377,19 +381,15 @@ export class Router {
       const spec = leaf.paramSpecs[paramName];
 
       if (segment !== undefined) {
-        const coerced = this.coerceValue(segment, spec);
-        if (
-          coerced === null || (spec?.allowed && !inArray(coerced, spec.allowed))
-          || (spec?.validator && !spec.validator(coerced))
-        ) {
+        params[paramName] = this.readValue(segment, spec);
+        if (params[paramName] === null) {
           return null;
         }
-        params[paramName] = coerced;
         // an allowed set beats a typed or validated param beats a bare one, so siblings on one segment resolve by what they claim
         scores.push(
           spec?.allowed
             ? 4
-            : (spec?.validator || (spec?.type && spec.type !== String && spec.type !== 'string') ? 3 : 2),
+            : (spec?.validator || (spec && spec.type !== String) ? 3 : 2),
         );
       }
       else if (spec?.default !== undefined) {
@@ -438,17 +438,7 @@ export class Router {
       if (key === 'returnTo' && !(rawValue.startsWith('/') && this.sameOrigin(rawValue))) {
         continue;
       }
-      const spec = leaf.querySpecs[key];
-      if (!spec) {
-        query[key] = toString(rawValue);
-        continue;
-      }
-      const isFlag = (spec.type === Boolean || spec.type === 'boolean') && rawValue === '';
-      const coerced = isFlag ? true : this.coerceValue(rawValue, spec);
-      query[key] = (coerced === null || (spec.allowed && !inArray(coerced, spec.allowed))
-          || (spec.validator && !spec.validator(coerced)))
-        ? spec.default
-        : coerced;
+      query[key] = this.readValue(rawValue, leaf.querySpecs[key]) ?? leaf.querySpecs[key]?.default;
     }
 
     return query;
@@ -464,12 +454,21 @@ export class Router {
     }
   }
 
+  // one value of the url as its type, or null when it can't be read as one
+  // an integration with words of its own for true and false overrides this. a spec's rules stand apart from it
   coerceValue(rawValue, spec) {
-    const type = spec?.type ?? String;
-    if (type === Boolean || type === 'boolean') { return toBoolean(rawValue); }
-    if (type === Number || type === 'number') { return toNumber(rawValue); }
-    if (type === Date || type === 'date') { return toDate(rawValue); }
+    const type = spec?.type;
+    if (type === Boolean) { return toBoolean(rawValue); }
+    if (type === Number) { return toNumber(rawValue); }
+    if (type === Date) { return toDate(rawValue); }
     return toString(rawValue);
+  }
+
+  // a param or a query value as its spec reads it, or null where the spec refuses it
+  readValue(rawValue, spec = {}) {
+    const { type, allowed, validator } = spec;
+    const value = type === Boolean && rawValue === '' ? true : this.coerceValue(rawValue, spec);
+    return (allowed && !inArray(value, allowed)) || (validator && value !== null && !validator(value)) ? null : value;
   }
 
   // a route by name, a Route, or a literal path. args is one flat bag: a key the route declares as a
@@ -477,7 +476,7 @@ export class Router {
   href(target, args = {}, { hash, absolute = false, keepQuery = false } = {}) {
     const route = this.routeFor(target);
     const { params, query: own } = this.splitArgs(route, args);
-    const query = { ...(keepQuery && this.current?.query) };
+    const query = { ...(keepQuery && this.current && this.wholeQuery(this.current)) };
     let rawPath = route ? route.path : '/';
     // a literal is a url: another origin or a path outside base passes through whole, its own query and fragment ride
     if (!route && isString(target) && target) {
@@ -488,8 +487,8 @@ export class Router {
         return target;
       }
       rawPath = stripped;
-      literal.searchParams.forEach((value, key) => {
-        query[key] = value;
+      each([...literal.searchParams.keys()], (key) => {
+        query[key] = literal.searchParams.getAll(key);
       });
       hash ??= literal.hash.slice(1) || undefined;
     }
@@ -537,16 +536,28 @@ export class Router {
       if (value === undefined || value === null || isEqual(value, spec?.default)) {
         return;
       }
-      const bare = value === true && (spec?.type === Boolean || spec?.type === 'boolean');
-      pairs.push(
-        bare
-          ? encodeURIComponent(key)
-          : `${encodeURIComponent(key)}=${encodeURIComponent(this.formatParamValue(value))}`,
-      );
+      const name = encodeURIComponent(key);
+      const isBare = value === true && spec?.type === Boolean;
+      // a list is its key once for each item
+      each(isArray(value) ? value : [value], (item) => {
+        pairs.push(isBare ? name : `${name}=${encodeURIComponent(this.formatParamValue(item))}`);
+      });
     });
     const search = pairs.join('&');
     const path = this.prependBase(search ? `${pathname}?${search}` : pathname) + (hash ? `#${hash}` : '');
     return absolute && globalThis.location ? new URL(path, globalThis.location.origin).href : path;
+  }
+
+  // a query to be written again. a key with no spec may stand in the url more than once, and query holds its
+  // last value alone
+  wholeQuery({ route, url, query }) {
+    const { searchParams } = new URL(url);
+    const whole = {};
+    each(query, (value, key) => {
+      const values = searchParams.getAll(key);
+      whole[key] = values.length > 1 && !route.querySpecs[key] ? values : value;
+    });
+    return whole;
   }
 
   // a name, a Route, or nothing: a literal path has no route and keeps every arg as query
@@ -813,20 +824,31 @@ export class Router {
     }
   }
 
-  begin(matched, event, identity = null) {
+  begin(matched, event, isQueryOnly, identity) {
     const entryKey = event.navigationType === 'traverse' ? event.destination.key : null;
     // the visit's result rides its entry: a traverse back shows what was seen for the same user, reload() refreshes it
     const cached = entryKey ? this.entryCache?.get(entryKey) : null;
     const cachedResult = () => (cached && !this.config.dataChanged(cached.user, this.user) ? cached.resolved : null);
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
+    // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
+    // before the answer came, as a reload() after signing out can be. it waits for an answer on its way
+    if (!isQueryOnly) {
+      unanswered.add(this);
+    }
     const work = {
       matched,
       settled: false,
       redirected: null,
-      identity: identity ?? this.resolveIdentity(navigation),
+      identity: identity
+        ?? (unanswered.has(this) || this.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
     };
-    work.guards = work.identity.then(() => this.runGuards(matched, navigation));
+    work.guards = work.identity.then(() => {
+      if (!this.isAborted(navigation.signal)) {
+        unanswered.delete(this);
+      }
+      return this.runGuards(matched, navigation);
+    });
     work.ready = work.guards.then((guard) => guard ?? cachedResult() ?? this.runData(matched, navigation));
     const settle = () => {
       work.settled = true;
@@ -858,7 +880,7 @@ export class Router {
       controller.redirect(guard.redirect);
       this.setPending(redirectedMatch, event.navigationType, event.signal);
       this.navigator.transition.url = redirectedMatch.url;
-      active = work.redirected = this.begin(redirectedMatch, event, active.identity);
+      active = work.redirected = this.begin(redirectedMatch, event, false, active.identity);
     }
 
     // a fast load settles before the url moves, a slow one commits into its loading state
@@ -1019,8 +1041,7 @@ export class Router {
   // flight and the route's own otherwise
   contextFor(route, matched, { activeRoutes = [], signal = route.abortSignal } = {}) {
     return {
-      params: matched.params,
-      query: matched.query,
+      ...this.pageFor(matched),
       signal,
       user: this.user,
       route,

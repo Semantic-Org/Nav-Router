@@ -184,7 +184,10 @@ export interface RouterSettings {
   mount?: string | Element | false;
   /** The route a signed-out user is redirected to, with `?returnTo=`, when a `permission` guard says no. */
   signInRoute?: string | Route | null;
-  /** The user, or a function that resolves the user before the guards run. What it gives is `router.user`. */
+  /**
+   * The user, or a function that resolves the user before the guards run. What it gives is `router.user`.
+   * The function is not called again when only the query changes.
+   */
   identity?: Identity;
   /** The first value of `router.user`. */
   user?: NonNullable<RegisteredUser> | null;

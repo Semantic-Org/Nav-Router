@@ -109,7 +109,7 @@ Pass any of these to `router(options)`:
 - name: identity
   type: "unknown | ((navigation) => unknown | Promise<unknown>)"
   default: "null"
-  description: Value or async function that resolves `router.user` before guards run.
+  description: Value or async function that resolves `router.user` before guards run. Not called again when only the query changes.
 - name: user
   type: unknown
   default: "null"
@@ -392,7 +392,7 @@ Builds a URL from a route name, `Route`, or path, prepending `base` and omitting
 - name: args
   type: object
   default: "{}"
-  description: Path parameters and query values.
+  description: Path parameters and query values. A list writes its key once for each item.
 - name: options
   type: "{ hash?: string, keepQuery?: boolean, absolute?: boolean }"
   default: "{}"

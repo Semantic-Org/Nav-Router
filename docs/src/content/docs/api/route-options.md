@@ -80,7 +80,7 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
   description: Named views projected into `<slot name="...">` (or matching layout props in `@nav-router/react`) on ancestor layouts. Deeper active routes override ancestor slots; `null` or `false` restores the layout's fallback content.
 - name: statusViews
   type: object
-  description: Fallback views inherited down the route tree (nearest ancestor wins; set a key to `null` or `false` to clear an inherited fallback).
+  description: Fallback views inherited down the route tree (nearest ancestor wins; set a key to `null` or `false` to clear an inherited fallback). `notFound`, `forbidden`, and `error` are given the route that stopped the page as `route`, and the page that was asked for as `page.route`.
   options:
     - name: loading
       type: View
@@ -113,10 +113,10 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
   description: Loads data top-down from root to leaf before rendering so child routes read parent values on `context.data`. Top-level promises on a returned object resolve in parallel; return `context.notFound()` to render `statusViews.notFound`. See [Loading data](/guides/loading-data/).
 - name: redirect
   type: "string | Route | ((context) => string | Route | null | undefined | Promise<string | Route | null | undefined>)"
-  description: Redirects to a route name, `Route`, or path before `permission` and `data` run, carrying over matching `:params` automatically. Returning `null` or `undefined` from a function lets navigation proceed to the route.
+  description: Redirects to a route name, `Route`, or path before `permission` and `data` run, carrying over matching `:params` automatically. Returning `null` or `undefined` from a function lets navigation proceed to the route. The function is given the same context as `permission`.
 - name: permission
   type: "boolean | ((context) => boolean | Promise<boolean>)"
-  description: Access guard evaluated top-down after `redirect` with `params`, `query`, `user`, `route`, `router`, and `signal`. Returning `false` redirects signed-out users to `signInRoute` (with `?returnTo=...`) or renders `statusViews.forbidden`.
+  description: Access guard evaluated top-down after `redirect` with `url`, `params`, `query`, `user`, `route`, `router`, and `signal`. `url` is the whole address being decided on. Returning `false` redirects signed-out users to `signInRoute` (with `?returnTo=...`) or renders `statusViews.forbidden`.
 ```
 
 ## Lifecycle callbacks
