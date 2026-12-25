@@ -316,6 +316,13 @@ export class PreactRouter extends Router {
     PreactView.tell(this);
   }
 
+  settleRoutes(previous, page) {
+    super.settleRoutes(previous, page);
+    for (const { route } of page.activeRoutes) {
+      route.update(page);
+    }
+  }
+
   stop() {
     PreactView.stop(this, () => super.stop());
   }
