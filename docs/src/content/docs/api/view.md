@@ -137,8 +137,18 @@ const app = router({
     {
       name: 'team',
       path: '/teams/:org',
-      slots: { sidebar: ({ params }) => `<nav>${params.org} menu</nav>` },
-      view: ({ params }) => `<h1>Team ${params.org}</h1>`,
+      slots: {
+        sidebar({ params }) {
+          const nav = document.createElement('nav');
+          nav.textContent = `${params.org} menu`;
+          return nav;
+        },
+      },
+      view({ params }) {
+        const heading = document.createElement('h1');
+        heading.textContent = `Team ${params.org}`;
+        return heading;
+      },
     },
   ],
 });

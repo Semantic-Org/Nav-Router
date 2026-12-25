@@ -39,7 +39,7 @@ const app = router({
 await app.start();
 ```
 
-Escape untrusted user input before interpolating it into HTML strings, or assign `textContent` on created elements as shown above.
+Route `params` and `query` values are decoded from the URL and anyone can craft a link, so treat them as untrusted input: coerce numeric IDs with `params: { id: Number }`, assign `textContent` on created elements as shown above, or escape text before interpolating it into HTML strings.
 
 When an active route re-renders on a param or query change, any focused control inside the view with an `id` attribute keeps its focus and text selection in the updated DOM.
 
@@ -92,6 +92,7 @@ app.section({
     {
       name: 'issue',
       path: '/projects/:id/issues/:issueId',
+      params: { issueId: Number },
       view: ({ params }) => `<h1>Issue #${params.issueId}</h1>`,
       slots: {
         inspector: ({ params }) => `<p>Details for #${params.issueId}</p>`,

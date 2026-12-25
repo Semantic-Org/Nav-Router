@@ -15,9 +15,17 @@ export const routes = {
   routes: {
     member: {
       path: '/people/:userId',
-      view: ({ params }) => `
-        <h1>${PEOPLE[params.userId]}</h1>
-        <p><code>params.userId</code> is <code>${params.userId}</code>.</p>`,
+      view({ params }) {
+        const heading = document.createElement('h1');
+        heading.textContent = PEOPLE[params.userId] ?? params.userId;
+        const line = document.createElement('p');
+        const label = document.createElement('code');
+        label.textContent = 'params.userId';
+        const value = document.createElement('code');
+        value.textContent = params.userId;
+        line.append(label, ' is ', value, '.');
+        return [heading, line];
+      },
     },
   },
 };
