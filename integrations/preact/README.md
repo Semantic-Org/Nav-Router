@@ -55,12 +55,15 @@ await app.start();
 export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
 ```
 
+In TypeScript an arrow component takes its type on the constant, `const MemberPage: FunctionComponent<ViewContext<'member'>> = ...`, and not on its parameters. **TypeScript** below has both forms and the error the other one gives.
+
 - **Props.** Every layout, view and slot gets `params`, `query`, `data`, `user`, `page`, `route`, `router` and `signal`. List the query keys a view reads in `query`, with their defaults, so a change to one runs the route again.
+- **Data in turn, or together.** A parent's `data` finishes before a child's starts, so the child reads it as `data.team`. Two requests that don't need each other load together when one `data` returns them as an object of promises: `data: ({ params }) => ({ member: loadMember(params.id), posts: loadPosts(params.id) })`.
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
-- **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
-- **Params below a view.** A component under a view says whose params it reads: `useRouter((r) => r.current?.params as Params<'member'> | undefined)`.
+- **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app. Have it answer not found, so that a server sends a 404 for it too: `notFound: { path: '/*', data: ({ notFound }) => notFound() }`, with the page to show in `statusViews: { notFound: NotFound }` on the router. The rest of the path is `params['*']`.
+- **Params below a view.** A component under a view says whose params it reads, and takes them from the page on screen: `useRouter((r) => r.page?.params as Params<'member'> | undefined)`. `r.current` is the address, and it moves on to the next page while this page and its data are still showing.
 - **Layouts.** The child view is `children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./page.jsx'))`.
