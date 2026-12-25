@@ -1,4 +1,4 @@
-// keeps the loose declarations in step with the full ones. TypeScript before 6.0 is handed types/loose/ in
+// keeps the loose declarations in step with the full ones. TypeScript before 5.9 is handed types/loose/ in
 // place of types/, and the two are written by hand. a name, a class member or a type parameter added to one
 // and not the other compiles here and breaks for whoever is on an older TypeScript
 //   node tools/gates/loose-types.js

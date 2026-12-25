@@ -1,9 +1,10 @@
 /*
-  nav-router for TypeScript older than 6.0.
+  nav-router for TypeScript older than 5.9.
 
-  The full declarations read an app's routes from the options `router()` is given, and versions
-  before 6.0 read them wrongly: names go missing and literal paths widen, so correct code is told
-  it is wrong. These declarations read nothing. Every name is a string and every params, query
+  The full declarations read an app's routes from the options `router()` is given. They are run on
+  5.9 and later and on nothing older, and an older version is not promised to read the routes
+  rightly: names can go missing and literal paths widen, so correct code is told it is wrong.
+  These declarations read nothing. Every name is a string and every params, query
   and data is open, so an app compiles on an older TypeScript, without its routes checked.
 
   Everything an app can import from the full declarations is here under the same name. A file

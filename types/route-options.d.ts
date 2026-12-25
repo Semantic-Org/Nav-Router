@@ -1,5 +1,5 @@
 import type { Lazy } from './helpers/lazy.js';
-import type { Matching, ParamsOf, QueryOf, Shown } from './paths.js';
+import type { Copied, Matching, ParamsOf, QueryOf, Shown } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
 import type { Route } from './route.js';
@@ -86,7 +86,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   data: Shown<Above['data'] & DataOf<Options, Returned>>;
   dataAbove: Above['data'];
   dataOwn: DataOf<Options, Returned>;
-  slots: Options extends { slots: infer Slots } ? keyof Slots : never;
+  slots: Options extends unknown ? (Copied<Options> extends { slots: infer Slots } ? keyof Slots : never) : never;
   routes: RoutesOf<Tree>;
 }
 
@@ -98,9 +98,13 @@ type RoutesOf<Tree> = unknown extends Tree ? any : RouteMap<Tree>;
  * @internal The declarations work out a route's params and query with it.
  */
 export interface MatchingOf<Options, Above extends Matching> extends Matching {
-  path: Options extends { path: infer Path extends string } ? Path : Above['path'];
-  params: Options extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'];
-  query: Options extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'];
+  path: Options extends unknown ? (Copied<Options> extends { path: infer Path extends string } ? Path : Above['path']) : never;
+  params: Options extends unknown
+    ? (Copied<Options> extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'])
+    : never;
+  query: Options extends unknown
+    ? (Copied<Options> extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'])
+    : never;
 }
 
 /**
@@ -120,12 +124,13 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
  */
 export type DataOf<Options, Returned = never> = unknown extends Options
   ? ([Returned] extends [never] ? {} : DataReturned<Awaited<Returned>>)
-  : Options extends { data: infer Data }
-    ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
-    : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
-    : Data extends object ? Data
-    : {}
-  : {};
+  : Options extends unknown ? (Copied<Options> extends { data: infer Data }
+      ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
+      : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
+      : Data extends object ? Data
+      : {}
+    : {})
+  : never;
 
 // what a `data` function gave when it was written and nobody has read it: any key. the keys of the routes
 // above keep their types beside it
@@ -335,10 +340,15 @@ export type LayoutContextWith<Read extends Reads = AnyReads> =
   & ViewContextWith<Read>
   & ([SlotContent] extends [never] ? unknown : { [Slot in Read['slots']]?: SlotContent } & SlotProps);
 
-// a filled slot goes to the nearest layout, whatever its name. the slots the layout's own route gives a view
-// are listed by name above, and this takes any other. with no integration there is no content to hand over,
-// `SlotContent` is `unknown`, and a layout is handed nothing more
-type SlotProps = unknown extends SlotContent ? unknown : { [slot: string]: SlotContent | undefined };
+/**
+ * A prop for any slot. A filled slot goes to the nearest layout, whatever its name. The slots the
+ * layout's own route gives a view are listed by name above, and this takes any other. With no
+ * integration there is no content to hand over, `SlotContent` is `unknown`, and a layout is
+ * handed nothing more.
+ *
+ * @internal `LayoutContext` names it, for a layout typed by its route's name.
+ */
+export type SlotProps = unknown extends SlotContent ? unknown : { [slot: string]: SlotContent | undefined };
 
 /**
  * What `onCreated`, `onUpdated` and `onDestroyed` are called with.
@@ -665,7 +675,18 @@ type HookAsWritten<Value, Expected> = Value extends () => void ? Expected : AsWr
   names no key, so an object compared with it where it is written, `data: { plan: 'pro' }`, would
   be told that `plan` is not a known property.
 */
-type DataAsWritten<Value, Expected> = [Value] extends [DataObject] ? Value : HookAsWritten<Value, Expected>;
+type DataAsWritten<Value, Expected> = IsDataObject<Value> extends true ? Value : HookAsWritten<Value, Expected>;
+
+/*
+  Whether what was written as `data` is a plain object. It is asked of a copy of the type, made key
+  by key. TypeScript before 6.0 hands over the type of an object that `Reading` read as if it were
+  still being written, and compared like that every key in it is one that `DataObject` does not know.
+  A copy of a function's type has no keys, so a function is turned away first.
+*/
+type IsDataObject<Value> = unknown extends Value ? false
+  : [Value] extends [Function] ? false
+  : [Shown<Value>] extends [DataObject] ? true
+  : false;
 
 interface Hooks<Read extends Reads, Tree> {
   data: DataObject | ((context: DataContextWith<Read>) => DataResult | Promise<DataResult>);
@@ -705,7 +726,7 @@ export type RouteNode<Options, Above extends Reads, Returned, Keys extends strin
   & { [Key in Keys]?: unknown }
   & {
     data?:
-      | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>
+      | NoInfer<Options extends { data: infer Data } ? (IsDataObject<Data> extends true ? Data : DataObject) : DataObject>
       // `| DataResult` is for a view written before `data`: by then `Returned` is settled as nothing, and
       // what the function returns still has to be taken
       | ((context: NoInfer<DataContextWith<ReadsOf<Options, Above>>>) => Returned | DataResult);

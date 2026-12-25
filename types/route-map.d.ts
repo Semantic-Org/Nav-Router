@@ -1,4 +1,4 @@
-import type { ArgsOf, Matching } from './paths.js';
+import type { ArgsOf, Copied, Matching } from './paths.js';
 import type { AnyReads, Reads, ReadsOf, RootReads } from './route-options.js';
 
 /**
@@ -69,28 +69,34 @@ interface RouteEntry {
   page: Reads;
 }
 
-type NameOf<Options, DefaultName> = Options extends { name: infer Name extends string } ? Name : DefaultName;
+type NameOf<Options, DefaultName> = Options extends unknown
+  ? (Copied<Options> extends { name: infer Name extends string } ? Name : DefaultName)
+  : never;
 
 type Named<Name, Route extends Reads, Page extends Reads> = Name extends string ? { name: Name; route: Route; page: Page }
   : never;
 
 // a route under its own name, an index route under a name of its own, and every route below
-type RouteEntries<Options, Above extends Reads, DefaultName, Tree> =
-  | (Options extends { index: infer Index } ? Named<
+type RouteEntries<Options, Above extends Reads, DefaultName, Tree> = Options extends unknown ? RouteEntriesOfOne<Options, Above, DefaultName, Tree>
+  : never;
+
+// the same for one route, where `Options` is no longer a union
+type RouteEntriesOfOne<Options, Above extends Reads, DefaultName, Tree> =
+  | (Copied<Options> extends { index: infer Index } ? Named<
       NameOf<Options, DefaultName>,
       ReadsOf<Options, Above, Tree>,
       ReadsOf<Index, ReadsOf<Options, Above, Tree>, Tree>
     >
     : Named<NameOf<Options, DefaultName>, ReadsOf<Options, Above, Tree>, ReadsOf<Options, Above, Tree>>)
-  | (Options extends { index: infer Index extends { name: string } }
-    ? Index['name'] extends NameOf<Options, DefaultName> ? never
+  | (Copied<Options> extends { index: infer Index }
+    ? NameOf<Index, never> extends NameOf<Options, DefaultName> ? never
     : Named<
-      Index['name'],
+      NameOf<Index, never>,
       ReadsOf<Index, ReadsOf<Options, Above, Tree>, Tree>,
       ReadsOf<Index, ReadsOf<Options, Above, Tree>, Tree>
     >
     : never)
-  | (Options extends { routes: infer Children } ? ChildEntries<Children, ReadsOf<Options, Above, Tree>, Tree> : never);
+  | (Copied<Options> extends { routes: infer Children } ? ChildEntries<Children, ReadsOf<Options, Above, Tree>, Tree> : never);
 
 type ChildEntries<Children, Above extends Reads, Tree> = Children extends readonly unknown[]
   ? { [Index in keyof Children]: RouteEntries<Children[Index], Above, undefined, Tree> }[number]

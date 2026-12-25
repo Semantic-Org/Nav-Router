@@ -1,6 +1,6 @@
 import { IS_ROUTER } from './internal-helpers/identity.js';
 import type { Navigator } from './navigator.js';
-import type { ArgsOf } from './paths.js';
+import type { ArgsOf, Copied } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { AnyRoutes, RouteMap } from './route-map.js';
 import type {
@@ -829,10 +829,11 @@ export function router<const Tree, const Written>(options?: RouterOptions<Tree, 
  */
 export type RoutesOf<Tree, Written = Tree> = NamedRoutes<unknown extends Written ? Tree : Written>;
 
-type NamedRoutes<Tree> = Tree extends { index: unknown } ? RouteMap<Tree>
-  : Tree extends { routes: infer Children }
-    ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : RouteMap<Tree>
-  : AnyRoutes;
+type NamedRoutes<Tree> = Tree extends unknown ? (Copied<Tree> extends { index: unknown } ? RouteMap<Tree>
+    : Copied<Tree> extends { routes: infer Children }
+      ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : RouteMap<Tree>
+    : AnyRoutes)
+  : never;
 
 /**
  * The same function as `router()`, for a module that exports its own `router`.

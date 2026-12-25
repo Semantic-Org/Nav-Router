@@ -3,7 +3,7 @@ import type { Matching } from './paths.js';
 import type {
   DataContextWith,
   HookContextWith,
-  LayoutContextWith,
+  SlotProps,
   CacheContextWith,
   LifecycleContextWith,
   Reads,
@@ -221,6 +221,13 @@ interface NamedReads<Name extends RouteName> extends Reads {
  */
 export interface ViewContext<Name extends RouteName = any> extends ViewContextWith<NamedReads<Name>> {}
 
+/*
+  A layout's context by name is the view's context and a prop for any slot. `ViewContext` is an
+  interface, which reads nothing of the routes until one of its members is used, and the slots do
+  not depend on the name. So a component can be typed with it as a whole, in the file the routes
+  import: `const TeamLayout: FC<LayoutContext<'team'>> = ...`. Listing the route's own slot names
+  here would read the routes as soon as the type is named, and TypeScript reports a circle.
+*/
 /**
  * What a route's layout is rendered with, by the route's name: the view's context, `children`, and
  * a prop for each named slot that a route fills. Any name is taken, since nothing declares them.
@@ -235,7 +242,7 @@ export interface ViewContext<Name extends RouteName = any> extends ViewContextWi
  *
  * @see {@link https://navrouter.dev/guides/layouts-and-slots/#named-slots Named slots}
  */
-export type LayoutContext<Name extends RouteName = any> = LayoutContextWith<NamedReads<Name>>;
+export type LayoutContext<Name extends RouteName = any> = ViewContext<Name> & SlotProps;
 
 /**
  * What a route's `data` function is called with, by the route's name. Its `parent()` resolves to

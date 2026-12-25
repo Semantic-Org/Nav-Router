@@ -1,4 +1,4 @@
-// the hydrate entry for TypeScript older than 6.0. see loose/index.d.ts for why these read nothing
+// the hydrate entry for TypeScript older than 5.9. see loose/index.d.ts for why these read nothing
 import type { Router } from './index.js';
 
 export interface HydrateOptions {

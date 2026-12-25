@@ -37,7 +37,7 @@
   "module": "src/index.js",
   "types": "types/index.d.ts",
   "typesVersions": {
-    "<6.0": {
+    "<5.9": {
       "types/index.d.ts": [
         "types/loose/index.d.ts"
       ],
@@ -54,24 +54,24 @@
   },
   "exports": {
     ".": {
-      "types@<6.0": "./types/loose/index.d.ts",
+      "types@<5.9": "./types/loose/index.d.ts",
       "types": "./types/index.d.ts",
       "development": "./src/development/index.js",
       "default": "./src/index.js"
     },
     "./reactive": {
-      "types@<6.0": "./types/loose/reactive-router.d.ts",
+      "types@<5.9": "./types/loose/reactive-router.d.ts",
       "types": "./types/reactive-router.d.ts",
       "development": "./src/development/reactive.js",
       "default": "./src/reactive-router.js"
     },
     "./hydrate": {
-      "types@<6.0": "./types/loose/hydrate.d.ts",
+      "types@<5.9": "./types/loose/hydrate.d.ts",
       "types": "./types/hydrate.d.ts",
       "default": "./src/hydrate.js"
     },
     "./server": {
-      "types@<6.0": "./types/loose/server.d.ts",
+      "types@<5.9": "./types/loose/server.d.ts",
       "types": "./types/server.d.ts",
       "default": "./src/server.js"
     },
