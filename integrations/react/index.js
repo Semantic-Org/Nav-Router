@@ -17,6 +17,7 @@ const rootViews = new Set();
 let endedViews = null;
 
 // what a router's top view goes in while a RouterView shows it, in an app that has its own react root
+// null once the RouterView was taken away
 const places = new WeakMap();
 
 // the top view's component. its layout effect fires once the root's render is on screen
@@ -195,7 +196,8 @@ export class ReactRouter extends Router {
   // the helpers read this router before it starts, for a header that renders beside its RouterView
   constructor(options) {
     super(options);
-    if (!getRouter()?.navigator?.attached) {
+    const current = getRouter();
+    if (!current || places.get(current) === null) {
       setRouter(this);
     }
   }
@@ -248,7 +250,7 @@ const leavePlace = (router) => {
   const place = places.get(router);
   if (place) {
     router.stop();
-    places.delete(router);
+    places.set(router, null);
     rootViews.delete(place);
     // a page still suspended is waited for no longer
     place.shown();
@@ -270,7 +272,7 @@ export const RouterView = ({ router }) => {
     if (isPlace()) {
       return;
     }
-    if (router.navigator.attached && !places.has(router)) {
+    if (router.navigator.attached && !places.get(router)) {
       throw new Error('RouterView: it starts the router itself, so remove the call to start()');
     }
     // the same router in another RouterView moves here
