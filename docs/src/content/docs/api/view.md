@@ -3,7 +3,7 @@ title: View
 kind: class
 lede: Renders and updates route views inside DOM slots or UI framework component trees.
 import: import { View, DomView } from 'nav-router'
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 :::entry
@@ -18,7 +18,7 @@ class CustomView extends View {
 }
 ```
 
-Base adapter class for rendering a route's views and layouts onto the page. Plain JavaScript apps use [`DomView`](#domview) by default; UI framework integrations extend `View` and assign `static View` on their [`Router`](/api/router/) or [`ReactiveRouter`](/api/reactive-router/) subclass.
+Base adapter class for rendering a route's views and layouts onto the page. Plain JavaScript apps use [`DomView`](#domview) by default, while framework integrations assign their own subclass to `Router.View`.
 :::
 
 :::entry
@@ -28,10 +28,10 @@ Base adapter class for rendering a route's views and layouts onto the page. Plai
 static place = 'anchor' // 'anchor' | 'element'
 ```
 
-Controls how `View` prepares the DOM container returned by `findSlot()`:
+Controls how the adapter prepares the DOM container returned by `findSlot()`:
 
-- **`'anchor'`** (default) — inserts paired boundary text nodes inside `target` and passes the closing node as `anchor` to `create()`, leaving sibling nodes untouched (used by `DomView` and `@nav-router/solid`).
-- **`'element'`** — hands `target` directly to `create()` without boundary nodes so a framework root can own the container (used by `@nav-router/react`).
+- **`'anchor'`** — Default mode. Inserts paired boundary nodes inside `target` and passes the closing node to `create()`, leaving sibling nodes untouched.
+- **`'element'`** — Hands `target` directly to `create()` without boundary nodes so a framework root can own the container.
 :::
 
 ## Properties
@@ -41,6 +41,7 @@ Controls how `View` prepares the DOM container returned by `findSlot()`:
 | `router` | `Router` | Owning [`Router`](/api/router/) instance. |
 | `route` | `Route` | [`Route`](/api/route/) whose context started this view. |
 | `view` | `unknown` | Resolved view function, component, or node from the route configuration. |
+| `context` | `object` | Render context most recently passed to this view. |
 | `parent` | `View \| null` | Nearest rendered ancestor layout `View`, or `null` at the mount root. |
 | `ancestors` | `View[]` | Rendered ancestor layout `View` instances, nearest first. |
 | `slot` | `string \| undefined` | Named slot key when filling `route.slots`, or `undefined` for the default slot. |
@@ -56,7 +57,7 @@ Controls how `View` prepares the DOM container returned by `findSlot()`:
 view.create({ view, context, target, anchor, element })
 ```
 
-Mounts `view` into `target` (inserting before `anchor` when `View.place` is `'anchor'`).
+Mounts the resolved view into `target`, inserting before `anchor` in anchor mode.
 
 **Parameters**
 
@@ -66,13 +67,13 @@ Mounts `view` into `target` (inserting before `anchor` when `View.place` is `'an
   description: Resolved view function, component, or DOM value.
 - name: context
   type: object
-  description: Render context containing `route`, `router`, `params`, `query`, `data`, `user`, `signal`, `activeRoutes`, and `page`.
+  description: Render context providing route parameters, query values, loaded `data`, and page state.
 - name: target
   type: "Node | unknown"
   description: Container returned by `findSlot()`.
 - name: anchor
-  type: "Text | undefined"
-  description: Closing boundary text node to insert before when `View.place` is `'anchor'`.
+  type: "Node | undefined"
+  description: Closing boundary node to insert before in `'anchor'` mode.
 - name: element
   type: "Node | unknown"
   description: Alias for `target`.
@@ -86,7 +87,7 @@ Mounts `view` into `target` (inserting before `anchor` when `View.place` is `'an
 view.update(context)
 ```
 
-Updates a mounted view when route parameters, query values, or ancestor `data` change. Return `undefined` when updating in place, or return a replacement `View` instance if the view was recreated.
+Updates a mounted view when route parameters, query values, or loaded data change. Return nothing when updating in place, or return a replacement `View` instance when recreated.
 :::
 
 :::entry
@@ -96,7 +97,7 @@ Updates a mounted view when route parameters, query values, or ancestor `data` c
 view.destroy()
 ```
 
-Unmounts the view when its route deactivates or swaps views. Subclasses dispose their framework root first, then call `super.destroy()` to remove rendered DOM nodes and restore any `<slot>` fallback content.
+Unmounts the view when its route leaves the page or swaps views. Dispose any framework root first, then call `super.destroy()` to remove rendered nodes and restore slot fallback content.
 :::
 
 :::entry
@@ -106,7 +107,7 @@ Unmounts the view when its route deactivates or swaps views. Subclasses dispose 
 view.findSlot()
 ```
 
-Locates the container this view mounts into. By default, returns the `mount` element at the root, or searches ancestor layout DOM (including open `shadowRoot` trees) for `<slot>` or `<slot name="...">`. Override `findSlot()` when your framework passes slots as component props instead of `<slot>` elements.
+Locates the container this view mounts into. Returns the root `mount` element, or searches ancestor layouts and open shadow roots for a matching `<slot>` element. Override this method when your framework passes slots as component props.
 :::
 
 ## Built-in DOM view
@@ -118,16 +119,16 @@ Locates the container this view mounts into. By default, returns the `mount` ele
 Router.View // DomView in browsers, null when document is undefined
 ```
 
-Default `Router.View` built into `nav-router` core. `DomView` renders an HTML string, `Node`, `DocumentFragment`, array of `Node` values, or a `(context) => ...` function returning any of those, and projects nested views into `<slot>` and `<slot name="...">` elements (including Web Component shadow roots).
+Default browser view adapter assigned to `Router.View`. Renders an HTML string, DOM node, fragment, or function returning markup, and projects nested views into `<slot>` elements across light and shadow DOM.
 
-On `update(context)`, `DomView` re-renders in place and restores focus and text selection when the previously focused control has an `id`.
+Re-renders in place on updates and restores focus and text selection when the focused control has an `id`.
 
 **Example**
 
 ```js
-import { router } from 'nav-router';
+import { createRouter, href } from 'nav-router';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   layout: () => `
     <aside><slot name="sidebar">Default sidebar</slot></aside>
@@ -138,17 +139,9 @@ const app = router({
       name: 'team',
       path: '/teams/:org',
       slots: {
-        sidebar({ params }) {
-          const nav = document.createElement('nav');
-          nav.textContent = `${params.org} menu`;
-          return nav;
-        },
+        sidebar: ({ params }) => `<nav><a href="${href('team', { org: params.org })}">${params.org}</a></nav>`,
       },
-      view({ params }) {
-        const heading = document.createElement('h1');
-        heading.textContent = `Team ${params.org}`;
-        return heading;
-      },
+      view: ({ params }) => `<h1>Team ${params.org}</h1>`,
     },
   ],
 });

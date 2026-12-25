@@ -1,46 +1,46 @@
 ---
 title: Writing an integration
-lede: This guide covers how framework packages connect component rendering and reactivity to `nav-router`.
-updated: 2026-12-24
+lede: This guide covers how framework packages connect component rendering and signal reactivity to the router.
+updated: 2026-12-25
 ---
 
 ## The extension seam
 
-A framework integration pairs two classes:
+A framework integration connects your UI runtime to the router through two classes:
 
-- **A [`View`](/api/view/) subclass** that mounts and updates framework components inside their target slots, then disposes them on teardown.
-- **A [`Router`](/api/router/) or [`ReactiveRouter`](/api/reactive-router/) subclass** that sets `static View` and coordinates batching or signal tracking.
+- **A [`View`](/api/view/) subclass** that mounts, updates, and disposes framework components inside their target slots
+- **A [`Router`](/api/router/) or [`ReactiveRouter`](/api/reactive-router/) subclass** that assigns `static View` and coordinates batching or signal tracking
 
-:::note
-There are official packages for React, Preact, Solid, Vue, and Svelte. Build a custom integration when targeting another UI runtime or an internal component layer.
+:::note[Official integrations]
+Official packages already ship for React, Preact, Solid, Vue, and Svelte. Write a custom integration when targeting another UI runtime or an internal component layer.
 :::
 
-## Subclassing `View`
+## Subclassing View
 
-Extend [`View`](/api/view/) from `'nav-router'` and set `static place` to match how your framework mounts into the DOM:
+Extend [`View`](/api/view/) and set `static place` to match how your framework mounts into the DOM:
 
-- **`'anchor'` (default)** — `View` inserts empty text-node anchors inside the target (`mount` or a `<slot>` element) and passes `target` and `anchor` to `create()`. Layouts write native `<slot>` and `<slot name="...">` elements in the DOM, as `@nav-router/solid` does.
-- **`'element'`** — `View` hands the container `element` directly to `create()` without text anchors, fitting frameworks like React that mount a root onto a dedicated element.
+- **`'anchor'`** — the default mode used by `DomView`, inserting empty boundary text nodes inside the mount or `<slot>` element and passing `target` and `anchor` to `create()`
+- **`'element'`** — hands the container `element` directly to `create()` without text anchors, fitting component runtimes that mount a root onto a container element
 
-Implement the lifecycle methods on your `View` subclass:
+Add the view lifecycle methods on your subclass:
 
-- **`create(options)`** — receives `view`, `context`, `target`, `anchor`, and `element`, and mounts the component.
-- **`update(context)`** — passes new route `context` to the mounted component (or returns a replacement `View` instance).
-- **`destroy()`** — unmounts or disposes framework state, then calls `super.destroy()` so `View` removes DOM anchors and restores any `<slot>` fallback nodes.
-- **`findSlot()`** *(optional)* — override when nested layouts pass child views through your framework's component tree rather than DOM `<slot>` elements.
+- **`create(options)`** — receives `view`, `context`, `target`, `anchor`, and `element`, and mounts the component
+- **`update(context)`** — delivers updated route context to the mounted component, or returns a replacement `View` instance
+- **`destroy()`** — disposes framework state and calls `super.destroy()` last so `View` removes DOM anchors and restores `<slot>` fallback nodes
+- **`findSlot()`** — optional hook for frameworks whose nested layouts pass child views as component props rather than DOM `<slot>` elements
 
-`@nav-router/react` overrides `findSlot()` to return the parent `ReactView` when inside a layout, falling back to `super.findSlot()` only at `mount`. That keeps the entire page inside a single React root so React Context flows across nested layouts while child views arrive as `children` or named slot props.
+For example, `@nav-router/react` returns the parent layout view when finding a child slot, keeping the entire page under one React root so context flows across nested layouts.
 
-## Choosing `Router` vs. `ReactiveRouter`
+## Choosing Router vs. ReactiveRouter
 
 Pick the router base class that matches how your framework updates rendered components.
 
 ### Snapshot and virtual-DOM frameworks
 
-Extend [`Router`](/api/router/) from `'nav-router'` when components re-render from immutable props or external store subscriptions:
+Extend [`Router`](/api/router/) when components re-render from immutable props or external store subscriptions:
 
 ```js title="custom-router.js"
-import { getRouter, Router, View } from 'nav-router';
+import { Router, View } from 'nav-router';
 
 export class CustomView extends View {
   static place = 'element';
@@ -68,18 +68,18 @@ export class CustomRouter extends Router {
 }
 ```
 
-Override `batch(fn)` (such as `flushSync` in React) when multi-view updates should commit together, and pair `getRouter()` with `router.subscribe(listener)` to expose hooks like `useRouter(selector)`.
+Override `batch(fn)` when multi-view updates should flush together, and subscribe to router updates with `router.subscribe()` to power selector hooks.
 
 ### Signal-based frameworks
 
-Extend [`ReactiveRouter`](/api/reactive-router/) from `'nav-router/reactive'` when your framework tracks fine-grained signals. Supply the four reactivity hooks on your router subclass:
+Extend [`ReactiveRouter`](/api/reactive-router/) from `nav-router/reactive` when your framework tracks fine-grained signals. Add the four reactivity primitives on your router subclass:
 
-- **`createSignal(value, { equals })`** — returns `{ get, set, peek }` using the provided `equals` comparator.
-- **`createReaction(fn)`** — runs `fn(isFirst)` immediately (`true` on the initial pass, `false` on re-runs) whenever tracked reads change, returning a `dispose` function.
-- **`untrack(fn)`** — executes `fn()` without tracking dependencies.
-- **`batch(fn)`** — coalesces signal writes inside `fn()`.
+- **`createSignal(value, { equals })`** — returns `{ get, set, peek }` using the provided `equals` comparator
+- **`createReaction(fn)`** — runs `fn(isFirst)` immediately and re-runs whenever tracked reads change, returning a cleanup function
+- **`untrack(fn)`** — executes `fn()` without recording signal dependencies
+- **`batch(fn)`** — coalesces multiple signal writes inside `fn()`
 
-Inside `View.prototype.create()`, call `router.liveContext(context)` to convert static route context into `{ context: props, update }`. Properties on `props` (`params`, `query`, `user`, `page`, and per-key `data`) are reactive getters, so reading `props.data.team` tracks only `team` without re-creating kept layouts:
+Inside your view's `create()` method, call `this.router.liveContext(context)` to wrap route values in per-key reactive getters so reading a single data property never re-renders kept parent layouts:
 
 ```js title="signal-router.js"
 import { View } from 'nav-router';
@@ -114,54 +114,49 @@ export class SignalRouter extends ReactiveRouter {
 
 ## Extension points
 
-These are the extension points an integration or plugin is meant to override. The list is not a promise yet: it can still change before 1.0, and is settled then. Any other member of these classes can change in any release. The wording of error messages and development warnings can change too, so don't match on their text.
+These methods and properties form the supported extension surface for custom integrations and plugins. Unlisted fields on router and view instances are internal implementation details.
 
 ### Views
 
-Override these on your `View` subclass:
+Override these members on your `View` subclass:
 
-- **`static place`** when your framework needs an element of its own to mount into.
-- **`create()`** to mount the component.
-- **`update()`** to give the mounted component its new context.
-- **`destroy()`** to unmount it. Call `super.destroy()` last.
-- **`findSlot()`** when your layouts take slots as props or components, not `<slot>` elements. Call `findLayout()` to get the layout this view goes in. When it returns `null`, return `super.findSlot()`.
-- **`fail()`** to remove a view that threw from your component tree. Call `super.fail(error)` first, which passes the error to `onError`. Your framework's error boundary should call `fail(error)` too.
+- **`static place`** — set to `'element'` when your runtime mounts onto a dedicated container element
+- **`create()`** — mount the component into its target slot
+- **`update()`** — pass updated route context to the mounted component
+- **`destroy()`** — unmount the component and call `super.destroy()` last
+- **`findSlot()`** — route child views through component props using `this.findLayout()`, falling back to `super.findSlot()` at the root mount
+- **`fail(error)`** — detach a view that threw during rendering; call `super.fail(error)` first to report the error and swap in any error status view
 
 ### Routers
 
-Override these on your `Router` or `ReactiveRouter` subclass:
+Override these members on your router subclass:
 
-- **`static View`** to choose the `View` subclass your router renders with.
-- **`batch()`** to group updates into one render. If your framework renders later, return a promise and the router waits for it before it calls `onRender` and restores scroll.
-- **`createSignal()`** and **`createReaction()`** to supply your framework's signals. `ReactiveRouter` requires both.
-- **`untrack()`** to read signals without tracking them.
-- **`start()`** and **`stop()`** to set up and clean up anything that lasts as long as the router.
-
-With `ReactiveRouter`, call `liveContext()` in your view's `create()` to get a context that updates in place.
+- **`static View`** — assign the `View` subclass used to render layouts, slots, pages, and status views
+- **`batch(fn)`** — group multi-view updates into one render, returning a promise when your runtime flushes asynchronously so scroll restoration and `onRender` wait for the DOM
+- **`createSignal()` and `createReaction()`** — connect your runtime's reactive primitives on a `ReactiveRouter` subclass
+- **`untrack(fn)`** — run callbacks without tracking reactive reads
+- **`start()` and `stop()`** — manage resources tied to the started router lifetime
 
 ### Plugins
 
-Wrap these on `Router.prototype` and pass every argument on to the original method, as [Writing a plugin](/guides/writing-a-plugin/) shows:
+Wrap these public lifecycle methods on `Router.prototype` and forward arguments to the original implementation, as shown in [Writing a plugin](/guides/writing-a-plugin/):
 
-- **`start()`** and **`stop()`** to add and remove listeners or elements.
-- **`intercepted()`** to run code when a navigation starts.
-- **`settled()`** and **`failed()`** to run code when it finishes, or when it fails or is cancelled.
-- **`applyCascade()`** to run code around the change from one page to the next, such as a view transition.
-- **`renderPage()`** to run code before or after a page or its loading view renders.
-- **`onRouteCreated()`**, **`onRouteUpdated()`** and **`onRouteDestroyed()`** to run code as each route enters, updates and leaves the page.
+- **`start()` and `stop()`** — attach and clean up listeners or resources
+- **`intercepted()`**, **`settled()`**, and **`failed()`** — observe navigation start, completion, and failure or cancellation
+- **`applyCascade()`** — wrap page state commits and DOM transitions
+- **`renderPage()`** — run logic around page and loading view renders
+- **`onRouteCreated()`**, **`onRouteUpdated()`**, and **`onRouteDestroyed()`** — track individual route activation, updates, and teardown
 
-Add your plugin's settings to `Router.defaults`, and call `evaluateHook()` to read a route option that can be a function. To listen for events on links, wrap **`attach()`** and **`detach()`** on `Navigator.prototype`.
-
-The plugins in `@nav-router/plugins` also wrap methods that aren't listed here. They require the exact version of `nav-router` they were released with, so don't rely on those methods in your own plugin.
+Register plugin settings on `Router.defaults` and evaluate functional route options through `evaluateHook()`.
 
 ## Package exports
 
-Re-export `'nav-router'` alongside a `router` factory so applications import `router`, `navigate`, `href`, and `update` from a single package entry point:
+Re-export `nav-router` alongside a `createRouter` factory so applications import their router and navigation helpers from one package:
 
 ```js title="index.js"
 export * from 'nav-router';
 export { SignalRouter, SignalView };
 
 export const signalRouter = (options) => new SignalRouter(options);
-export { signalRouter as router };
+export { signalRouter as createRouter, signalRouter as router };
 ```

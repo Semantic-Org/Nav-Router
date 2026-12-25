@@ -1,25 +1,24 @@
 ---
 title: Views and slots
 lede: This guide covers how Vanilla JS routes render HTML or DOM nodes into `<slot>` layouts and manage route lifecycles.
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Returning HTML or DOM nodes
 
-Plain DOM rendering is built into `nav-router`. On any `view`, `layout`, `slots` entry, or `statusViews` handler, pass a function (or static value) returning whichever format fits your page:
+Plain DOM rendering is built into `nav-router`. Any view, layout, named slot, or status view can return markup or live DOM nodes:
 
-- **HTML string** — parsed via `<template>`, supporting a single root element or sibling elements
-- **`Element` or `Node`** — built with `document.createElement()` when wiring properties or event handlers directly
-- **`DocumentFragment`** (or an array of `Node` instances) — inserted in order without adding a wrapper element
+- **HTML string:** parsed through a `<template>` element, supporting a single root or sibling nodes.
+- **DOM element:** created with `document.createElement()` when setting properties or attaching event listeners directly.
+- **`DocumentFragment` or node array:** inserted in order without adding an extra wrapper element.
 
 ```js title="routes.js"
-import { router } from 'nav-router';
+import { createRouter } from 'nav-router';
 
-const app = router({
+export const router = createRouter({
   mount: '#app',
-  routes: [
-    {
-      name: 'post',
+  routes: {
+    post: {
       path: '/blog/:slug',
       async data({ params, signal }) {
         const res = await fetch(`/api/posts/${params.slug}`, { signal });
@@ -33,28 +32,26 @@ const app = router({
         return article;
       },
     },
-  ],
+  },
 });
 
-await app.start();
+await router.start();
 ```
 
-Route `params` and `query` values are decoded from the URL and anyone can craft a link, so treat them as untrusted input: coerce numeric IDs with `params: { id: Number }`, assign `textContent` on created elements as shown above, or escape text before interpolating it into HTML strings.
+Treat URL parameters and query values as untrusted user input. Coerce numeric IDs in `params`, assign `textContent` on created elements, or escape strings before interpolating them into HTML markup.
 
-When an active route re-renders on a param or query change, any focused control inside the view with an `id` attribute keeps its focus and text selection in the updated DOM.
+When an active route re-renders on a parameter or query update, any focused form control with an `id` attribute keeps its focus and text selection.
 
 ## View context
 
 Every view, layout, slot, and status view function receives one context object:
 
-- **`params` and `query`** — coerced path parameters and query values for the active URL
-- **`data`** — merged data from ancestor routes down to the route owning this view
-- **`user`** — the current user from `identity` or `router.user`
-- **`page`** — the rendered page object (`page.url`, `page.status`, `page.title`, and `page.error`)
-- **`route` and `router`** — the owning [`Route`](/api/route/) and [`Router`](/api/router/) instances
-- **`signal`** — `AbortSignal` (`route.abortSignal`) that aborts when the route leaves the page
+- **`params` and `query`:** coerced path parameters and query values for the active URL.
+- **`data` and `user`:** merged data from ancestor routes down to this route alongside the current user.
+- **`page`:** the rendered page snapshot, including status, title, URL, and any thrown error.
+- **`route` and `signal`:** the active [route](/api/route/) instance and an abort signal that cancels when the route leaves.
 
-Status views read `page.url` or `page.error` from `page`:
+Status views read the requested URL or thrown error from `page`:
 
 ```js title="routes.js"
 statusViews: {
@@ -63,17 +60,17 @@ statusViews: {
 }
 ```
 
-## Layouts and `<slot>` outlets
+## Layouts and slot outlets
 
-Layouts place child views using native `<slot>` elements:
+Layouts place child views using native HTML `<slot>` elements:
 
-- **`<slot></slot>`** renders the active child layout or leaf `view`.
-- **`<slot name="inspector"></slot>`** renders a matching `slots.inspector` view declared on the route or any active child route beneath it.
+- **`<slot></slot>`** renders the active child layout or leaf view.
+- **`<slot name="inspector"></slot>`** renders a matching `slots.inspector` view from an active route.
 
-Children placed inside a `<slot>` act as fallback content. They stay visible when no active route fills that slot, and return automatically when leaving a child route that filled it (or when a deeper route clears a parent slot with `slots: { inspector: null }`):
+Nodes placed inside a `<slot>` act as fallback content when no active route fills that outlet, and return automatically when a deeper route clears the slot with `null`:
 
 ```js title="routes.js"
-app.section({
+router.section({
   path: '/projects/:id',
   layout: () => `
     <div class="workspace">
@@ -83,14 +80,12 @@ app.section({
       </aside>
     </div>
   `,
-  routes: [
-    {
-      name: 'issues',
+  routes: {
+    issues: {
       path: '/projects/:id/issues',
       view: () => '<h1>Issues</h1>',
     },
-    {
-      name: 'issue',
+    issue: {
       path: '/projects/:id/issues/:issueId',
       params: { issueId: Number },
       view: ({ params }) => `<h1>Issue #${params.issueId}</h1>`,
@@ -98,19 +93,19 @@ app.section({
         inspector: ({ params }) => `<p>Details for #${params.issueId}</p>`,
       },
     },
-  ],
+  },
 });
 ```
 
-Navigating from `/projects/acme/issues` to `/projects/acme/issues/42` keeps `.workspace` mounted while swapping `<main>` and `<aside>`.
+Navigating between the issue list and an individual issue keeps `.workspace` mounted while swapping only the active slot contents.
 
 ## Route lifecycles and cleanup
 
-Use `onCreated`, `onUpdated`, and `onDestroyed` on a route to manage imperative DOM listeners or third-party widgets. Each callback receives `params`, `query`, `data`, `previous`, `route`, `router`, `abortSignal`, `timeout`, and `interval`:
+Use lifecycle callbacks on a route to manage imperative DOM listeners or third-party widgets. Each callback receives the active route context along with an abort signal and timer helpers:
 
-- **`abortSignal`** aborts when the route deactivates — pass `{ signal: abortSignal }` to `addEventListener()` for automatic listener cleanup.
-- **`timeout(fn, ms)` and `interval(fn, ms)`** schedule timers (also available on `route.timeout()` and `route.interval()`) that clear automatically on deactivation.
-- **`onDestroyed`** runs right before the route's DOM nodes are removed so widgets can measure or clean up live elements.
+- **`onCreated` and `abortSignal`:** pass `{ signal: abortSignal }` to event listeners so they detach automatically when the route leaves.
+- **`timeout()` and `interval()`:** schedule timers that clear automatically when the route deactivates.
+- **`onDestroyed`:** runs right before the route's DOM nodes leave the document so widgets can clean up live elements.
 
 ```js title="routes.js"
 {
@@ -129,6 +124,6 @@ Use `onCreated`, `onUpdated`, and `onDestroyed` on a route to manage imperative 
 }
 ```
 
-:::note
-`onUpdated` replaces a Vanilla JS view's DOM nodes without aborting `abortSignal`. Wire element-level listeners inside `view()` via `document.createElement()`, or delegate on `document` once in `onCreated` with `{ signal: abortSignal }`.
+:::note[Listeners across route updates]
+Updating an active Vanilla JS route replaces its DOM nodes without firing `abortSignal`. Attach element listeners inside your view function, or delegate on the document once in `onCreated`.
 :::

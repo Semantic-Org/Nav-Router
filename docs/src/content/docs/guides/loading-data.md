@@ -1,17 +1,19 @@
 ---
 title: Loading data
 lede: This guide covers how to fetch data before a page renders and share it across nested layouts.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Page data
 
-Before rendering a page, you often need to fetch data from an API. Add a `data` function to the route, and the object it returns is passed to your view as `data`:
+Add a `data` function to a route to fetch records from an API before rendering. The object it returns is passed to your view on its props:
 
-```js for="core" label="routes.js"
-import { router } from 'nav-router';
+```js for="core" label="Vanilla JS"
+// routes.js
+import { createRouter } from 'nav-router';
+import { PostPage } from './views.js';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   routes: [
     {
@@ -21,12 +23,7 @@ const app = router({
         const res = await fetch(`/api/posts/${params.slug}`, { signal });
         return { post: await res.json() };
       },
-      view: ({ data }) => `
-        <article>
-          <h1>${data.post.title}</h1>
-          <div>${data.post.body}</div>
-        </article>
-      `,
+      view: PostPage,
     },
   ],
 });
@@ -34,10 +31,11 @@ const app = router({
 await app.start();
 ```
 
-```jsx for="react" label="routes.jsx"
-import { router } from '@nav-router/react';
+```jsx for="react" label="React"
+// routes.jsx
+import { createRouter } from '@nav-router/react';
 
-function Post({ data }) {
+function PostPage({ data }) {
   return (
     <article>
       <h1>{data.post.title}</h1>
@@ -46,7 +44,7 @@ function Post({ data }) {
   );
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   routes: [
     {
@@ -56,7 +54,7 @@ const app = router({
         const res = await fetch(`/api/posts/${params.slug}`, { signal });
         return { post: await res.json() };
       },
-      view: Post,
+      view: PostPage,
     },
   ],
 });
@@ -64,10 +62,42 @@ const app = router({
 await app.start();
 ```
 
-```tsx for="solid" label="routes.tsx"
-import { router } from '@nav-router/solid';
+```jsx for="preact" label="Preact"
+// routes.jsx
+import { createRouter } from '@nav-router/preact';
 
-function Post(props) {
+function PostPage({ data }) {
+  return (
+    <article>
+      <h1>{data.post.title}</h1>
+      <div>{data.post.body}</div>
+    </article>
+  );
+}
+
+const app = createRouter({
+  mount: '#app',
+  routes: [
+    {
+      name: 'post',
+      path: '/blog/:slug',
+      async data({ params, signal }) {
+        const res = await fetch(`/api/posts/${params.slug}`, { signal });
+        return { post: await res.json() };
+      },
+      view: PostPage,
+    },
+  ],
+});
+
+await app.start();
+```
+
+```jsx for="solid" label="Solid"
+// routes.jsx
+import { createRouter } from '@nav-router/solid';
+
+function PostPage(props) {
   return (
     <article>
       <h1>{props.data.post.title}</h1>
@@ -76,7 +106,7 @@ function Post(props) {
   );
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   routes: [
     {
@@ -86,7 +116,7 @@ const app = router({
         const res = await fetch(`/api/posts/${params.slug}`, { signal });
         return { post: await res.json() };
       },
-      view: Post,
+      view: PostPage,
     },
   ],
 });
@@ -94,15 +124,93 @@ const app = router({
 await app.start();
 ```
 
-`data` resolves before `Post` renders, so your view can read `data.post` directly without its own loading state or null checks. Fast responses swap cleanly once ready; slower loads can show a loading view (see [Loading states](/guides/loading-states/)).
+```js for="vue" label="Vue"
+// routes.js
+import { createRouter } from '@nav-router/vue';
+import PostPage from './PostPage.vue';
+
+const app = createRouter({
+  mount: '#app',
+  routes: [
+    {
+      name: 'post',
+      path: '/blog/:slug',
+      async data({ params, signal }) {
+        const res = await fetch(`/api/posts/${params.slug}`, { signal });
+        return { post: await res.json() };
+      },
+      view: PostPage,
+    },
+  ],
+});
+
+await app.start();
+```
+
+```js for="svelte" label="Svelte"
+// routes.js
+import { createRouter } from '@nav-router/svelte';
+import PostPage from './PostPage.svelte';
+
+const app = createRouter({
+  mount: '#app',
+  routes: [
+    {
+      name: 'post',
+      path: '/blog/:slug',
+      async data({ params, signal }) {
+        const res = await fetch(`/api/posts/${params.slug}`, { signal });
+        return { post: await res.json() };
+      },
+      view: PostPage,
+    },
+  ],
+});
+
+await app.start();
+```
+
+:::for[vue]
+Each Vue view is a component that declares the route props it reads:
+
+```vue title="PostPage.vue"
+<script setup>
+defineProps(['data']);
+</script>
+
+<template>
+  <article>
+    <h1>{{ data.post.title }}</h1>
+    <div>{{ data.post.body }}</div>
+  </article>
+</template>
+```
+:::
+
+:::for[svelte]
+Each Svelte view reads route props through `$props()`:
+
+```svelte title="PostPage.svelte"
+<script>
+  let { data } = $props();
+</script>
+
+<article>
+  <h1>{data.post.title}</h1>
+  <div>{data.post.body}</div>
+</article>
+```
+:::
+
+The loader resolves before the view mounts, so templates can read `data.post` directly without local loading flags. Fast responses swap cleanly, while slower loads can show a fallback from [Loading states and errors](/guides/loading-states/).
 
 :::tip[Reading props in Solid]{for="solid"}
-`props` properties are reactive getters in `@nav-router/solid`. Read `props.data.post` inside JSX or reactive expressions rather than destructuring `props` at the top of the component.
+Route props in `@nav-router/solid` are reactive getters. Read `props.data` inside JSX rather than destructuring props at the top of your component.
 :::
 
 ## Using URL parameters
 
-Path segments and query parameters arrive on the `data` argument with any defaults and type conversions already applied:
+Path segments and query parameters arrive on the loader context with defaults and type conversions already applied:
 
 ```js title="routes.js"
 {
@@ -120,34 +228,37 @@ Path segments and query parameters arrive on the `data` argument with any defaul
 }
 ```
 
-A query key that the URL may repeat, such as `?tag=ui&tag=bug`, is declared as a list and reads as one:
+Declare repeated query keys like `?tags=ui&tags=bug` with an array type so they always parse as a list:
 
 ```js
 query: {
-  tag: [String], // ['ui', 'bug'], and [] when the URL has none
-},
+  tags: [String], // ['ui', 'bug'], or [] when omitted
+}
 ```
 
-Passing a list to [`href()`](/api/router/#href) or [`navigate()`](/api/router/#navigate) writes such a URL: `navigate('issues', { tag: ['ui', 'bug'] })`. A key that isn't declared as a list reads as its last value.
+Passing an array to [`href()`](/api/router/#href) or [`navigate()`](/api/router/#navigate) writes each item back to the query string. Undeclared repeated keys resolve to their last value instead.
 
-Alongside `params` and `query`, the `data` argument includes:
+Alongside `params` and `query`, the loader context includes four helpers:
 
-- **`signal`** — `AbortSignal` tied to this navigation; pass it to `fetch()` so stale requests cancel automatically when a user clicks quickly through links
-- **`user`** — the current user from `identity` or `router.user`
-- **`parent()`** — a promise of the data that parent routes load, for a route that [needs it](#layout-data)
-- **`notFound`** — renders `statusViews.notFound` when a record doesn't exist
+- **`signal`** — `AbortSignal` for the active navigation; pass it to `fetch()` so superseded requests cancel automatically
+- **`user`** — active user resolved from `identity` or `router.user`
+- **`parent()`** — promise resolving to merged ancestor data when a child route [depends on it](#layout-data)
+- **`notFound()`** — renders the nearest `statusViews.notFound` view when a record does not exist
 
 ## Layout data
 
-When a section and its child pages need the same record, put `data` on the section. Its return value is available to the section's layout as well as every child route beneath it:
+When a section and its child pages share a record, attach `data` to the section. Every route [guard](/guides/guards/) in the matched branch completes before any loader starts:
 
-```js title="routes.js"
+```js for="core" label="Vanilla JS"
+// routes.js
+import { createRouter } from 'nav-router';
+import { MemberPage, TeamLayout } from './views.js';
+
+const app = createRouter({ mount: '#app' });
+
 app.section({
   path: '/teams/:org',
-  layout: ({ data }) => `
-    <header>${data.team.name}</header>
-    <main><slot></slot></main>
-  `,
+  layout: TeamLayout,
   async data({ params, signal }) {
     const res = await fetch(`/api/teams/${params.org}`, { signal });
     return { team: await res.json() };
@@ -161,24 +272,207 @@ app.section({
         const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
         return { member: await res.json() };
       },
-      view: ({ data }) => `<h1>${data.member.name} (${data.team.name})</h1>`,
+      view: MemberPage,
     },
   ],
 });
 ```
 
-A view reads the team as `data.team`, next to its own data. A `data` function runs before all of it is there, so it asks with `await parent()`. Going from one member to the next, the team is already loaded and `parent()` answers at once.
+```jsx for="react" label="React"
+// routes.jsx
+import { createRouter } from '@nav-router/react';
 
-- A route that doesn't call `parent()` doesn't wait for the routes above it.
-- If a child route returns the same key as a parent, the child's value wins for that route and anything below it.
-- `data` can also be a plain object (such as `data: { fullWidth: true }`) for static route metadata.
-- Merged data from every active route on the page is available on `router.page.data`.
+function TeamLayout({ data, children }) {
+  return (
+    <>
+      <header>{data.team.name}</header>
+      <main>{children}</main>
+    </>
+  );
+}
+
+function MemberPage({ data }) {
+  return <h1>{data.member.name} — {data.team.name}</h1>;
+}
+
+const app = createRouter({ mount: '#app' });
+
+app.section({
+  path: '/teams/:org',
+  layout: TeamLayout,
+  async data({ params, signal }) {
+    const res = await fetch(`/api/teams/${params.org}`, { signal });
+    return { team: await res.json() };
+  },
+  routes: [
+    {
+      name: 'member',
+      path: '/teams/:org/members/:id',
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
+        return { member: await res.json() };
+      },
+      view: MemberPage,
+    },
+  ],
+});
+```
+
+```jsx for="preact" label="Preact"
+// routes.jsx
+import { createRouter } from '@nav-router/preact';
+
+function TeamLayout({ data, children }) {
+  return (
+    <>
+      <header>{data.team.name}</header>
+      <main>{children}</main>
+    </>
+  );
+}
+
+function MemberPage({ data }) {
+  return <h1>{data.member.name} — {data.team.name}</h1>;
+}
+
+const app = createRouter({ mount: '#app' });
+
+app.section({
+  path: '/teams/:org',
+  layout: TeamLayout,
+  async data({ params, signal }) {
+    const res = await fetch(`/api/teams/${params.org}`, { signal });
+    return { team: await res.json() };
+  },
+  routes: [
+    {
+      name: 'member',
+      path: '/teams/:org/members/:id',
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
+        return { member: await res.json() };
+      },
+      view: MemberPage,
+    },
+  ],
+});
+```
+
+```jsx for="solid" label="Solid"
+// routes.jsx
+import { createRouter } from '@nav-router/solid';
+
+function TeamLayout(props) {
+  return (
+    <>
+      <header>{props.data.team.name}</header>
+      <main>{props.children}</main>
+    </>
+  );
+}
+
+function MemberPage(props) {
+  return <h1>{props.data.member.name} — {props.data.team.name}</h1>;
+}
+
+const app = createRouter({ mount: '#app' });
+
+app.section({
+  path: '/teams/:org',
+  layout: TeamLayout,
+  async data({ params, signal }) {
+    const res = await fetch(`/api/teams/${params.org}`, { signal });
+    return { team: await res.json() };
+  },
+  routes: [
+    {
+      name: 'member',
+      path: '/teams/:org/members/:id',
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
+        return { member: await res.json() };
+      },
+      view: MemberPage,
+    },
+  ],
+});
+```
+
+```js for="vue" label="Vue"
+// routes.js
+import { createRouter } from '@nav-router/vue';
+import MemberPage from './MemberPage.vue';
+import TeamLayout from './TeamLayout.vue';
+
+const app = createRouter({ mount: '#app' });
+
+app.section({
+  path: '/teams/:org',
+  layout: TeamLayout,
+  async data({ params, signal }) {
+    const res = await fetch(`/api/teams/${params.org}`, { signal });
+    return { team: await res.json() };
+  },
+  routes: [
+    {
+      name: 'member',
+      path: '/teams/:org/members/:id',
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
+        return { member: await res.json() };
+      },
+      view: MemberPage,
+    },
+  ],
+});
+```
+
+```js for="svelte" label="Svelte"
+// routes.js
+import { createRouter } from '@nav-router/svelte';
+import MemberPage from './MemberPage.svelte';
+import TeamLayout from './TeamLayout.svelte';
+
+const app = createRouter({ mount: '#app' });
+
+app.section({
+  path: '/teams/:org',
+  layout: TeamLayout,
+  async data({ params, signal }) {
+    const res = await fetch(`/api/teams/${params.org}`, { signal });
+    return { team: await res.json() };
+  },
+  routes: [
+    {
+      name: 'member',
+      path: '/teams/:org/members/:id',
+      async data({ params, parent, signal }) {
+        const { team } = await parent();
+        const res = await fetch(`/api/teams/${team.id}/members/${params.id}`, { signal });
+        return { member: await res.json() };
+      },
+      view: MemberPage,
+    },
+  ],
+});
+```
+
+Matched parent and child routes run their loaders in parallel by default. Call `await parent()` inside a child loader only when its request depends on values loaded above it.
+
+Views receive merged parent and child records together on `data`. Navigating between sibling pages keeps the parent section active, so `parent()` resolves immediately from memory:
+
+- Child routes that do not call `parent()` never wait on ancestor requests.
+- If a child returns the same property name as an ancestor, the child value wins for that route and deeper children.
+- `data` also accepts a plain object like `data: { fullWidth: true }` for static route metadata.
+- Merged data across all active routes is available on `router.page.data`.
 
 ## Avoiding waterfalls
 
-The routes of a page load side by side. A section that takes 200 ms and a page inside it that takes 200 ms are both there after 200 ms. Every [guard](/guides/guards/) on the way to the page has answered before any `data` starts.
-
-Inside one `data` function, awaiting two independent requests one after the other forces the second to wait on the first. Return an object of promises instead so both start immediately in parallel:
+Awaiting two independent requests one after another forces the second fetch to wait on the first. Return an object of promises instead so both requests start together:
 
 ```js title="routes.js"
 {
@@ -193,9 +487,9 @@ Inside one `data` function, awaiting two independent requests one after the othe
 }
 ```
 
-Your view receives the resolved `project` and `activity` values once both finish.
+Your view receives the resolved `project` and `activity` records once both promises settle.
 
-A route that calls `parent()` waits for the routes above it. When only one of its requests needs their data, start the others first:
+When only one request in a child route depends on parent data, start independent requests before calling `await parent()`:
 
 ```js
 async data({ params, parent, signal }) {
@@ -205,72 +499,71 @@ async data({ params, parent, signal }) {
 }
 ```
 
-## When `data` re-runs
+## When data re-runs
 
-Navigating from `/teams/acme/members/1` to `/teams/acme/members/2` stays inside `/teams/acme`, so `/teams/:org` keeps its loaded `team` and only `member` re-runs.
+Navigating between sibling member URLs stays inside `/teams/acme`. The team section keeps its loaded record while only the child member route runs again.
 
-A route that stays on the page keeps its loaded data unless:
+An active route reuses its loaded data until one of its inputs changes:
 
-- A `:param` on that route (or a parent route) changes
-- A `query` key declared on that route (or a parent route) changes
+- A dynamic parameter on that route or an ancestor changes
+- A declared `query` key without `load: false` changes
 - `router.user` changes
-- You call [`reload()`](/api/router/#reload) or [`invalidate()`](#after-a-change)
+- You call [`reload()`](/api/router/#reload) or [`invalidate()`](#refreshing-data-after-a-mutation)
 
-A route that somebody left loads again when they come back to it, by a link or with Back.
-
-Declare in `query` each key your `data` reads, on the route that reads it. A change to it loads that route again and leaves the routes above alone. When only your views read a key, declare it with `load: false`, and changing it leaves the data alone:
+Declare UI-only query keys such as an active tab with `load: false`. Changing that key updates the URL and views without re-running the loader:
 
 ```js
 query: {
-  status: 'open', // data reads it, so it loads again
+  status: 'open',
   tab: { default: 'activity', allowed: ['activity', 'settings'], load: false },
-},
+}
 ```
 
 :::for[solid vue svelte preact]
-In the Solid, Vue and Svelte packages, and in Preact with signals, a signal your `data` reads is followed. When it changes, that route loads again in place.
+In Solid, Vue, Svelte, and Preact with signals, `data` functions also track reactive signals they read and reload in place when they change.
 :::
 
 ### Keeping data longer
 
-`cache` on a route says whether what it loaded last time will do. The routes below it take the same answer unless they have a `cache` of their own, and [`createRouter()`](/api/router/#router) takes one for the whole app.
+Leaving a route discards its loaded data by default so returning later fetches fresh records. Set `cache` on [`createRouter()`](/api/router/#router), a section, or a route to control reuse down that branch:
 
-- **`cache: true`** — keeps the data for a later visit too, so Back shows the page at once. The same params, query and user are still needed.
-- **`cache: false`** — loads on every navigation.
-- **A function** — is asked at each visit after the first, and returns whether to keep the data. `changed` is true when the params, the query or the user changed, and `previous` is what was loaded and when:
+- **`cache: true`** — reuses the route's latest load on return visits and Back navigation when parameters, declared query keys, and `user` match
+- **`cache: false`** — fetches fresh data on every navigation
+- **Function** — receives `{ changed, changes, previous }` and returns `true` to reuse `previous.data` or `false` to reload
 
 ```js title="routes.js"
 {
   name: 'reports',
   path: '/reports',
-  // good for a minute
-  cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000,
+  cache: ({ changed, changes, previous }) =>
+    !changed && !changes.user && Date.now() - previous.at < 60_000,
   data: ({ signal }) => loadReports({ signal }),
 }
 ```
 
-A route keeps one load, its latest. Going from one member to another and back loads the first one again, whatever `cache` says.
+Each route stores only its latest load, and child routes inherit `cache` from their nearest ancestor unless they set their own.
 
-:::for[solid vue svelte preact]
-In the Solid, Vue, and Svelte packages, and in Preact with signals, a kept route goes on following the signals its `data` read. When one changes while somebody is on another page, the next visit loads again.
-:::
+## Refreshing data after a mutation
 
-### After a change
+After sending a form submission or write request, call [`invalidate()`](/api/router/#invalidate) with the name of the route or section whose records changed:
 
-After saving something, call [`invalidate()`](/api/router/#invalidate) with the name of the route that shows it. That route and those inside it load again, now if they are on the page and otherwise at the next visit:
-
-```js
+```js title="members.js"
 import { invalidate } from 'nav-router';
 
-await updateMember(memberId, changes);
-invalidate('team');
+export async function saveMember(id, body) {
+  const res = await fetch(`/api/members/${id}`, { method: 'POST', body });
+  if (!res.ok) {
+    throw new Error(`Save failed: ${res.status}`);
+  }
+  await invalidate('member').finished;
+}
 ```
 
-Without a name, every route loads again, as with [`reload()`](/api/router/#reload).
+Active routes matching that target reload fresh data in place without a full document reload, while inactive cached routes refresh on their next visit. Call [`navigate()`](/api/router/#navigate) instead when a mutation moves the user to a new URL.
 
 ## Missing pages and errors
 
-A URL like `/blog/missing-post` still matches `/blog/:slug` until your API returns `404`. Return `notFound()` from `data` to render a not-found view instead:
+Dynamic routes still match the URL when a database record is missing. Return `notFound()` when your API responds with a 404 status:
 
 ```js title="routes.js"
 {
@@ -282,14 +575,11 @@ A URL like `/blog/missing-post` still matches `/blog/:slug` until your API retur
       return notFound();
     }
     if (!res.ok) {
-      throw new Error(`Failed to load post (${res.status})`);
+      throw new Error(`Failed to load post: ${res.status}`);
     }
     return { post: await res.json() };
   },
 }
 ```
 
-- **`notFound()`** renders the nearest `statusViews.notFound` inside any parent layouts that already loaded, keeping your site header and nav on screen.
-- **Throwing an error** calls `onError` and renders the nearest `statusViews.error` in place of the page.
-
-See [Loading states](/guides/loading-states/) to configure loading and error views.
+Returning `notFound()` renders the nearest not-found view inside active parent layouts, while throwing an error invokes `onError`. Configure both fallbacks in [Loading states and errors](/guides/loading-states/).

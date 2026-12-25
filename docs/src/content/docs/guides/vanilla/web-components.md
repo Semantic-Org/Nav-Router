@@ -1,61 +1,73 @@
 ---
 title: Web components
 lede: This guide covers using custom elements as route views and layouts with light DOM or open Shadow DOM slots.
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Custom elements as views
 
-Because Vanilla JS routes render HTML markup or DOM nodes directly, custom elements work in `view`, `layout`, `slots`, and `statusViews` without an adapter.
+Because Vanilla JS routes render HTML markup directly, custom elements work in views, layouts, named slots, and status views without an adapter.
 
-Return an HTML tag string for static custom-element markup, or create the element with `document.createElement()` when passing URL `params`, setting rich `data` properties, or listening for custom events:
+Return custom element tags from your routes, and read loaded data or parameters from [`getRouter()`](/api/router/#getrouter) inside `connectedCallback()`:
+
+```js title="member-editor.js"
+import { getRouter, navigate } from 'nav-router';
+
+class MemberEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' }).innerHTML = `
+      <form>
+        <h1></h1>
+        <button type="submit">Back to team</button>
+      </form>
+    `;
+  }
+
+  connectedCallback() {
+    const { member } = getRouter().page.data;
+    this.shadowRoot.querySelector('h1').textContent = member.name;
+    this.shadowRoot.querySelector('form').onsubmit = (event) => {
+      event.preventDefault();
+      navigate('team', { org: member.org });
+    };
+  }
+}
+
+customElements.define('member-editor', MemberEditor);
+```
 
 ```js title="routes.js"
-import { navigate, router } from 'nav-router';
+import { createRouter } from 'nav-router';
 import './team-overview.js';
 import './member-editor.js';
 
-const app = router({
+export const router = createRouter({
   mount: '#app',
-  routes: [
-    {
-      name: 'team',
+  routes: {
+    team: {
       path: '/teams/:org',
-      view({ params }) {
-        const overview = document.createElement('team-overview');
-        overview.setAttribute('org', params.org);
-        return overview;
-      },
+      view: () => '<team-overview></team-overview>',
     },
-    {
-      name: 'member',
+    member: {
       path: '/teams/:org/members/:id',
       async data({ params, signal }) {
         const res = await fetch(`/api/teams/${params.org}/members/${params.id}`, { signal });
         return { member: await res.json() };
       },
-      view({ data }) {
-        const editor = document.createElement('member-editor');
-        editor.member = data.member;
-        editor.addEventListener('member-saved', () => {
-          navigate('team', { org: data.member.org });
-        });
-        return editor;
-      },
+      view: () => '<member-editor></member-editor>',
     },
-  ],
+  },
 });
 
-await app.start();
+await router.start();
 ```
 
-Your element's `connectedCallback()` runs when the route mounts, and `disconnectedCallback()` runs when leaving the route (or before a fresh element mounts when that route updates in place).
+The browser runs your element's connect lifecycle when the route mounts and disconnects it when leaving the route or updating in place.
 
 ## Layouts with open Shadow DOM
 
-A custom element used as a `layout` can declare `<slot></slot>` and `<slot name="...">` inside an open shadow root (`attachShadow({ mode: 'open' })`).
-
-When a top-level layout element exposes an open `shadowRoot` with a matching `<slot>`, `nav-router` appends child views as light-DOM children of that host element and manages `slot="..."` attributes automatically for named slots:
+A custom element used as a layout can declare `<slot>` outlets inside an open shadow root:
 
 ```js title="team-shell.js"
 class TeamShell extends HTMLElement {
@@ -79,33 +91,30 @@ customElements.define('team-shell', TeamShell);
 ```js title="routes.js"
 import './team-shell.js';
 
-app.section({
+router.section({
   path: '/teams/:org',
-  layout({ params }) {
-    const shell = document.createElement('team-shell');
-    shell.setAttribute('org', params.org);
-    return shell;
-  },
-  routes: [
-    {
-      name: 'members',
+  layout: () => '<team-shell></team-shell>',
+  routes: {
+    members: {
       path: '/teams/:org/members',
       view: () => '<member-list></member-list>',
       slots: {
         sidebar: () => '<member-filters></member-filters>',
       },
     },
-  ],
+  },
 });
 ```
 
-`<member-list>` projects into `<slot></slot>` while `<member-filters>` receives `slot="sidebar"` automatically. Navigating between child routes under `/teams/acme` keeps `<team-shell>` mounted.
+When a layout element exposes an open `shadowRoot` containing a matching `<slot>`, the router appends child views as light DOM children and assigns slot names automatically.
+
+Links inside a shadow root are intercepted automatically too because the router listens to `window.navigation` rather than document click delegation.
 
 ## Light DOM and closed shadow roots
 
-- **Light DOM custom elements** — Elements that render without `attachShadow()` work like standard HTML layouts: place `<slot></slot>` or `<slot name="...">` inside the element, and child views swap directly into those slots while preserving fallback content.
-- **Closed Shadow DOM (`mode: 'closed'`)** — Because `element.shadowRoot` is `null`, layouts cannot expose router `<slot>` outlets inside a closed shadow root. Leaf `view` elements without child routes can still use closed shadow roots.
+- **Light DOM custom elements:** elements without a shadow root work like HTML layouts. Place `<slot></slot>` or named slots inside the host element, and child views swap directly into those outlets.
+- **Closed Shadow DOM:** because `element.shadowRoot` is `null` in closed mode, layouts cannot project child routes into a closed shadow root. Leaf views without child routes can still use closed shadow roots.
 
-:::note
-Register layout custom elements with `customElements.define()` before the route renders (or inside a [`lazy()`](/api/lazy/) layout module) so their `<slot>` elements exist when the layout connects.
+:::note[Register layout elements before mounting]
+Define layout custom elements with `customElements.define()` before the route renders, or inside a [`lazy()`](/api/lazy/) layout module, so their shadow root slots exist on connection.
 :::

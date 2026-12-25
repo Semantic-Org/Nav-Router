@@ -9,43 +9,39 @@ updated: 2026-12-25
 
 ## Usage
 
-Import `@nav-router/plugins/confirm-leave` before creating your router, then protect unsaved edits from inside a view with [`confirmLeave()`](#confirmleave) or on a route with [`canLeave`](#route-options):
+Protect unsaved edits from inside a view with [`confirmLeave()`](#confirmleave) or directly on a route with [`canLeave`](#route-options):
 
 ```js for="core" label="app.js"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
-import { router } from 'nav-router';
+import { createRouter } from 'nav-router';
 
 let dirty = false;
 
-const app = router({
+export const router = createRouter({
   mount: '#app',
-  routes: [
-    {
-      name: 'edit-post',
+  routes: {
+    editPost: {
       path: '/posts/:id/edit',
+      view: () => '<form id="post-editor"><textarea name="body"></textarea></form>',
       onCreated({ abortSignal }) {
         dirty = false;
+        document.querySelector('#post-editor')
+          ?.addEventListener('input', () => { dirty = true; }, { signal: abortSignal });
         confirmLeave(
           () => (dirty ? 'Discard unsaved changes?' : true),
           { signal: abortSignal },
         );
       },
-      view: () => {
-        const form = document.createElement('form');
-        form.innerHTML = '<textarea name="body"></textarea>';
-        form.addEventListener('input', () => { dirty = true; });
-        return form;
-      },
     },
-  ],
+  },
 });
 
-await app.start();
+await router.start();
 ```
 
 ```jsx for="react" label="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
-import { router } from '@nav-router/react';
+import { createRouter } from '@nav-router/react';
 import { useEffect, useState } from 'react';
 
 function PostEditor() {
@@ -63,17 +59,45 @@ function PostEditor() {
   );
 }
 
-const app = router({
+export const router = createRouter({
   mount: '#app',
-  routes: [{ name: 'edit-post', path: '/posts/:id/edit', view: PostEditor }],
+  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
 });
 
-await app.start();
+await router.start();
 ```
 
-```tsx for="solid" label="app.tsx"
+```jsx for="preact" label="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
-import { router } from '@nav-router/solid';
+import { createRouter } from '@nav-router/preact';
+import { useEffect, useState } from 'preact/hooks';
+
+function PostEditor() {
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!dirty) return;
+    return confirmLeave(() => 'Discard unsaved changes?');
+  }, [dirty]);
+
+  return (
+    <form onInput={() => setDirty(true)}>
+      <textarea name="body" />
+    </form>
+  );
+}
+
+export const router = createRouter({
+  mount: '#app',
+  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+});
+
+await router.start();
+```
+
+```jsx for="solid" label="app.jsx"
+import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+import { createRouter } from '@nav-router/solid';
 import { createSignal, onCleanup } from 'solid-js';
 
 function PostEditor() {
@@ -88,25 +112,59 @@ function PostEditor() {
   );
 }
 
-const app = router({
+export const router = createRouter({
   mount: '#app',
-  routes: [{ name: 'edit-post', path: '/posts/:id/edit', view: PostEditor }],
+  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
 });
 
-await app.start();
+await router.start();
 ```
 
-Guards receive `from`, `destination`, `navigationType`, `event`, and `router` (plus `route` on `canLeave`) and can return:
+```vue for="vue" label="PostEditor.vue"
+<script setup>
+import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+import { onUnmounted, ref } from 'vue';
 
-- **`true` or `undefined`** — allow leaving without prompting.
-- **A non-empty string** — pass the message to [`confirm`](#settings) (`window.confirm` by default) and cancel if declined.
-- **`false`** — block navigation silently (or trigger the browser's prompt on tab close).
-- **A `Promise`** resolving to any of the above — pauses link and history navigation until resolved.
+const dirty = ref(false);
+const stop = confirmLeave(() => (dirty.value ? 'Discard unsaved changes?' : true));
+onUnmounted(stop);
+</script>
 
-`confirm` has to answer yes for the navigation to go ahead, and any other answer keeps the page. On a link click or Back/Forward, a guard or a `confirm` that throws keeps the page too, and the error goes to `onError` once.
+<template>
+  <form @input="dirty = true">
+    <textarea name="body" />
+  </form>
+</template>
+```
+
+```svelte for="svelte" label="PostEditor.svelte"
+<script>
+  import { confirmLeave } from '@nav-router/plugins/confirm-leave';
+
+  let dirty = $state(false);
+
+  $effect(() => {
+    if (!dirty) return;
+    return confirmLeave(() => 'Discard unsaved changes?');
+  });
+</script>
+
+<form oninput={() => (dirty = true)}>
+  <textarea name="body"></textarea>
+</form>
+```
+
+Each leave guard receives a context object with the current page, destination, and navigation type, and can return:
+
+- **`true` or `undefined`:** allow leaving without prompting.
+- **A non-empty string:** pass the message to [`confirm`](#settings) and cancel if the user declines.
+- **`false`:** block navigation silently, or trigger the browser prompt when closing the tab.
+- **A `Promise`:** hold link clicks and history traversal until the prompt resolves.
+
+A guard or custom prompt that throws keeps the current page on screen and forwards the error to `onError`.
 
 :::note[Closing or reloading the tab]
-Browsers require `beforeunload` checks to run synchronously and display their own dialog text. Return a string or `false` synchronously when work is unsaved, and use [`confirm`](#settings) if you want an async custom modal for in-app navigation.
+Browsers run tab-close checks synchronously and display their own dialog text. Return a message string or `false` synchronously when work is unsaved, and configure [`confirm`](#settings) for async in-app modals.
 :::
 
 ## Route options
@@ -116,13 +174,15 @@ Add `canLeave` to any [route](/api/route-options/) or section:
 ```params
 - name: canLeave
   type: "boolean | string | ((context) => boolean | string | Promise<boolean | string>)"
-  description: "Checked when leaving this route, when its `:params` or declared `query` keys change, or when leaving the document via external links, `rel=\"external\"`, or tab close."
+  description: "Checked when leaving this route, when its parameters or declared `query` keys change, or when leaving the document."
 ```
 
-`#hash` jumps and undeclared query changes on the same route do not trigger `canLeave`:
+Same-page hash jumps and undeclared query updates on the active route do not trigger `canLeave`:
 
-```js title="routes.js"
-{
+```js for="core" label="routes.js"
+import { DraftEditor } from './views.js';
+
+export const draftRoute = {
   name: 'draft',
   path: '/drafts/:id',
   canLeave: ({ destination }) => {
@@ -132,7 +192,87 @@ Add `canLeave` to any [route](/api/route-options/) or section:
     return 'Leave without saving this draft?';
   },
   view: DraftEditor,
-}
+};
+```
+
+```jsx for="react" label="routes.jsx"
+import { DraftEditor } from './DraftEditor.jsx';
+
+export const draftRoute = {
+  name: 'draft',
+  path: '/drafts/:id',
+  canLeave: ({ destination }) => {
+    if (!hasUnsavedDraft() || destination?.route?.name === 'draft-preview') {
+      return true;
+    }
+    return 'Leave without saving this draft?';
+  },
+  view: DraftEditor,
+};
+```
+
+```jsx for="preact" label="routes.jsx"
+import { DraftEditor } from './DraftEditor.jsx';
+
+export const draftRoute = {
+  name: 'draft',
+  path: '/drafts/:id',
+  canLeave: ({ destination }) => {
+    if (!hasUnsavedDraft() || destination?.route?.name === 'draft-preview') {
+      return true;
+    }
+    return 'Leave without saving this draft?';
+  },
+  view: DraftEditor,
+};
+```
+
+```jsx for="solid" label="routes.jsx"
+import { DraftEditor } from './DraftEditor.jsx';
+
+export const draftRoute = {
+  name: 'draft',
+  path: '/drafts/:id',
+  canLeave: ({ destination }) => {
+    if (!hasUnsavedDraft() || destination?.route?.name === 'draft-preview') {
+      return true;
+    }
+    return 'Leave without saving this draft?';
+  },
+  view: DraftEditor,
+};
+```
+
+```js for="vue" label="routes.js"
+import DraftEditor from './DraftEditor.vue';
+
+export const draftRoute = {
+  name: 'draft',
+  path: '/drafts/:id',
+  canLeave: ({ destination }) => {
+    if (!hasUnsavedDraft() || destination?.route?.name === 'draft-preview') {
+      return true;
+    }
+    return 'Leave without saving this draft?';
+  },
+  view: DraftEditor,
+};
+```
+
+```js for="svelte" label="routes.js"
+import DraftEditor from './DraftEditor.svelte';
+
+export const draftRoute = {
+  name: 'draft',
+  path: '/drafts/:id',
+  canLeave: ({ destination }) => {
+    if (!hasUnsavedDraft() || destination?.route?.name === 'draft-preview') {
+      return true;
+    }
+    return 'Leave without saving this draft?';
+  },
+  view: DraftEditor,
+};
 ```
 
 ## Methods
@@ -145,7 +285,9 @@ const dispose = router.confirmLeave(guard, options?)
 const dispose = confirmLeave(guard, options?)
 ```
 
-Registers a leave guard until `dispose()` is called, `options.signal` aborts, or `router.stop()` runs. Import `confirmLeave` from `@nav-router/plugins/confirm-leave` to call it on the active router. An app that only writes `canLeave` on its routes imports the path for its effect, `import '@nav-router/plugins/confirm-leave'`, since `canLeave` is read once the plugin is installed.
+Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister automatically when `options.signal` aborts or the router stops.
+
+Apps that only declare `canLeave` on routes can import `@nav-router/plugins/confirm-leave` for its side effect alone.
 
 **Parameters**
 
@@ -153,7 +295,7 @@ Registers a leave guard until `dispose()` is called, `options.signal` aborts, or
 - name: guard
   type: "(context) => boolean | string | Promise<boolean | string>"
   required: true
-  description: Leave check called on link clicks, Back/Forward, external links, and tab close.
+  description: Leave check called on link clicks, history traversal, external links, and tab close.
 - name: options
   type: object
   default: "{}"
@@ -167,18 +309,18 @@ Registers a leave guard until `dispose()` is called, `options.signal` aborts, or
 
 ## Settings
 
-Pass `confirm` to `router(options)` to replace `window.confirm` with your own dialog:
+Pass `confirm` when creating your router to replace the browser prompt with a custom dialog:
 
 ```params
 - name: confirm
   type: "(message, context) => boolean | Promise<boolean>"
   default: "window.confirm"
-  description: "Prompt handler called when a guard returns a non-empty string. Return `true` (or a Promise of `true`) to proceed."
+  description: "Prompt handler called when a guard returns a message string. Return `true` or a promise resolving to `true` to proceed."
 ```
 
 ```js title="app.js"
-const app = router({
+const router = createRouter({
   confirm: (message) => openConfirmDialog({ title: 'Unsaved changes', message }),
-  // ...routes
+  routes,
 });
 ```

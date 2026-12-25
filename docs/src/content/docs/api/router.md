@@ -2,9 +2,9 @@
 title: Router
 kind: class
 lede: Matches URLs against your routes and renders the active page.
-import: import { router, Router } from 'nav-router'
+import: import { createRouter, Router } from 'nav-router'
 size: core
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 :::entry
@@ -16,16 +16,16 @@ createRouter(options?)
 new Router(options?)
 ```
 
-Creates a router. `options` includes both the root node's [route options](/api/route-options/) and the router [settings](#settings) below. Also exported as `createRouter`, for a module that exports its own `router`.
+Creates a router from root [route options](/api/route-options/) and the router [settings](#settings) below. Also exported as `createRouter` for modules that export their own `router` binding.
 
-With React, Preact, Vue, Svelte, or Solid, import `router` or `createRouter` from that framework's package instead.
+With React, Preact, Vue, Svelte, or Solid, import `createRouter` or `router` from that framework's package instead.
 
 **Example**
 
 ```js for="core" label="app.js"
-import { router } from 'nav-router';
+import { createRouter } from 'nav-router';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   signInRoute: 'sign-in',
   layout: () => '<nav><a href="/">Home</a></nav><main><slot></slot></main>',
@@ -39,7 +39,7 @@ await app.start();
 ```
 
 ```jsx for="react" label="app.jsx"
-import { router } from '@nav-router/react';
+import { createRouter } from '@nav-router/react';
 
 function AppLayout({ children }) {
   return (
@@ -50,7 +50,7 @@ function AppLayout({ children }) {
   );
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   signInRoute: 'sign-in',
   layout: AppLayout,
@@ -64,7 +64,7 @@ await app.start();
 ```
 
 ```tsx for="solid" label="app.tsx"
-import { router } from '@nav-router/solid';
+import { createRouter } from '@nav-router/solid';
 
 function AppLayout(props) {
   return (
@@ -75,7 +75,7 @@ function AppLayout(props) {
   );
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   signInRoute: 'sign-in',
   layout: AppLayout,
@@ -91,25 +91,25 @@ await app.start();
 
 ## Settings
 
-Pass any of these to `router(options)`:
+Pass any of these settings to `createRouter(options)`:
 
 ```params
 - name: base
   type: string
   default: "''"
-  description: Subpath prefix when your app isn't served at `'/'` (for example, `'/docs'`).
+  description: Subpath prefix such as `'/docs'` when your app is not served at `'/'`.
 - name: mount
-  type: "string | Element"
+  type: "string | Element | false"
   default: "'body'"
-  description: Selector or element where the app renders.
+  description: Selector or element where the app renders, or `false` when mounted by a framework root.
 - name: signInRoute
   type: "string | Route | null"
   default: "null"
-  description: Route to redirect signed-out users to (with `?returnTo=...`) when a `permission` guard denies access.
+  description: Route that signed-out users redirect to with `?returnTo=` when a permission guard denies access.
 - name: identity
   type: "unknown | ((navigation) => unknown | Promise<unknown>)"
   default: "null"
-  description: Value or async function that resolves `router.user` before guards run. Not called again when only the query changes.
+  description: Value or async function that resolves `router.user` before guards run. Skipped when only the query string changes.
 - name: user
   type: unknown
   default: "null"
@@ -125,15 +125,15 @@ Pass any of these to `router(options)`:
 - name: loadingMin
   type: "string | number"
   default: "'500ms'"
-  description: Minimum time `statusViews.loading` stays visible once shown, preventing flicker.
+  description: Minimum time `statusViews.loading` stays visible once shown to prevent flicker.
 - name: restoreScroll
   type: "string | string[] | null"
   default: "null"
-  description: Selector (or array of selectors) for inner scroll containers to restore on Back/Forward. Window scroll is automatic.
+  description: Selector or list of selectors for inner scroll containers to restore on Back and Forward. Window scroll restores automatically.
 - name: attachGlobal
   type: "string | false"
   default: "'router'"
-  description: Window property name for the started router (`window.router`), or `false` to disable.
+  description: Global `window` property name for the started router, or `false` to disable.
 - name: onRender
   type: "(page, event) => void | Promise<void>"
   default: "null"
@@ -145,7 +145,7 @@ Pass any of these to `router(options)`:
 - name: onError
   type: "(error, context?) => void"
   default: "console.error"
-  description: Called on uncaught errors in `data` or views.
+  description: Called on uncaught errors in `data` loaders or views.
 - name: dataChanged
   type: "(previous, next) => boolean"
   default: "!isEqual(next, previous)"
@@ -156,11 +156,11 @@ Pass any of these to `router(options)`:
 
 | Property | Type | Description |
 | --- | --- | --- |
-| `page` | `object \| null` | Rendered page (`url`, `params`, `query`, `data`, `status`, `title`, `route`, `error`), or `null` before first render. |
-| `current` | `object \| null` | Committed URL match (`route`, `url`, `params`, `query`, `entry`, `state`). Moves ahead of `page` while slow `data` loads. |
-| `pending` | `object \| null` | In-flight navigation (`route`, `url`, `navigationType`, `loading`, `committed`), or `null` when idle. |
-| `error` | `object \| null` | Last navigation error (`error`, `from`, `url`), cleared once a later navigation succeeds. |
-| `user` | `unknown` | Current user read by guards, `data`, and views. Assigning another one checks the page on screen again. |
+| `page` | `object \| null` | Rendered page state, or `null` before the first render. |
+| `current` | `object \| null` | Committed URL match. Moves ahead of `page` while slow route data loads. |
+| `pending` | `object \| null` | In-flight navigation state, or `null` when idle. |
+| `error` | `object \| null` | Last navigation error, cleared once a later navigation succeeds. |
+| `user` | `unknown` | Current user read by guards, `data`, and views. Assigning a new value rechecks the active page. |
 | `canGoBack` | `boolean` | `true` when the previous history entry matches a route on this router. |
 | `canGoForward` | `boolean` | `true` when a forward history entry exists. |
 | `entry` | `NavigationHistoryEntry \| null` | Current browser history entry. |
@@ -180,7 +180,7 @@ Pass any of these to `router(options)`:
 await router.start()
 ```
 
-Renders the current URL and begins intercepting links and history navigation. Resolves once the initial page renders.
+Renders the current URL and begins intercepting links and history navigation. Resolves to the router once the initial page renders.
 :::
 
 :::entry
@@ -200,12 +200,12 @@ Unmounts rendered views and stops listening for navigation. Useful in tests or e
 const unsubscribe = router.subscribe(listener)
 ```
 
-Calls `listener(router)` whenever router state changes, and returns an `unsubscribe` function.
+Calls `listener(router)` whenever router state changes and returns an unsubscribe function.
 :::
 
 ## Defining routes
 
-Pass routes up front in `router({ index, routes })`, or add them with the methods below (before or after `start()`).
+Pass routes up front to `createRouter()`, or add them with the methods below before or after `start()`.
 
 :::entry
 ### `index()` :kind[method]
@@ -214,7 +214,7 @@ Pass routes up front in `router({ index, routes })`, or add them with the method
 router.index(options)
 ```
 
-Defines the `'/'` page from [route options](/api/route-options/). Returns the new index [`Route`](/api/route/).
+Defines the root `'/'` page from [route options](/api/route-options/) and returns the new index [`Route`](/api/route/).
 :::
 
 :::entry
@@ -240,12 +240,12 @@ settings.route({ name: 'billing', path: '/settings/billing', view: BillingView }
 router.route(options)
 ```
 
-Adds a child route from [route options](/api/route-options/). Returns the new [`Route`](/api/route/).
+Adds a child route from [route options](/api/route-options/) and returns the new [`Route`](/api/route/).
 :::
 
 ## Navigation
 
-Each method below can also be imported directly from `nav-router` (`navigate`, `replace`, `reload`, `invalidate`, `back`, `forward`, `traverseTo`) without passing your router around.
+Every navigation method below can also be imported as a standalone helper from `nav-router` without passing your router instance around.
 
 :::entry
 ### `navigate()` :kind[method]
@@ -255,9 +255,9 @@ router.navigate(target, args?, options?)
 navigate(target, args?, options?)
 ```
 
-Navigates to a route name, `Route`, or path. Keys in `args` matching `:params` fill the path; remaining keys become query parameters.
+Navigates to a route name, `Route` instance, or path. Keys in `args` matching path parameters fill the URL, while remaining keys become query parameters.
 
-Returns `{ committed, finished }` promises if you need to wait for the URL or data to settle.
+Returns `{ committed, finished }` promises for awaiting URL commit or rendered data.
 
 **Parameters**
 
@@ -265,7 +265,7 @@ Returns `{ committed, finished }` promises if you need to wait for the URL or da
 - name: target
   type: "string | Route"
   required: true
-  description: Route name, `Route` instance, or path.
+  description: Route name, `Route` instance, or URL path.
 - name: args
   type: object
   default: "{}"
@@ -281,13 +281,13 @@ Returns `{ committed, finished }` promises if you need to wait for the URL or da
       description: "'auto' pushes on a new URL and replaces on the current URL."
     - name: state
       type: unknown
-      description: Structured-cloneable history entry state. Firefox loses it when the page is reloaded, which is a bug in Firefox and happens without a router too.
+      description: Structured-cloneable state stored on the history entry.
     - name: info
       type: unknown
       description: Ephemeral value passed on `NavigateEvent.info` for this navigation.
     - name: hash
       type: string
-      description: URL fragment (without `#`).
+      description: URL fragment without the leading `#`.
     - name: keepQuery
       type: boolean
       default: "false"
@@ -295,15 +295,15 @@ Returns `{ committed, finished }` promises if you need to wait for the URL or da
     - name: absolute
       type: boolean
       default: "false"
-      description: Prepends `location.origin`.
+      description: Prepends `location.origin` to the target URL.
     - name: resetScroll
       type: boolean
       default: "true, or false when only the query changes"
-      description: Scrolls to top (or `#hash`) on settle. Pass `true` for the next page of a list, where only the query changes.
+      description: Scrolls to the top or `#hash` on settle. Pass `true` on paginated query changes to scroll back to the top.
     - name: resetFocus
       type: boolean
       default: "true, or false when only the query changes"
-      description: Resets focus on settle.
+      description: Resets focus once navigation settles.
 ```
 
 **Example**
@@ -323,7 +323,7 @@ await navigate('/settings/profile', {}, { history: 'replace' }).finished;
 replace(target, args?, options?)
 ```
 
-Navigates like `navigate()`, replacing the current history entry instead of pushing a new one. To update params or query on the current route without resetting scroll or focus, use [`update()`](/api/update/).
+Navigates like [`navigate()`](#navigate), replacing the current history entry instead of pushing a new one. Use [`update()`](/api/update/) to merge parameter or query changes on the current route without resetting scroll or focus.
 :::
 
 :::entry
@@ -334,7 +334,7 @@ router.reload(options?)
 reload(options?)
 ```
 
-Re-runs guards and `data` for the current URL without a full browser reload, keeping scroll and focus in place.
+Re-runs guards and `data` loaders for the current URL without a full browser reload, keeping scroll and focus in place.
 :::
 
 :::entry
@@ -345,9 +345,9 @@ router.invalidate(target?)
 invalidate(target?)
 ```
 
-Makes a route and the routes inside it load their data again: now if one is on the page, and otherwise at the next visit. Without a target, every route does. Call it after saving something, as in [After a change](/guides/loading-data/#after-a-change).
+Clears cached data for `target` and its nested routes, reloading immediately when active on the current page. Clears all routes when `target` is omitted; see [Refreshing data after a mutation](/guides/loading-data/#refreshing-data-after-a-mutation).
 
-Returns `{ committed, finished }`. While another navigation is on its way, that one lands first.
+Returns `{ committed, finished }`, waiting for any in-flight navigation to land first.
 
 **Parameters**
 
@@ -355,7 +355,7 @@ Returns `{ committed, finished }`. While another navigation is on its way, that 
 - name: target
   type: "string | Route"
   default: router.root
-  description: Route name or `Route` instance. The name of a section covers its index and its child routes.
+  description: Route name or `Route` instance. Passing a section name covers its index and all child routes.
 ```
 :::
 
@@ -367,7 +367,7 @@ router.back(fallback?, args?)
 back(fallback?, args?)
 ```
 
-Steps back when the previous history entry belongs to this router; otherwise navigates to `fallback` (defaults to `'/'`) so in-app Back buttons never leave your site.
+Steps back when the previous history entry belongs to this router. Otherwise navigates to `fallback`, defaulting to the base path so Back buttons never leave your site.
 :::
 
 :::entry
@@ -378,7 +378,7 @@ router.forward()
 forward()
 ```
 
-Steps forward one history entry when `canGoForward` is `true`.
+Steps forward one history entry when `canGoForward` is true.
 :::
 
 :::entry
@@ -389,7 +389,7 @@ router.traverseTo(key, options?)
 traverseTo(key, options?)
 ```
 
-Jumps to a history entry in `router.entries` by its `key`.
+Jumps to a session history entry in `router.entries` by its `key`.
 :::
 
 ## URLs and matching
@@ -402,7 +402,7 @@ router.href(target, args?, options?)
 href(target, args?, options?)
 ```
 
-Builds a URL from a route name, `Route`, or path, prepending `base` and omitting query values equal to their `default`. Boolean query params serialize as bare flags (`?archived`).
+Builds a URL from a route name, `Route` instance, or path, prepending `base` and omitting default query values. True boolean query keys serialize as bare flags.
 
 **Parameters**
 
@@ -410,15 +410,15 @@ Builds a URL from a route name, `Route`, or path, prepending `base` and omitting
 - name: target
   type: "string | Route"
   required: true
-  description: Route name, `Route` instance, or path.
+  description: Route name, `Route` instance, or URL path.
 - name: args
   type: object
   default: "{}"
-  description: Path parameters and query values. A list writes its key once for each item.
+  description: Path parameters and query values. Array values repeat the key for each item.
 - name: options
   type: "{ hash?: string, keepQuery?: boolean, absolute?: boolean }"
   default: "{}"
-  description: Optional `#hash`, `keepQuery`, or `absolute` URL formatting.
+  description: Optional URL fragment, query preservation, or origin prefix settings.
 ```
 
 **Example**
@@ -442,7 +442,7 @@ router.match(url)
 match(url)
 ```
 
-Matches a URL against your routes without navigating. Returns `{ route, url, params, query, routes }` or `null`.
+Matches a URL against your routes without navigating, returning `{ route, url, params, query, routes }` or `null`.
 :::
 
 ## Active instance

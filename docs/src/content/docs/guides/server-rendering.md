@@ -1,43 +1,58 @@
 ---
 title: Server rendering
-lede: This guide covers how to render the first page on a server with the routes you already have, and take it over in the browser without loading its data again.
+lede: This guide covers how to render the initial request on a server and hydrate it in the browser without refetching data.
 updated: 2026-12-25
 ---
 
-The server renders the one document a person arrives at, by a link or a reload. Every navigation after that is the browser's, as in an app with no server. Two imports do it: `renderPage()` from `nav-router/server` and `hydrate()` from `nav-router/hydrate`. Neither is in the bundle of an app that doesn't import it.
+Server rendering produces HTML for the initial request, while subsequent navigations run directly in the browser. Both entry points live in separate subpaths so client-only apps never bundle server code:
 
-:::for[react]
-`@nav-router/react` has the same pair, at `@nav-router/react/server` and `@nav-router/react/hydrate`. The page is rendered with React's own `renderToString`, and taken over with its `hydrateRoot`.
-:::
+```js for="core" label="Vanilla JS"
+import { renderPage } from 'nav-router/server';
+import { hydrate } from 'nav-router/hydrate';
+```
+
+```js for="react" label="React"
+import { renderPage } from '@nav-router/react/server';
+import { hydrate } from '@nav-router/react/hydrate';
+```
+
+```js for="preact" label="Preact"
+import { renderPage } from '@nav-router/preact/server';
+import { hydrate } from '@nav-router/preact/hydrate';
+```
+
+```js for="solid" label="Solid"
+import { renderPage } from '@nav-router/solid/server';
+import { hydrate } from '@nav-router/solid/hydrate';
+```
+
+```js for="vue" label="Vue"
+import { renderPage } from '@nav-router/vue/server';
+import { hydrate } from '@nav-router/vue/hydrate';
+```
+
+```js for="svelte" label="Svelte"
+import { renderPage } from '@nav-router/svelte/server';
+import { hydrate } from '@nav-router/svelte/hydrate';
+```
 
 :::for[preact]
-`@nav-router/preact` has the same pair, at `@nav-router/preact/server` and `@nav-router/preact/hydrate`, and an app on signals takes them from `@nav-router/preact/signals/server` and `@nav-router/preact/signals/hydrate`. The server needs `preact-render-to-string` installed.
-:::
+Install `preact-render-to-string` on the server. Apps using Preact signals import from the signals subpaths instead:
 
-:::for[solid]
-`@nav-router/solid` has the same pair, at `@nav-router/solid/server` and `@nav-router/solid/hydrate`. An app on Solid 1 takes them from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`, with `solid-js` 1.9.16 or later on the server. Compile both sides with `solid({ ssr: true })` in your Vite config.
-
-The server waits for the async memos a page reads, and the browser is handed their values, so nothing is asked twice. On Solid 1 put each resource under a `<Suspense>`, or its place stays empty in the browser too.
-:::
-
-:::for[svelte]
-`@nav-router/svelte` has the same pair, at `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`. The page is rendered with Svelte's own `render`, and taken over with its `hydrate`. Each view is a component in a file of its own:
-
-```svelte
-<!-- member.svelte -->
-<script>
-  let { data } = $props();
-</script>
-
-<h1>{data.member.name}</h1>
+```js
+import { renderPage } from '@nav-router/preact/signals/server';
+import { hydrate } from '@nav-router/preact/signals/hydrate';
 ```
 :::
 
-:::for[vue]
-`@nav-router/vue` has the same pair, at `@nav-router/vue/server` and `@nav-router/vue/hydrate`. The page is rendered with Vue's own `renderToString`, and taken over as an app made with `createSSRApp` takes one over. Each view is a component in a file of its own:
+:::for[solid]
+Compile both server and client bundles with `solid({ ssr: true })` in Vite. Apps on Solid 1 import from the `/1` server and hydrate subpaths instead.
+:::
 
-```vue
-<!-- member.vue -->
+:::for[vue]
+Views and layouts are standard Vue single-file components declaring the route props they read:
+
+```vue title="member.vue"
 <script setup>
 defineProps(['data']);
 </script>
@@ -48,16 +63,27 @@ defineProps(['data']);
 ```
 :::
 
+:::for[svelte]
+Views and layouts are standard Svelte 5 components reading route props with `$props()`:
+
+```svelte title="member.svelte"
+<script>
+  let { data } = $props();
+</script>
+
+<h1>{data.member.name}</h1>
+```
+:::
+
 ## One router for each request
 
-A server answers many people at once, so wrap your routes in a function that makes a new router each time it is called. The browser calls the same function once:
+Because a server handles concurrent requests for different users, export a factory function that builds a fresh router per request. The browser calls the same factory once at startup:
 
 ```js for="core" label="Vanilla JS"
 // app.js
 import { createRouter } from 'nav-router';
 import { loadMember } from './members.js';
 
-// a string view writes out whatever it is given, so escape what comes from data or from the address
 export const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const createApp = ({ user = null } = {}) =>
@@ -234,43 +260,6 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```js for="svelte" label="Svelte"
-// app.js
-import { createRouter } from '@nav-router/svelte';
-import Account from './account.svelte';
-import Forbidden from './forbidden.svelte';
-import Home from './home.svelte';
-import Layout from './layout.svelte';
-import Member from './member.svelte';
-import { loadMember } from './members.js';
-import NotFound from './not-found.svelte';
-import Problem from './problem.svelte';
-
-export const createApp = ({ user = null } = {}) =>
-  createRouter({
-    mount: '#app',
-    identity: user,
-    title: 'Team',
-    layout: Layout,
-    statusViews: { notFound: NotFound, forbidden: Forbidden, error: Problem },
-    index: { name: 'home', view: Home },
-    routes: {
-      member: {
-        path: '/members/:id',
-        params: { id: Number },
-        async data({ params, notFound }) {
-          const member = await loadMember(params.id);
-          return member ? { member } : notFound();
-        },
-        title: ({ data }) => data.member.name,
-        view: Member,
-      },
-      account: { path: '/account', permission: ({ user }) => Boolean(user), view: Account },
-      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
-    },
-  });
-```
-
 ```js for="vue" label="Vue"
 // app.js
 import { createRouter } from '@nav-router/vue';
@@ -308,9 +297,46 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
+```js for="svelte" label="Svelte"
+// app.js
+import { createRouter } from '@nav-router/svelte';
+import Account from './account.svelte';
+import Forbidden from './forbidden.svelte';
+import Home from './home.svelte';
+import Layout from './layout.svelte';
+import Member from './member.svelte';
+import { loadMember } from './members.js';
+import NotFound from './not-found.svelte';
+import Problem from './problem.svelte';
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: { notFound: NotFound, forbidden: Forbidden, error: Problem },
+    index: { name: 'home', view: Home },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: Member,
+      },
+      account: { path: '/account', permission: ({ user }) => Boolean(user), view: Account },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
 ## Render a page on the server
 
-`renderPage(url, createApp)` runs the guards and `data` functions for `url`, and returns the page as a string with what the response needs beside it:
+Call `renderPage()` on each incoming request to run guards, load matched route data, and serialize the active page to HTML:
 
 ```js for="core" label="Vanilla JS"
 // server.js
@@ -342,7 +368,6 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
     'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
@@ -380,7 +405,6 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
     'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
@@ -418,7 +442,6 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
     'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
@@ -457,7 +480,43 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
+    'cache-control': 'private, no-store',
+  }).end(document(page, user));
+}).listen(3000);
+```
+
+```js for="vue" label="Vue"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/vue/server';
+import { createApp } from './app.js';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, {
+    'content-type': 'text/html; charset=utf-8',
     'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
@@ -496,73 +555,34 @@ createServer(async (request, response) => {
   }
   response.writeHead(page.status, {
     'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
     'cache-control': 'private, no-store',
   }).end(document(page, user));
 }).listen(3000);
 ```
 
-```js for="vue" label="Vue"
-// server.js
-import { createServer } from 'node:http';
-import { renderPage } from '@nav-router/vue/server';
-import { createApp } from './app.js';
-import { readSession } from './session.js';
-
-const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const document = ({ title, html, data }, user) =>
-  `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>${text(title)}</title>
-</head>
-<body>
-  <div id="app">${html}</div>
-  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
-  <script type="module" src="/client.js"></script>
-</body>
-</html>`;
-
-createServer(async (request, response) => {
-  const user = readSession(request);
-  const page = await renderPage(request.url, () => createApp({ user }));
-  if (page.status === 302) {
-    response.writeHead(302, { location: page.location }).end();
-    return;
-  }
-  response.writeHead(page.status, {
-    'content-type': 'text/html; charset=utf-8',
-    // each page is drawn for whoever asked, signed in or not, so no cache may hand it to somebody else
-    'cache-control': 'private, no-store',
-  }).end(document(page, user));
-}).listen(3000);
-```
-
-| Returned | What it holds |
+| Property | Description |
 | --- | --- |
-| `status` | `200` for a page. `302` where a `redirect` sent the reader on, or a guard sent them to `signInRoute`. `403` where a guard refused and a `forbidden` view is shown. `404` for an address no route matches, or a `data` that returned `notFound()`. `500` where `data` or a view threw. |
-| `location` | Where to send the reader when `status` is `302`, otherwise `null`. |
-| `title` | The page's title, as plain text. Escape it as you write it into the document. |
-| `html` | The layouts, slots and page for this address, ready to go inside your mount element. Empty for a redirect. |
-| `data` | What each route's `data` returned, for `hydrate()` to use in the browser. |
+| `status` | `200` on render, `302` on redirect or `signInRoute`, `403` when forbidden, `404` when missing, or `500` on an uncaught error. |
+| `location` | Redirect destination when `status` is `302`, otherwise `null`. |
+| `title` | Resolved plain-text page title. Escape HTML characters before writing into `<title>`. |
+| `html` | Rendered markup for matched layouts, slots, and views, or `''` on a redirect. |
+| `data` | Loaded route data keyed by route ID, ready to serialize for `hydrate()`. |
 
-`renderPage()` takes a function and calls it once for the request. Hand it a router made once for everybody and it refuses.
+Always pass a factory function to `renderPage()` rather than a shared router instance so concurrent requests never share user or page state.
 
 :::for[solid]
-Solid's `renderPage()` also returns `head`, and it goes in every page, before the HTML. It holds Solid's hydration script, and Solid can't take the page over without it.
+In Solid, `renderPage()` also returns a `head` string containing Solid's hydration bootstrap script. Include it inside the document head on every response.
 :::
 
 :::for[svelte]
-Svelte's `renderPage()` also returns `head`: what your components put in `<svelte:head>`, to go inside the document's `<head>`.
+In Svelte, `renderPage()` also returns `head` containing any tags rendered through Svelte head elements.
 :::
 
-The data goes into the page as JSON, and a `<` in it has to be escaped as above. A member whose name holds `</script>` would otherwise end the tag, and whatever follows the name would run.
+Escape `<` as `\u003c` when embedding JSON inside an inline script tag so user content cannot close the tag early.
 
 ## Take the page over in the browser
 
-`hydrate()` starts the router on the HTML that is already there. The `data` functions don't run again for this first page, no loading view shows, and the next click is handled in the browser:
+Call `hydrate()` instead of starting a fresh render in your client entry module. The router adopts existing server markup without re-running initial loaders or flashing a loading state:
 
 ```js for="core" label="Vanilla JS"
 // client.js
@@ -604,16 +624,6 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="svelte" label="Svelte"
-// client.js
-import { hydrate } from '@nav-router/svelte/hydrate';
-import { createApp } from './app.js';
-
-const { data, user } = JSON.parse(document.querySelector('#page').textContent);
-
-await hydrate(createApp({ user }), { data });
-```
-
 ```js for="vue" label="Vue"
 // client.js
 import { hydrate } from '@nav-router/vue/hydrate';
@@ -624,109 +634,131 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-Call `hydrate()` in place of `start()`.
-
-:::for[react]
-An app of your own with a `<RouterView>` in it is a function from the router to that app. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `app.stop()` unmounts it:
-
-```jsx
-// shell.jsx
-export const shell = (app) => <App router={app} />;
-
-// server.js
-const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
+```js for="svelte" label="Svelte"
 // client.js
-await hydrate(createApp({ user }), { data, shell });
+import { hydrate } from '@nav-router/svelte/hydrate';
+import { createApp } from './app.js';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
 ```
 
-Where the browser's page isn't the server's, as when a session has ended, the server's page is cleared and the browser's own is drawn.
-:::
-
-:::for[preact]
-An app of your own with a `<RouterView>` in it is a function from the router to that tree. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `router.stop()` unmounts it:
+:::for[react]
+When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
 
 ```jsx
 // shell.jsx
+import { RouterView } from '@nav-router/react';
+
 export const shell = (app) => (
-  <>
-    <header>Team</header>
-    <main><RouterView router={app} /></main>
-  </>
+  <AppShell>
+    <RouterView router={app} />
+  </AppShell>
 );
 
 // server.js
 const page = await renderPage(request.url, () => createApp({ user }), { shell });
 
 // client.js
-await hydrate(createApp({ user }), { data, shell });
+const app = createApp({ user });
+await hydrate(app, { data, shell });
 ```
-
-The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data()`.
 :::
 
-:::for[solid]
-An app around a `<RouterView>` is a function of the router, `shell`, and both sides are given the same one:
+:::for[preact]
+When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
 
 ```jsx
 // shell.jsx
-export const shell = (app) => <Shell app={app} />;
+import { RouterView } from '@nav-router/preact';
+
+export const shell = (app) => (
+  <AppShell>
+    <RouterView router={app} />
+  </AppShell>
+);
 
 // server.js
 const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
-// client.js
-await hydrate(createApp({ user }), { data, shell });
-```
-
-In the browser it goes in the router's `mount`, and `app.stop()` takes it away.
-
-A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, `import manifest from 'virtual:solid-manifest'`, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
-:::
-
-:::for[svelte]
-An app with a root of its own and a `<RouterView>` passes the same `shell` component (and optional `props`) to both `renderPage()` and `hydrate()`. `hydrate()` mounts the shell at the router's `mount` element and unmounts it when `app.stop()` runs:
-
-```js
-// server.js
-const page = await renderPage(request.url, () => createApp({ user }), {
-  shell: App,
-});
 
 // client.js
 const app = createApp({ user });
-await hydrate(app, { data, shell: App });
+await hydrate(app, { data, shell });
 ```
 :::
 
-:::for[vue]
-An app of your own with a `<RouterView>` in it is a function from the router to that app. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `router.stop()` unmounts it:
+:::for[solid]
+When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
 
-```js
-// shell.js
-export const shell = (router) => createSSRApp(Shell, { router }).use(createPinia());
+```jsx
+// shell.jsx
+import { RouterView } from '@nav-router/solid';
+
+export const shell = (app) => (
+  <AppShell>
+    <RouterView router={app} />
+  </AppShell>
+);
 
 // server.js
 const page = await renderPage(request.url, () => createApp({ user }), { shell });
 
 // client.js
-await hydrate(createApp({ user }), { data, shell });
+const app = createApp({ user });
+await hydrate(app, { data, shell });
+```
+
+Route views split with [`lazy()`](/api/lazy/) hydrate automatically. Using Solid's own component lazy loader requires passing the Vite asset `manifest` option on the server.
+:::
+
+:::for[vue]
+When an outer Vue app wraps `<RouterView>`, pass the same shell factory to both server rendering and browser hydration:
+
+```js
+// shell.js
+import { createSSRApp } from 'vue';
+import AppShell from './AppShell.vue';
+
+export const shell = (router) => createSSRApp(AppShell, { router });
+
+// server.js
+const page = await renderPage(request.url, () => createApp({ user }), { shell });
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, shell });
+```
+:::
+
+:::for[svelte]
+When an outer Svelte component wraps `<RouterView>`, pass that shell component to both server rendering and browser hydration:
+
+```js
+// server.js
+import AppShell from './AppShell.svelte';
+
+const page = await renderPage(request.url, () => createApp({ user }), { shell: AppShell });
+
+// client.js
+const app = createApp({ user });
+await hydrate(app, { data, shell: AppShell });
 ```
 :::
 
 ## What to know before you ship
 
-- **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
-- **A page is taken over as the server drew it, for whoever the server read.** What only a signed-in person may see belongs on a page with a guard. A view with no guard that shows more to somebody signed in is not drawn again when the browser has nobody: the routes are the same on both sides, so the server's HTML stays. Give the browser the same user the server read, as `client.js` does above, and the guards answer the same way on both sides.
-- **A page drawn for one person is not for a shared cache.** `server.js` above sends every page with `cache-control: private, no-store`, since each one says who is signed in, even when that is nobody. A page that a cache keeps and hands to the next person is the first person's HTML before any script runs. And `hydrate()` doesn't ask for the data again, so a guard that lets both people in still leaves the first person's data on the second person's page, until they go to another page or reload. The other way round, a page kept from when nobody was signed in tells a signed-in person's browser that nobody is.
-- **Where the two sides disagree, the browser wins.** If a guard lets the reader in on the server and refuses in the browser, or a load that failed on the server works in the browser, the server's HTML is cleared and the page is drawn as `start()` would draw it.
-- **A signal read only inside `data` isn't followed until `data` runs in the browser.** In the packages with signals, a `data` function runs again when a signal it read changes. For the first page `data` ran on the server only, so the browser follows none of its signals yet. It starts when that route next loads, for another member say, or on `reload()`. A navigation that keeps the route as it is doesn't run `data`, and the signal still moves nothing. Signals read in a view, a guard or a `title` are followed from the start.
-- **A string view writes out whatever it is given.** That is as true on the server as in the browser. Escape text from `data` and from the address, as `text()` does above.
+- **Return JSON-safe values from loaders** — route data crosses to the browser as JSON text, turning `Date` instances into strings and dropping class prototypes.
+- **Protect private content with route guards** — pass the same `user` to `createApp()` on both server and client, and gate private pages behind `permission` or `redirect`.
+- **Do not cache personalized HTML publicly** — send `cache-control: private, no-store` whenever responses include session state or user-specific route data.
+- **Client mismatches re-render cleanly** — if a browser guard denies access or a failed server load succeeds on the client, `hydrate()` clears stale server HTML and mounts fresh.
+- **Reactive signals inside loaders attach on the next browser run** — signals read in views, guards, and titles track immediately, while signals read only inside `data` begin tracking once that loader runs in the browser.
+- **Escape untrusted strings in HTML templates** — plain string views output raw markup on both server and client, so escape user values and document titles.
 
 :::for[vue]
-In Vue a `v-if="user"` around private text isn't a guard. In a production build Vue doesn't compare fixed text with the HTML it takes over, so that text stays on the screen when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
+In production builds, Vue does not diff static text inside hydrated markup. Gate private views behind `permission` rather than conditional template branches on an unguarded route.
 :::
 
 :::for[solid]
-In Solid a `<Show when={props.user}>` isn't a guard. Solid compares nothing with the HTML it takes over, so a page with no guard keeps even `Hello Ada` when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
+Solid adopts hydrated DOM nodes without comparing text content. Gate private views behind `permission` rather than conditional components on an unguarded route.
 :::
