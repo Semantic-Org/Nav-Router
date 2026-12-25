@@ -1,7 +1,7 @@
 ---
 title: Navigation and links
 lede: This guide covers how links and forms work with the Navigation API alongside programmatic navigation helpers.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Links and GET forms
@@ -118,6 +118,37 @@ export function NavLink(props) {
   );
 }
 ```
+
+In TypeScript, give the component `LinkTo` as the type of its two props. `to` and `args` are then checked together against your routes, so a name that isn't a route, or a route's missing param, is an error where the link is written:
+
+```tsx for="react" label="nav-link.tsx"
+import { href, isActive, type LinkTo, useRouter } from '@nav-router/react';
+import type { ReactNode } from 'react';
+
+export function NavLink({ to, args, children }: LinkTo & { children?: ReactNode }) {
+  const active = useRouter(() => isActive(to, args));
+  return (
+    <a href={href(to, args)} className={active ? 'active' : undefined}>
+      {children}
+    </a>
+  );
+}
+```
+
+```tsx for="solid" label="nav-link.tsx"
+import { href, isActive, type LinkTo } from '@nav-router/solid';
+import type { JSX } from '@solidjs/web';
+
+export function NavLink(props: LinkTo & { children?: JSX.Element }) {
+  return (
+    <a href={href(props.to, props.args)} class={{ active: isActive(props.to, props.args) }}>
+      {props.children}
+    </a>
+  );
+}
+```
+
+A component generic over the route's name, `NavLink<To extends RouteName>`, can't hand its `args` on to `href()`: TypeScript refuses it with TS2345. `LinkTo` is the form that works.
 
 ## Scroll and focus
 
