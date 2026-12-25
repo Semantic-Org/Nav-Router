@@ -24,10 +24,12 @@ export class Navigator {
     this.activation = null;
     this.transition = null;
 
-    this.handleNavigate = (event) => this.router.untrack(() => this.onNavigate(event));
-    this.handleEntryChange = (event) => this.onEntryChange(event);
-    this.handleSuccess = (event) => this.onSuccess(event);
-    this.handleError = (event) => this.onError(event);
+    this.listeners = {
+      navigate: (event) => this.router.untrack(() => this.onNavigate(event)),
+      currententrychange: (event) => this.onEntryChange(event),
+      navigatesuccess: (event) => this.onSuccess(event),
+      navigateerror: (event) => this.onError(event),
+    };
     this.handlePageShow = (event) => this.onPageShow(event);
   }
 
@@ -42,10 +44,7 @@ export class Navigator {
 
     const nav = globalThis.navigation;
     if (nav) {
-      nav.addEventListener('navigate', this.handleNavigate);
-      nav.addEventListener('currententrychange', this.handleEntryChange);
-      nav.addEventListener('navigatesuccess', this.handleSuccess);
-      nav.addEventListener('navigateerror', this.handleError);
+      each(this.listeners, (listener, type) => nav.addEventListener(type, listener));
     }
     if (globalThis.window) {
       globalThis.window.addEventListener('pageshow', this.handlePageShow);
@@ -66,10 +65,7 @@ export class Navigator {
 
     const nav = globalThis.navigation;
     if (nav) {
-      nav.removeEventListener('navigate', this.handleNavigate);
-      nav.removeEventListener('currententrychange', this.handleEntryChange);
-      nav.removeEventListener('navigatesuccess', this.handleSuccess);
-      nav.removeEventListener('navigateerror', this.handleError);
+      each(this.listeners, (listener, type) => nav.removeEventListener(type, listener));
     }
     if (globalThis.window) {
       globalThis.window.removeEventListener('pageshow', this.handlePageShow);

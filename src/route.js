@@ -47,7 +47,7 @@ export class Route {
     each(this.segments, (segment) => {
       const name = segment === '*' ? '*' : (segment.startsWith(':') ? segment.slice(1).replace(/\?$/, '') : null);
       if (name) {
-        this.paramSpecs[name] ??= { type: String, default: undefined, allowed: undefined };
+        this.paramSpecs[name] ??= { type: String };
       }
     });
     this.querySpecs = this.buildSpecs('query');

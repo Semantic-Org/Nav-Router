@@ -296,6 +296,7 @@ export class Router {
     }
     const origin = globalThis.location?.origin ?? 'http://localhost';
     let parsed;
+    let pathname;
     let urlSegments;
     try {
       parsed = url instanceof URL ? url : new URL(String(url), origin);
@@ -303,17 +304,15 @@ export class Router {
       if (globalThis.location ? parsed.origin !== origin : !/^https?:$/.test(parsed.protocol)) {
         return null;
       }
-      const pathname = this.stripBase(parsed.pathname);
+      pathname = this.stripBase(parsed.pathname);
       if (pathname === null) {
         return null;
       }
-      parsed.strippedPathname = pathname;
       urlSegments = pathname === '/' ? [] : pathname.slice(1).split('/').map((part) => decodeURIComponent(part));
     }
     catch {
       return null;
     }
-    const pathname = parsed.strippedPathname;
 
     let bestLeaf = null;
     let bestParams = null;
@@ -362,13 +361,7 @@ export class Router {
   }
 
   normalizePathname(pathname) {
-    if (!pathname || pathname === '/') {
-      return '/';
-    }
-    const withLeading = pathname.startsWith('/') ? pathname : `/${pathname}`;
-    return withLeading.length > 1 && withLeading.endsWith('/')
-      ? withLeading.slice(0, -1)
-      : withLeading;
+    return this.normalizeBase(pathname) || '/';
   }
 
   // a leaf as it is written, and then without an optional that has more path after it, as in /:lang?/about
@@ -959,7 +952,7 @@ export class Router {
         // the browser's: stay put, then go where the guard says
         // a reload or a replace meant to stay, so the redirect replaces. a refused traverse leaves the user where they stood, so it pushes
         this.navigator.deferNavigate(guard.redirect, {
-          history: event.navigationType === 'reload' || event.navigationType === 'replace'
+          history: inArray(event.navigationType, ['reload', 'replace'])
             ? 'replace'
             : 'push',
         });
