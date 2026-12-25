@@ -1,7 +1,7 @@
 ---
 title: Testing
 lede: This guide covers how to test navigation in a real browser with Vitest, and what you can test in plain Node.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 jsdom and happy-dom don't implement the Navigation API, so a test that awaits a navigation there never finishes. Vitest's browser mode runs the same test file in a real browser, where a click on a link, a guard, and Back all work as they do for your users. The examples here are for React. With Svelte, also add `resolve: { conditions: ['browser'] }` to the config, or Vitest loads Svelte's server build.
@@ -80,4 +80,4 @@ Two things belong in every test file:
 
 ## What runs in plain Node
 
-`router()` builds your routes with no browser, so `app.href()` and `app.match()` run in plain Node. Your `data` and `permission` functions are plain functions, and a test can call them directly. Anything that navigates or renders needs the browser.
+`router()` builds your routes with no browser, so `app.href()` and `app.match()` run in plain Node. Your `data` and `permission` functions are plain functions, and a test can call them directly. Anything that navigates or renders needs the browser. [Testing routes in Node](/guides/routes-and-params/#testing-routes-in-node) has such a test, with the `href()` and `canAccess()` helpers in it.
