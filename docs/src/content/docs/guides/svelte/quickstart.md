@@ -85,6 +85,8 @@ updated: 2026-12-24
    ```
 
    `app.start()` matches the current browser URL, runs `data` when the matched route defines it, mounts `AppLayout` into `#app`, and resolves once the first page has rendered. Navigating between `/` and `/blog/hello-world` keeps `AppLayout` mounted and changes only what `children` renders. The router mounts the components, so there is no `mount()` call of your own.
+
+   If you already mount a root Svelte component (for `setContext()` providers, shared headers, or `@testing-library/svelte`), omit `mount` and `app.start()` and render `<RouterView router={app} />` inside your app instead.
 :::
 
 ## Testing with Vitest

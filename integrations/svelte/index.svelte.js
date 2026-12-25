@@ -1,17 +1,17 @@
-import { View } from 'nav-router';
+import { getRouter, setRouter, View } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import { flushSync, mount, unmount, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import Outlet from './outlet.svelte';
+import { after, places } from './state.js';
 
-// flushSync is synchronous and global, so active batch depth and post-flush tasks stay off window.router
+// flushSync is synchronous and global, so active batch depth stays off window.router
 let batchDepth = 0;
-const after = [];
 
-// a svelte 5 component. the top view mounts once in the target element. a view inside a svelte
-// layout mounts through the layout's children or named snippet prop, so layouts are plain svelte
-// and setContext reaches every view below
+// a svelte 5 component. the top view mounts once in the target element, or inside a RouterView.
+// a view inside a svelte layout mounts through the layout's children or named snippet prop, so
+// layouts are plain svelte and setContext reaches every view below
 export class SvelteView extends View {
   static place = 'element';
 
@@ -24,9 +24,10 @@ export class SvelteView extends View {
   // unmount inside the slot's own boundary, keeping cleanup throws from blanking the layout
   leaving = new SvelteMap();
 
-  // a slot in svelte is a snippet prop of the layout that takes the view. the top view goes in the mount
+  // a slot in svelte is a snippet prop of the layout. the top view goes in the RouterView, or in the mount without one
   findSlot() {
-    return this.findLayout() ?? super.findSlot();
+    const isTop = !this.parent && !this.slot;
+    return (isTop ? places.get(this.router) : this.findLayout()) ?? super.findSlot();
   }
 
   // the live view currently filling a slot, or null while empty, failed, or a prior view is still leaving
@@ -40,8 +41,8 @@ export class SvelteView extends View {
     this.props = props;
     this.tell = update;
     const { slot = 'children', target } = this;
-    if (target instanceof SvelteView) {
-      if (!target.names.includes(slot)) {
+    if (target?.fills) {
+      if (target.names && !target.names.includes(slot)) {
         target.names = [...target.names, slot];
       }
       target.fills.set(slot, this);
@@ -65,7 +66,7 @@ export class SvelteView extends View {
   destroy() {
     const { target } = this;
     const name = this.slot ?? 'children';
-    if (!(target instanceof SvelteView)) {
+    if (!target?.fills) {
       if (this.app) {
         const app = this.app;
         this.app = null;
@@ -86,6 +87,23 @@ export class SvelteView extends View {
 // ReactiveRouter on svelte 5 runes
 export class SvelteRouter extends ReactiveRouter {
   static View = SvelteView;
+
+  // the helpers read the first router made until one starts or its RouterView is taken away
+  constructor(options) {
+    super(options);
+    const current = getRouter();
+    if (!current || places.get(current) === null) {
+      setRouter(this);
+    }
+  }
+
+  // a header beside a RouterView goes on using the helpers
+  stop() {
+    super.stop();
+    if (places.get(this)) {
+      setRouter(getRouter() ?? this);
+    }
+  }
 
   // $state.raw, so a value is held as given and never wrapped in a proxy
   // equals decides the write and reads untracked, so a reaction that writes a signal doesnt depend on it
@@ -175,5 +193,6 @@ export class SvelteRouter extends ReactiveRouter {
 }
 
 export * from 'nav-router';
+export { default as RouterView } from './router-view.svelte';
 export const svelteRouter = (options) => new SvelteRouter(options);
 export { svelteRouter as createRouter, svelteRouter as router };
