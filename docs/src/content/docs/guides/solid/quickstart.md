@@ -7,10 +7,10 @@ updated: 2026-12-24
 `@nav-router/solid` connects `nav-router` to Solid's fine-grained signals, mounting route components once and updating `props` in place as you navigate.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside `solid-js` and `@solidjs/web` (`2.0` or later):
+1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside `solid-js` and `@solidjs/web` (`2.0` or later). On Solid 1, see [`@nav-router/solid/1`](/api/solid/#solid-1):
 
    ```sh
-   npm install nav-router @nav-router/solid
+   npm install nav-router @nav-router/solid solid-js @solidjs/web
    ```
 
 2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views go. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:

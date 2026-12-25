@@ -1,7 +1,7 @@
 {
   "name": "@nav-router/solid",
   "version": "0.1.0",
-  "description": "Solid 2 integration for nav-router",
+  "description": "Solid integration for nav-router",
   "author": "Jack Lukic",
   "license": "ISC",
   "homepage": "https://navrouter.dev",
@@ -34,16 +34,27 @@
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
+    },
+    "./1": {
+      "types": "./1.d.ts",
+      "default": "./1.js"
     }
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.0",
     "nav-router": "0.1.0",
-    "solid-js": "^2.0.0"
+    "solid-js": "^1.8.6 || ^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    }
   },
   "files": [
     "index.js",
     "index.d.ts",
+    "1.js",
+    "1.d.ts",
     "README.md",
     "LICENSE"
   ]

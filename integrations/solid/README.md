@@ -1,6 +1,6 @@
 # @nav-router/solid
 
-Solid 2 integration for [`nav-router`](https://www.npmjs.com/package/nav-router). Layouts, views and slots are plain Solid components, links are plain `<a href>`, and whatever a component reads of the router stays current.
+Solid integration for [`nav-router`](https://www.npmjs.com/package/nav-router), for Solid 2 and, [from an import of its own](#solid-1), Solid 1. Layouts, views and slots are plain Solid components, links are plain `<a href>`, and whatever a component reads of the router stays current.
 
 ```sh
 npm install nav-router @nav-router/solid solid-js @solidjs/web
@@ -72,7 +72,7 @@ export const app = router({
 app.start();
 ```
 
-- **Solid 2 only.** It needs `solid-js` and `@solidjs/web` 2.0 or later, and JSX compiled by `@solidjs/vite-plugin`. Solid 1 won't work.
+- **Solid 2.** It needs `solid-js` and `@solidjs/web` 2.0 or later, and JSX compiled by `@solidjs/vite-plugin`. An app on Solid 1 imports from [`@nav-router/solid/1`](#solid-1).
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
@@ -86,7 +86,7 @@ app.start();
 - **A view's own data.** A view that reads an async memo with no `<Loading>` around it leaves the previous page on screen until the memo has loaded.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./page.jsx'))`.
 - **The router in a component.** `getRouter()`, `isCurrent()` and `isActive()` stay current in JSX, a memo or an effect.
-- **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
+- **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays. An effect of your own outside the router's views that throws stops Solid itself, with no router too, and the page with it. Put an `<Errored>` around it.
 - **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
 
 ```tsx
@@ -105,3 +105,46 @@ function TeamLayout(props: LayoutContext<'team'>) { ... }   // a prop for each s
   A guard or a redirect written inside `router({...})` reads the router from its argument: `redirect: ({ router }) => router.href('home')`. Reading `app` itself there asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
 
 - **The `loading` view on a first visit** is drawn before the layout, so it can't read a context the layout provides.
+
+## Solid 1
+
+Import from `@nav-router/solid/1`, on Solid 1.8.6 or later. Routes, layouts, slots and links are written as above.
+
+```sh
+npm install nav-router @nav-router/solid solid-js@1
+```
+
+```jsx
+import { router } from '@nav-router/solid/1';
+import { createContext, createResource, Suspense } from 'solid-js';
+
+const Theme = createContext('light');
+
+const Layout = (props) => (
+  <Theme.Provider value='dark'>
+    <aside>{props.sidebar ?? <p>No sidebar on this page.</p>}</aside>
+    <main>{props.children}</main>
+  </Theme.Provider>
+);
+
+const Member = (props) => {
+  const [posts] = createResource(() => props.params.id, fetchPosts);
+  return (
+    <>
+      <h1>{props.data.name}</h1>
+      <Suspense fallback={<p>Loading posts</p>}>
+        <p>{posts()?.length} posts</p>
+      </Suspense>
+    </>
+  );
+};
+```
+
+What differs from Solid 2:
+
+- **The build.** JSX is compiled by `vite-plugin-solid`. If the build stops with an error about `@solidjs/web`, an import is missing its `/1`.
+- **A resource that is still loading** reads as `undefined`. A guard or a `data` function that reads one runs with `undefined` first, and again once it has loaded. For a session, return its promise from `identity`: `identity: () => fetchSession()`. Every guard waits for it.
+- **A view's own data.** The new page shows at once, with `undefined` where the resource goes. Put a `<Suspense>` around it to show a fallback.
+- **Layouts.** A layout written `({ children }) => ...` shows no page at all.
+- **Errors.** A view that throws goes to `onError`, and the layout around it stays. An effect, a memo or JSX of your own outside the router's views goes to `onError` too, but Solid 1 then drops whatever else that update had left to do: a page's `onMount` may not run, an effect may never run again, or the page may stop changing. Solid 1 does the same with no router. Put an `<ErrorBoundary>` around what can throw.
+- **Moving to Solid 2.** Take the `/1` off the import.

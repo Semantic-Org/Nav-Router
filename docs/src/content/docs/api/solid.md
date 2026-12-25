@@ -1,15 +1,15 @@
 ---
 title: '@nav-router/solid'
-lede: Renders Solid 2 components with fine-grained reactive props and signal-tracked route hooks on nav-router.
+lede: Renders Solid components with fine-grained reactive props and signal-tracked route hooks on nav-router, with a second entry point for Solid 1.
 import: import { router } from '@nav-router/solid'
 updated: 2026-12-24
 ---
 
 ```bash
-npm install nav-router @nav-router/solid
+npm install nav-router @nav-router/solid solid-js @solidjs/web
 ```
 
-Requires the same version of `nav-router`, and `solid-js` (`>=2.0`) and `@solidjs/web` (`>=2.0`), as peer dependencies. Solid 1 won't work.
+Requires the same version of `nav-router`, and `solid-js` (`>=2.0`) and `@solidjs/web` (`>=2.0`), as peer dependencies. An app on Solid 1 imports from [`@nav-router/solid/1`](#solid-1), which needs `solid-js` alone.
 
 `@nav-router/solid` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` and `createRouter` with `solidRouter`.
 
@@ -103,3 +103,47 @@ class SolidView extends View
 - **Fine-grained `props`** — Mounts each component once and updates `props` (`params`, `query`, `data`, `user`, `page`, `route`, `router`, `signal`, `activeRoutes`) through per-key signal getters. Navigating from `/teams/acme` to `/teams/globex` updates only the DOM expressions reading `props.params.org` or `props.data.team`.
 - **Slots as props** — A layout places its child view with `props.children` and each named slot with a prop of the slot's name, such as `props.sidebar`. Solid disposes a view when its route leaves.
 :::
+
+## Solid 1
+
+Import from `@nav-router/solid/1` on `solid-js` `1.8.6` or later. It exports the same names, `router()`, [`SolidRouter`](#solidrouter), and [`SolidView`](#solidview) among them, and routes, layouts, and slots are written the same way.
+
+```bash
+npm install nav-router @nav-router/solid solid-js@1
+```
+
+```tsx title="app.tsx"
+import { router } from '@nav-router/solid/1';
+import { createResource, Suspense } from 'solid-js';
+
+function AppLayout(props) {
+  return <main>{props.children}</main>;
+}
+
+function MemberPage(props) {
+  const [posts] = createResource(() => props.params.id, fetchPosts);
+  return (
+    <Suspense fallback={<p>Loading posts</p>}>
+      <p>{posts()?.length} posts</p>
+    </Suspense>
+  );
+}
+
+const app = router({
+  mount: '#app',
+  layout: AppLayout,
+  routes: {
+    member: { path: '/members/:id', view: MemberPage },
+  },
+});
+
+await app.start();
+```
+
+Where Solid 1 behaves differently:
+
+- **Compiling JSX** — Use `vite-plugin-solid`. A build error about `@solidjs/web` means an import is missing its `/1`.
+- **Loading resources** — A resource reads as `undefined` until it has loaded. A `permission` or `data` function that reads one runs with `undefined` first, then again with the value. Return a session's promise from `identity`, and every guard waits for it.
+- **Pages with their own data** — The new page shows at once. Wrap a resource in `<Suspense>` to show a fallback while it loads.
+- **Destructured layouts** — `({ children }) => ...` renders no page at all. Read `props.children` where the page goes.
+- **Uncaught errors** — An effect, a memo, or JSX of your own that throws outside the router's views goes to `onError`, but Solid 1 then drops the rest of that update, so an effect may never run again or the page may stop changing. Wrap what can throw in an `<ErrorBoundary>`.

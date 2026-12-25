@@ -17,7 +17,7 @@ npm install nav-router @nav-router/react
 ```
 
 ```sh for="solid" label="Solid"
-npm install nav-router @nav-router/solid
+npm install nav-router @nav-router/solid solid-js @solidjs/web
 ```
 
 :::for[core]
@@ -29,7 +29,7 @@ Plain DOM rendering (`DomView`) is built into `nav-router` — no extra adapter 
 :::
 
 :::for[solid]
-`@nav-router/solid` requires `solid-js` and `@solidjs/web` `2.0` or later as peer dependencies. Import `router` from `@nav-router/solid`; it also re-exports every helper from `nav-router`.
+`@nav-router/solid` requires `solid-js` and `@solidjs/web` `2.0` or later as peer dependencies. Import `router` from `@nav-router/solid`; it also re-exports every helper from `nav-router`. On Solid 1 (`1.8.6` or later), import from [`@nav-router/solid/1`](/api/solid/#solid-1) instead, which needs `solid-js` alone.
 :::
 
 ## Optional plugins
