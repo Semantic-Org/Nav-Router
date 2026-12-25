@@ -394,7 +394,12 @@ export class ReactiveRouter extends Router {
       // attached. a later run that throws is a rejected promise, applied as one
       let value;
       try {
-        value = fn(createHookContext({ signal: run.attached ? this.getSignal(route) : signal }));
+        // on the standing page the address may have moved since the hook last ran, by a key it does not declare
+        value = fn(createHookContext(
+          run.attached
+            ? { ...this.untrack(() => this.pageFor(this.page)), route, signal: this.getSignal(route) }
+            : { signal },
+        ));
       }
       catch (error) {
         value = Promise.reject(error);

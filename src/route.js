@@ -297,7 +297,9 @@ export class Route {
   // a status view speaks for the route that refused, was not found or failed, which is not the one it is drawn on
   viewContext(page, route = this) {
     const activeRoutes = (page.activeRoutes ?? []).filter((activeRoute) => inArray(activeRoute.route, this.ancestors));
-    return { ...this.router.contextFor(this, page, { activeRoutes }), route, page };
+    // the url is a hook's, which decides on it. a view has it on page, and its own props may hold slots
+    const { url, ...context } = this.router.contextFor(this, page, { activeRoutes });
+    return { ...context, route, page };
   }
 
   timeout(fn, ms) {

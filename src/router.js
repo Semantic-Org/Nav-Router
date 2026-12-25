@@ -1021,8 +1021,7 @@ export class Router {
   // flight and the route's own otherwise
   contextFor(route, matched, { activeRoutes = [], signal = route.abortSignal } = {}) {
     return {
-      params: matched.params,
-      query: matched.query,
+      ...this.pageFor(matched),
       signal,
       user: this.user,
       route,

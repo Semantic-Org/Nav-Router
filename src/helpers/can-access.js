@@ -22,8 +22,16 @@ export const canAccess = (target, args = {}) => {
     return false;
   }
   const { params, query } = instance.splitArgs(route, args);
+  let url;
+  try {
+    url = new URL(instance.href(route, args), globalThis.location?.origin ?? 'http://localhost').href;
+  }
+  catch {
+    // a param the path needs is missing, so there is no url to give
+  }
   const matched = {
     route,
+    url,
     params: { ...defaultParams(route), ...params },
     query,
     routes: route.ancestors,
