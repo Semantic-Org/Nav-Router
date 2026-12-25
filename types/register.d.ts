@@ -4,6 +4,7 @@ import type {
   DataContextWith,
   HookContextWith,
   LayoutContextWith,
+  CacheContextWith,
   LifecycleContextWith,
   Reads,
   TitleContextWith,
@@ -297,3 +298,17 @@ export interface HookContext<Name extends RouteName = any> extends HookContextWi
  * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
  */
 export interface LifecycleContext<Name extends RouteName = any> extends LifecycleContextWith<NamedReads<Name>> {}
+
+/**
+ * What a route's `cache` function is called with, by the route's name.
+ *
+ * @example
+ * ```ts
+ * export function freshForAMinute({ changed, previous }: CacheContext<'member'>) {
+ *   return !changed && Date.now() - previous.at < 60_000;
+ * }
+ * ```
+ *
+ * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+ */
+export interface CacheContext<Name extends RouteName = any> extends CacheContextWith<NamedReads<Name>> {}

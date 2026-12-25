@@ -742,6 +742,21 @@ export class Router<Routes = AnyRoutes> {
    */
   reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
   /**
+   * Forgets what a route loaded, so that its `data` is called again, and loads the current page
+   * afresh where that route is on it. With no route, forgets what every route loaded.
+   *
+   * @param target - A route name or a `Route`. Every route when left out
+   *
+   * @example
+   * ```ts
+   * await saveMember(form);
+   * app.invalidate('member');
+   * ```
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+   */
+  invalidate(target?: (keyof Routes & string) | Route<any>): NavigationResult;
+  /**
    * Goes back one history entry when it is a route of this router, and navigates to `fallback`
    * when it is not, so a Back button in the app never leaves the site.
    *

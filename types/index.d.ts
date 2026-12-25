@@ -16,6 +16,7 @@ export {
   href,
   match,
   navigate,
+  invalidate,
   reload,
   replace,
   setRouter,
@@ -36,6 +37,7 @@ export type { Register } from './register.js';
 // a route by its name
 export type { Args, Data, LinkTo, Params, Query, RouteName } from './register.js';
 export type {
+  CacheContext,
   DataContext,
   HookContext,
   LayoutContext,

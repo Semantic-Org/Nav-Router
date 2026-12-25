@@ -224,8 +224,22 @@ export type NotFound = typeof NOT_FOUND;
 export interface DataContextWith<Read extends Reads = AnyReads> extends Context<Read> {
   /** The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the reader is going. */
   url: UrlTarget;
-  /** The data of the routes above, merged root first. */
-  data: Read['dataAbove'];
+  /**
+   * The data of the routes above, once it has loaded. Every route's `data` starts at the same
+   * time, so a route that needs what the route above loaded waits for it here. A `data` function
+   * is handed no `data` of its own to read: on a first load there is none yet.
+   *
+   * @example
+   * ```ts
+   * data: async ({ params, parent }) => {
+   *   const { team } = await parent();
+   *   return { member: await loadMember(team.id, params.id) };
+   * }
+   * ```
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#layout-data Layout data}
+   */
+  parent(): Promise<Read['dataAbove']>;
   /**
    * Return its result to show `statusViews.notFound` in place of the page.
    *
@@ -372,6 +386,63 @@ export interface LifecycleContextWith<Read extends Reads = AnyReads> {
    * @see {@link https://navrouter.dev/api/route/#interval interval}
    */
   interval(fn: () => void, ms: number): ReturnType<typeof setInterval>;
+}
+
+/**
+ * What a `cache` function is called with, to say whether what the route loaded last time may be
+ * used again. It is called only for a route that has loaded before, so `previous` is always there.
+ *
+ * @example
+ * ```ts
+ * // good for a minute, and never across a change of user
+ * cache: ({ changes, previous }) => !changes.user && Date.now() - previous.at < 60_000
+ * ```
+ *
+ * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
+ */
+export interface CacheContextWith<Read extends Reads = AnyReads> {
+  /** The params of the page being loaded. */
+  params: Read['params'];
+  /** The query of the page being loaded. */
+  query: Read['query'];
+  /** The whole URL being loaded, with its origin and any base path. */
+  url: UrlTarget;
+  /** The user the page is being loaded for. */
+  user: RegisteredUser;
+  /** The route the option is written on, or the one that takes it from a route above. */
+  route: Route;
+  /** The router. */
+  router: Router<Read['routes']>;
+  /** Whether the route is on the page now. */
+  active: boolean;
+  /** How the navigation moves through history. */
+  navigationType: 'push' | 'replace' | 'reload' | 'traverse';
+  /** Whether anything the route's `data` reads has changed since it last loaded: its params, its declared query keys, or the user. */
+  changed: boolean;
+  /** Which of the three changed. */
+  changes: {
+    /** Whether a param of the route changed. */
+    params: boolean;
+    /** Whether a declared query key of the route changed. A key with `load: false` does not count. */
+    query: boolean;
+    /** Whether the user changed. */
+    user: boolean;
+  };
+  /** What the route loaded last time, and what it was loaded for. */
+  previous: {
+    /** The params it was loaded for. */
+    params: Read['params'];
+    /** The query it was loaded for. */
+    query: Read['query'];
+    /** What its `data` function returned. */
+    data: Record<string, any>;
+    /** The user it was loaded for. */
+    user: RegisteredUser;
+    /** The whole URL it was loaded for. */
+    url: UrlTarget;
+    /** When it loaded, as `Date.now()` gave it. */
+    at: number;
+  };
 }
 
 /*******************************
@@ -604,6 +675,7 @@ interface Hooks<Read extends Reads, Tree> {
   onUpdated: (context: LifecycleContextWith<Read>) => void;
   // the page ahead is another route's, or none when the router stops, so nothing of this route's is promised
   onDestroyed: (context: LifecycleContextWith) => void;
+  cache: boolean | ((context: CacheContextWith<Read>) => boolean);
 }
 
 /**
@@ -701,6 +773,13 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
     | ((context: HookContextWith) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
   /** The guard that decides who may enter. `false` redirects to `signInRoute`, or shows the forbidden view. */
   permission?: boolean | ((context: HookContextWith) => boolean | Promise<boolean>);
+  /**
+   * Whether what the route loaded may be used again without calling `data`. Left out, it is kept
+   * while the route stays on the page and nothing its `data` reads has changed. `true` keeps it
+   * across Back, Forward and a later visit too, `false` never, and a function decides each time.
+   * The routes below take it from the nearest route above that says.
+   */
+  cache?: boolean | ((context: CacheContextWith) => boolean);
   /** Called after the route enters the page and its views are mounted. */
   onCreated?: (context: LifecycleContextWith) => void;
   /** Called when the route stays on the page and its params, declared query keys, user or data change. */
