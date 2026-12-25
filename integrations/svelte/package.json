@@ -51,6 +51,7 @@
     "hydrate.js",
     "index.svelte.js",
     "index.d.ts",
+    "nav-link.svelte",
     "outlet.svelte",
     "router-place.svelte",
     "router-view.svelte",

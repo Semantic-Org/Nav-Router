@@ -103,6 +103,42 @@ Inherits all [`Router`](/api/router/) and reactive router properties and methods
 ## View adapter
 
 :::entry
+### `NavLink` :kind[component]
+
+```svelte signature
+<NavLink to="member" args={{ org: 'acme', id: 1 }}>Ada</NavLink>
+```
+
+Renders an anchor link for navigation menus that sets `aria-current="page"` on exact matches and `aria-current="true"` on active parent sections.
+
+For regular content links, render a standard anchor with [`href()`](/api/router/#href).
+
+**Props**
+
+- `to` — Name of the target route or section.
+- `args` — Route parameters and query values, matching `href()`. When omitted, matches any parameter values on that route.
+- `bind:ref` — Optional bindable reference to the rendered `<a>` element.
+- Standard anchor attributes, overriding generated attributes when supplied.
+
+**Example**
+
+```svelte title="Menu.svelte"
+<script>
+  import { NavLink } from '@nav-router/svelte';
+</script>
+
+<nav>
+  <NavLink to="home">Home</NavLink>
+  <NavLink to="team" args={{ org: 'acme' }} class="tab">Team</NavLink>
+</nav>
+```
+
+```css
+nav a[aria-current] { font-weight: 600; }
+```
+:::
+
+:::entry
 ### `RouterView` :kind[component]
 
 ```svelte signature

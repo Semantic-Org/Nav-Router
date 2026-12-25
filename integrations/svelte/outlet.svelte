@@ -1,8 +1,12 @@
 <script>
+  import { setContext } from 'svelte';
   import Outlet from './outlet.svelte';
   import SlotSnippet from './slot-snippet.svelte';
+  import { routerKey } from './state.js';
 
   let { view } = $props();
+
+  setContext(routerKey, view.router);
 
   const slots = {};
 </script>

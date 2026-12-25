@@ -1,5 +1,5 @@
 <script>
-  import { href, isActive } from '@nav-router/svelte';
+  import { NavLink } from '@nav-router/svelte';
 
   // Stays mounted while moving from member to member, keeping its $state
   let { params, data, children } = $props();
@@ -12,12 +12,9 @@
     <ul>
       {#each data.team.members as member (member.id)}
         <li>
-          <a
-            href={href('member', { org: params.org, id: member.id })}
-            aria-current={isActive('member', { org: params.org, id: member.id }) ? 'page' : undefined}
-          >
+          <NavLink to="member" args={{ org: params.org, id: member.id }}>
             {member.name}
-          </a>
+          </NavLink>
           {#if showRoles}<small>{member.role}</small>{/if}
         </li>
       {/each}

@@ -1,9 +1,9 @@
 <!-- plain svelte 5 layout: children and named slots arrive as snippet props, and setContext crosses below -->
 <script>
+  import { NavLink } from '@nav-router/svelte';
   import { setContext } from 'svelte';
 
   import { signIn, store } from '../store.svelte.js';
-  import Link from './link.svelte';
 
   let { children, breadcrumbs } = $props();
 
@@ -15,12 +15,12 @@
     <a href="/" class="brand">Acme Console</a>
     {@render breadcrumbs?.()}
     <nav class="links" aria-label="Primary">
-      <Link route="home">Overview</Link>
-      <Link route="team" args={{ org: 'acme' }} under>Acme</Link>
-      <Link route="team" args={{ org: 'globex' }} under>Globex</Link>
-      <Link route="analytics" args={{ org: 'acme' }}>Analytics</Link>
-      <Link route="settings" args={{ org: 'acme' }}>Settings</Link>
-      <Link route="legacyDocs">Old docs</Link>
+      <NavLink to="home">Overview</NavLink>
+      <NavLink to="team" args={{ org: 'acme' }}>Acme</NavLink>
+      <NavLink to="team" args={{ org: 'globex' }}>Globex</NavLink>
+      <NavLink to="analytics" args={{ org: 'acme' }}>Analytics</NavLink>
+      <NavLink to="settings" args={{ org: 'acme' }}>Settings</NavLink>
+      <NavLink to="legacyDocs">Old docs</NavLink>
     </nav>
     <div class="who">
       <span class="badge" data-role={store.user?.role ?? 'none'}>

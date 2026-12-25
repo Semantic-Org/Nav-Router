@@ -9,9 +9,15 @@ A route fills a named slot with `slots: { sidebar: Sidebar }`, and the view goes
 ```svelte
 <!-- layout.svelte -->
 <script>
+  import { NavLink } from '@nav-router/svelte';
+
   let { children, sidebar } = $props();
 </script>
 
+<nav>
+  <NavLink to="home">Home</NavLink>
+  <NavLink to="item" args={{ id: '1' }}>Item 1</NavLink>
+</nav>
 <aside>
   {#if sidebar}
     {@render sidebar()}
@@ -30,9 +36,8 @@ import Sidebar from './sidebar.svelte';
 
 const app = router({
   mount: '#app',
-  name: 'home',
   layout: Layout,
-  index: { view: Home },
+  index: { name: 'home', view: Home },
   routes: {
     item: {
       path: '/item/:id',
@@ -44,6 +49,8 @@ const app = router({
 
 app.start();
 ```
+
+Use `<NavLink to="item" args={{ id: '1' }}>Item 1</NavLink>` in navigation menus: it renders a plain `<a>` with `aria-current="page"` on the target page and `aria-current="true"` on pages inside that section, forwards all anchor attributes (app attributes win), and supports `bind:ref` for the underlying `<a>` element. For regular content links, render `<a href={href(...)}>`.
 
 It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. For older browsers add `@nav-router/polyfill`, which only browsers without `window.navigation` download (and `@nav-router/polyfill/sync` for `jsdom` tests); without it every link loads a new document there. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app, and have it answer not found, `data: ({ notFound }) => notFound()`, with the page to show in `statusViews: { notFound: NotFound }` on the router. A server then sends a 404 for it too. Server rendering and client hydration are available via `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`.
 

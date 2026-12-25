@@ -15,6 +15,6 @@ related:
 
 `router.js` maps the whole app, pairing each path with its data loader and Svelte 5 component.
 
-Links are standard anchors built with `href()`, intercepted natively through the browser Navigation API while `isActive()` tracks route changes reactively.
+Menu links use `<NavLink>` to set `aria-current` as routes change, while clicks are intercepted natively through the browser Navigation API.
 
 Layouts and pages read reactive route and parent team data with `$props()`. Calling `invalidate('member')` after saving reloads only the member route, and `<RouterView>` renders inside an ordinary Svelte 5 root.

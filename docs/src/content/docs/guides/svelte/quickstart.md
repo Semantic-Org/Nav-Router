@@ -13,11 +13,11 @@ updated: 2026-12-25
    npm install nav-router @nav-router/svelte svelte
    ```
 
-2. **Write a root layout.** A layout is a Svelte 5 component that renders its `children` snippet where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
+2. **Write a root layout.** A layout is a Svelte 5 component that renders its `children` snippet where the active page belongs. Build menu links with [`<NavLink>`](/api/svelte/#navlink) to set `aria-current` on active routes:
 
    ```svelte title="src/Layout.svelte"
    <script>
-     import { href } from '@nav-router/svelte';
+     import { NavLink } from '@nav-router/svelte';
 
      let { children } = $props();
    </script>
@@ -25,15 +25,15 @@ updated: 2026-12-25
    <div class="app">
      <header>
        <nav>
-         <a href={href('home')}>Home</a>
-         <a href={href('post', { slug: 'hello-world' })}>Hello World</a>
+         <NavLink to="home">Home</NavLink>
+         <NavLink to="post" args={{ slug: 'hello-world' }}>Hello World</NavLink>
        </nav>
      </header>
      <main>{@render children?.()}</main>
    </div>
    ```
 
-   Clicks on same-origin links are intercepted through the browser Navigation API, so no custom link component is needed.
+   Clicks on same-origin links are intercepted through the browser Navigation API. For regular content links, render `<a href={href(...)}>`.
 
 3. **Write your page components.** Each route view reads its loaded data and URL parameters through `$props()`:
 
@@ -122,4 +122,4 @@ export default defineConfig({
 
 - **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and coerce parameters and query keys.
 - **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
-- **[Svelte API reference](/api/svelte/):** reference for `SvelteRouter`, `RouterView`, and `SvelteView`.
+- **[Svelte API reference](/api/svelte/):** reference for `SvelteRouter`, `NavLink`, `RouterView`, and `SvelteView`.

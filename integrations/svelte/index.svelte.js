@@ -4,7 +4,7 @@ import { flushSync, mount, unmount, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import Outlet from './outlet.svelte';
-import { after, hydrators, places, shells } from './state.js';
+import { after, bumpRouterTick, hydrators, places, shells } from './state.js';
 
 // flushSync is synchronous and global, so active batch depth stays off window.router
 let batchDepth = 0;
@@ -109,7 +109,15 @@ export class SvelteRouter extends ReactiveRouter {
     const current = getRouter();
     if (!current || places.get(current) === null) {
       setRouter(this);
+      // deferred so creating a router inside $derived() never triggers state_unsafe_mutation
+      queueMicrotask(bumpRouterTick);
     }
+  }
+
+  start(options) {
+    const running = super.start(options);
+    bumpRouterTick();
+    return running;
   }
 
   // unmounts a shell owned by hydrate({ shell }), and lets a header beside a RouterView keep using helpers
@@ -124,6 +132,7 @@ export class SvelteRouter extends ReactiveRouter {
     if (!shellApp && places.get(this)) {
       setRouter(getRouter() ?? this);
     }
+    bumpRouterTick();
   }
 
   // $state.raw, so a value is held as given and never wrapped in a proxy
@@ -214,6 +223,7 @@ export class SvelteRouter extends ReactiveRouter {
 }
 
 export * from 'nav-router';
+export { default as NavLink } from './nav-link.svelte';
 export { default as RouterView } from './router-view.svelte';
 export const svelteRouter = (options) => new SvelteRouter(options);
 export { svelteRouter as createRouter, svelteRouter as router };

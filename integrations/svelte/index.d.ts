@@ -1,6 +1,7 @@
 import type {
   AnyRoutes,
   LayoutContext as CoreLayoutContext,
+  LinkTo,
   RouteName,
   RouterOptions,
   RoutesOf,
@@ -9,6 +10,7 @@ import type {
 import { View } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import type { Component, Snippet } from 'svelte';
+import type { HTMLAnchorAttributes } from 'svelte/elements';
 
 export * from 'nav-router';
 
@@ -85,6 +87,34 @@ export class SvelteView extends View {}
  * @see {@link https://navrouter.dev/api/svelte/#svelterouter SvelteRouter}
  */
 export class SvelteRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
+
+/**
+ * What a `NavLink` takes: the route's name and its args, checked together, `children`, optional
+ * `bind:ref` for the `<a>` element, and any attribute of an `<a>`.
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#navlink NavLink}
+ */
+export type NavLinkProps =
+  & LinkTo
+  & Omit<HTMLAnchorAttributes, 'href' | 'children'>
+  & {
+    children?: Snippet;
+    ref?: HTMLAnchorElement | null;
+  };
+
+/**
+ * A link to a route that says when somebody is there, for a menu. On that page it has
+ * `aria-current="page"`, and on a page inside that section `aria-current="true"`, so `a[aria-current]`
+ * styles both. Any other link is an `<a>` with `href()`.
+ *
+ * @example
+ * ```svelte
+ * <NavLink to="team" args={{ org: 'acme' }} class="tab">Team</NavLink>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#navlink NavLink}
+ */
+export const NavLink: Component<NavLinkProps, {}, 'ref'>;
 
 /**
  * Renders the router's pages inside an existing Svelte 5 app tree instead of calling `start()`
