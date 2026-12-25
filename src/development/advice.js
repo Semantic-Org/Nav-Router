@@ -19,7 +19,8 @@ const warnOnce = (message) => {
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
 const { documentLoad } = Navigator.prototype;
-const { commitPage, evaluateData, getData, href, invalidate, resolveView, routeAdded, updateData } = Router.prototype;
+const { commitPage, evaluateData, getData, href, invalidate, resolveView, routeAdded, start, updateData } =
+  Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
 const { findSlot, start: startView } = View.prototype;
 
@@ -186,6 +187,28 @@ View.prototype.findSlot = function() {
     }
     throw error;
   }
+};
+
+/*******************************
+            Starting
+*******************************/
+
+// a RouterView starts its router as it comes and stops it as it goes. a condition around it that reads the
+// router and closes while a page loads takes it away as soon as it starts, and brings it back, without an end
+const starts = new WeakMap();
+
+Router.prototype.start = async function(...args) {
+  const count = (starts.get(this) ?? 0) + 1;
+  starts.set(this, count);
+  if (count === 1) {
+    setTimeout(() => starts.delete(this));
+  }
+  if (count > 20) {
+    throw new Error(
+      'RouterView: it was taken away and shown again without an end, because a condition around it closes while a page loads, and a RouterView that goes away stops its router. Leave it on the page, and show that something loads with `statusViews: { loading: ... }` or beside it',
+    );
+  }
+  return start.apply(this, args);
 };
 
 /*******************************
