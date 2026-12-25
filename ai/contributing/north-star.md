@@ -25,5 +25,5 @@ From native-dates, unchanged: reason about what you would want yourself, as a do
 
 ## What we are not building in 1.0
 
-- Semantic UI's integration and server rendering, which come with sync.
+- Semantic UI's integration, which comes with sync. (Server rendering — "router ssr is essential", Jack — is part of 1.0 and still to be built; no public API name is final until it works.)
 - Solid 1 support (Jack to confirm).
