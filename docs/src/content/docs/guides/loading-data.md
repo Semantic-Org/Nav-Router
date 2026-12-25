@@ -120,7 +120,7 @@ Path segments and query parameters arrive on the `data` argument with any defaul
 }
 ```
 
-A query key that appears more than once in the URL, such as `?status=open&status=closed`, reads as its last value.
+A query key that appears more than once in the URL, such as `?tag=ui&tag=bug`, reads as its last value. A view can read them all with `new URL(page.url).searchParams.getAll('tag')`, and passing a list to [`href()`](/api/router/#href) or [`navigate()`](/api/router/#navigate) writes such a URL. `data` runs again only for a key the route declares, and a declared key holds one value. When `data` loads by a list, write the list as one value: `navigate('issues', { tags: ['ui', 'bug'].join(',') })`.
 
 Alongside `params` and `query`, the `data` argument includes:
 

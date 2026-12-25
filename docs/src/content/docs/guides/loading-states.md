@@ -164,6 +164,23 @@ const app = router({
 - **`forbidden`:** renders when a signed-in user is denied by `permission`. See [Guards and redirects](/guides/guards/).
 - **`error`:** renders when a route's `data` function or lazy import throws, with the thrown value on `page.error`.
 
+A `notFound`, `forbidden`, or `error` view speaks for one route, and is given it as `route`: the one that returned `notFound()`, refused, or failed. `page.route` is the page the user asked for. One view on the root can serve the whole app:
+
+```js title="app.js"
+import { router } from 'nav-router';
+
+const app = router({
+  mount: '#app',
+  statusViews: {
+    forbidden: ({ route, page }) => `<p>You need access to ${route.name} to open ${page.route.name}.</p>`,
+    notFound: ({ route, page }) => (page.route ? `<h1>No such ${route.name}</h1>` : '<h1>Page not found</h1>'),
+  },
+  routes,
+});
+```
+
+At `/teams/nope/members/1`, where the team's `data` returned `notFound()`, it says "No such team". No route matched when `page.route` is missing.
+
 ## Handling uncaught errors
 
 When `data` or a lazy import throws, `nav-router` passes `(error, context)` to `onError`, which logs with `console.error` unless you replace it, and records `{ error, from, url }` on `router.error`:
