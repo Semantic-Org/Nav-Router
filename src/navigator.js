@@ -185,6 +185,7 @@ export class Navigator {
     return {
       ...(isPlainObject(info) ? info : (info !== undefined ? { value: info } : {})),
       [this.infoKey]: meta,
+      [IS_NAVIGATOR]: true,
     };
   }
 
@@ -346,10 +347,16 @@ export class Navigator {
     if (event.navigationType === 'reload' && !meta?.reload) {
       return false;
     }
-    // a same-url write tagged by someone else is theirs to intercept, React's transition indicator among them
-    const isForeign = event.info !== undefined && event.info !== null && !meta;
-    if (isForeign && event.destination.url === globalThis.location?.href) {
-      return false;
+    // anything we can't recognise means "load this document": safer to reload than to keep stale
+    // session state on a sign-out. links, forms, our own navigations (from any router on the page),
+    // history calls, and Back/Forward stay in the app; Chrome 105-134 lacks sourceElement and falls
+    // back to userInitiated (Firefox 147+ and Safari 26+ always provide sourceElement)
+    const { destination, sourceElement, navigationType, userInitiated } = event;
+    const isElement = sourceElement !== undefined ? sourceElement !== null : userInitiated;
+    if (!event.info?.[IS_NAVIGATOR] && !isElement && navigationType !== 'traverse') {
+      if (!destination.sameDocument || destination.url === globalThis.location?.href) {
+        return false;
+      }
     }
 
     return true;
