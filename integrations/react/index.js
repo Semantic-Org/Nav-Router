@@ -334,4 +334,4 @@ const isSame = (value, other) => {
 
 export * from 'nav-router';
 export const reactRouter = (options) => new ReactRouter(options);
-export { reactRouter as router };
+export { reactRouter as createRouter, reactRouter as router };

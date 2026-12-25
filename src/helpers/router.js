@@ -14,8 +14,6 @@ export const getRouter = () => current ?? globalThis.router;
 
 // reads
 export const href = (...args) => getRouter().href(...args);
-export const urlFor = (...args) => getRouter().href(...args);
-export const url = (...args) => getRouter().href(...args);
 export const match = (...args) => getRouter().match(...args);
 export const sitemap = (...args) => getRouter().sitemap(...args);
 

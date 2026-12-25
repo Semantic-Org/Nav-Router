@@ -11,7 +11,7 @@ npm install nav-router @nav-router/preact
 
 Requires the same version of `nav-router`, and `preact` (`>=10.28.4`), as peer dependencies. `@preact/signals` (`>=2`) is an optional peer, needed only for [`@nav-router/preact/signals`](#signals).
 
-`@nav-router/preact` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` with `preactRouter`.
+`@nav-router/preact` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` and `createRouter` with `preactRouter`.
 
 ## Router and hooks
 
@@ -20,10 +20,11 @@ Requires the same version of `nav-router`, and `preact` (`>=10.28.4`), as peer d
 
 ```js signature
 router(options?)
+createRouter(options?)
 preactRouter(options?)
 ```
 
-Creates a [`PreactRouter`](#preactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `preactRouter` when importing alongside core's `router`.
+Creates a [`PreactRouter`](#preactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `preactRouter`.
 
 **Example**
 
@@ -142,7 +143,7 @@ class PreactView extends View
 
 ## Signals
 
-Import from `@nav-router/preact/signals` when your app uses `@preact/signals`. It exports everything `@nav-router/preact` does, with a `router()` that creates a [`SignalsRouter`](#signalsrouter).
+Import from `@nav-router/preact/signals` when your app uses `@preact/signals`. It exports everything `@nav-router/preact` does, with `router()` and `createRouter()` creating a [`SignalsRouter`](#signalsrouter).
 
 :::entry
 ### `SignalsRouter` :kind[class]

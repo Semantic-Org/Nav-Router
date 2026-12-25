@@ -11,7 +11,7 @@ npm install nav-router @nav-router/svelte
 
 Requires the same version of `nav-router`, and `svelte` (`>=5.18`), as peer dependencies.
 
-`@nav-router/svelte` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` with `svelteRouter`.
+`@nav-router/svelte` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` and `createRouter` with `svelteRouter`.
 
 ## Router
 
@@ -20,10 +20,11 @@ Requires the same version of `nav-router`, and `svelte` (`>=5.18`), as peer depe
 
 ```js signature
 router(options?)
+createRouter(options?)
 svelteRouter(options?)
 ```
 
-Creates a [`SvelteRouter`](#svelterouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `svelteRouter` when importing alongside core's `router`.
+Creates a [`SvelteRouter`](#svelterouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `svelteRouter`.
 
 **Example**
 

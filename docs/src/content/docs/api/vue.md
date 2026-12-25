@@ -11,7 +11,7 @@ npm install nav-router @nav-router/vue
 
 Requires the same version of `nav-router`, and `vue` (`>=3.5`), as peer dependencies.
 
-`@nav-router/vue` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` with `vueRouter`.
+`@nav-router/vue` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` and `createRouter` with `vueRouter`.
 
 ## Router
 
@@ -20,10 +20,11 @@ Requires the same version of `nav-router`, and `vue` (`>=3.5`), as peer dependen
 
 ```js signature
 router(options?)
+createRouter(options?)
 vueRouter(options?)
 ```
 
-Creates a [`VueRouter`](#vuerouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `vueRouter` when importing alongside core's `router`.
+Creates a [`VueRouter`](#vuerouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `vueRouter`.
 
 **Example**
 

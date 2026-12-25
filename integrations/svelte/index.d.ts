@@ -89,7 +89,7 @@ export class SvelteRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 /**
  * Creates a router whose views are Svelte 5 components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `svelteRouter`.
+ * Also exported as `createRouter` and `svelteRouter`.
  *
  * @param options - The settings, and the root route's options beside them
  *
@@ -113,4 +113,4 @@ export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
 ): SvelteRouter<RoutesOf<Tree, Written>>;
 
-export { router as svelteRouter };
+export { router as createRouter, router as svelteRouter };

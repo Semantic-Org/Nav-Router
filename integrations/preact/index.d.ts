@@ -63,7 +63,7 @@ export class PreactRouter<Routes = AnyRoutes> extends Router<Routes> {
 /**
  * Creates a router whose views are Preact components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `preactRouter`.
+ * Also exported as `createRouter` and `preactRouter`.
  *
  * @param options - The settings, and the root route's options beside them
  *
@@ -86,7 +86,7 @@ export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
 ): PreactRouter<RoutesOf<Tree, Written>>;
 
-export { router as preactRouter };
+export { router as createRouter, router as preactRouter };
 
 /**
  * Reads the router's state in a component and keeps it current. The component renders again

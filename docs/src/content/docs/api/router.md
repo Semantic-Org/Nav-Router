@@ -12,12 +12,13 @@ updated: 2026-12-24
 
 ```js signature
 router(options?)
+createRouter(options?)
 new Router(options?)
 ```
 
-Creates a router. `options` includes both the root node's [route options](/api/route-options/) and the router [settings](#settings) below.
+Creates a router. `options` includes both the root node's [route options](/api/route-options/) and the router [settings](#settings) below. Also exported as `createRouter`, for a module that exports its own `router`.
 
-With React or Solid, import `router` from `@nav-router/react` or `@nav-router/solid` instead.
+With React, Preact, Vue, Svelte, or Solid, import `router` or `createRouter` from that framework's package instead.
 
 **Example**
 
@@ -379,7 +380,7 @@ router.href(target, args?, options?)
 href(target, args?, options?)
 ```
 
-Builds a URL from a route name, `Route`, or path, prepending `base` and omitting query values equal to their `default`. Boolean query params serialize as bare flags (`?archived`). Also exported as `url()` and `urlFor()`.
+Builds a URL from a route name, `Route`, or path, prepending `base` and omitting query values equal to their `default`. Boolean query params serialize as bare flags (`?archived`).
 
 **Parameters**
 

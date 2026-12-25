@@ -696,10 +696,6 @@ export class Router<Routes = AnyRoutes> {
     target: To,
     ...rest: TargetRest<TargetArgs<Routes, To>, HrefOptions>
   ): UrlTarget;
-  /** The same function as `href()`. */
-  url: this['href'];
-  /** The same function as `href()`. */
-  urlFor: this['href'];
 
   /**
    * Navigates to a route. A key in `args` that the route declares as a param fills the path, and
@@ -766,7 +762,8 @@ export class Router<Routes = AnyRoutes> {
 }
 
 /**
- * Creates a router from its settings and its routes.
+ * Creates a router from its settings and its routes. Also exported as `createRouter`, for a
+ * module that exports its own `router`.
  *
  * The names are those of the routes written here. A router given no `routes` and no `index` has
  * its routes added later, with `route()` and `section()`, so it takes any name.
@@ -807,8 +804,8 @@ type NamedRoutes<Tree> = Tree extends { index: unknown } ? RouteMap<Tree>
   : AnyRoutes;
 
 /**
- * The same function as `router()`.
+ * The same function as `router()`, for a module that exports its own `router`.
  *
  * @see {@link https://navrouter.dev/api/router/#router router}
  */
-export const site: typeof router;
+export const createRouter: typeof router;

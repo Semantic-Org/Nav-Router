@@ -354,4 +354,4 @@ export class SolidRouter extends ReactiveRouter {
 
 export * from 'nav-router';
 export const solidRouter = (options) => new SolidRouter(options);
-export { solidRouter as router };
+export { solidRouter as createRouter, solidRouter as router };

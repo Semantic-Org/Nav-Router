@@ -229,8 +229,8 @@ Router.prototype.href = function(target, args, options) {
             Options
 *******************************/
 
-// routes carry an app's own keys and plugins add more, so an unknown key cant be flagged
-// only known options in the wrong place are: a status view outside statusViews, a router setting on a route
+// routes carry an app's own keys and plugins add more, so an arbitrary key cant be flagged;
+// only known options in the wrong place or option names from other routers (history, children, component) are
 const STATUS_VIEWS = new Set(['notFound', 'forbidden', 'error', 'loading']);
 const rawPaths = new WeakMap();
 
@@ -264,6 +264,20 @@ Route.prototype.resolveId = function(routeOptions, parent) {
     }
     else if (parent && key in routerDefaults) {
       warnOnce(`${prefix}: \`${key}\` is a router setting, not a route option. Pass it to \`router({ ${key}: ... })\``);
+    }
+    else if (!parent && key === 'history') {
+      warnOnce(
+        "router: `history` is not a router setting; `nav-router` uses the browser's Navigation API directly. Leave it out",
+      );
+    }
+    else if (key === 'children' && routeOptions.routes === undefined) {
+      warnOnce(`${prefix}: use \`routes\` instead of \`children\``);
+    }
+    else if (key === 'component') {
+      const hasNested = !this.isLeaf || routeOptions.children !== undefined;
+      if (hasNested ? routeOptions.layout === undefined : routeOptions.view === undefined) {
+        warnOnce(`${prefix}: use \`${hasNested ? 'layout' : 'view'}\` instead of \`component\``);
+      }
     }
   });
   return resolveId.call(this, routeOptions, parent);

@@ -11,7 +11,7 @@ npm install nav-router @nav-router/solid
 
 Requires the same version of `nav-router`, and `solid-js` (`>=2.0`) and `@solidjs/web` (`>=2.0`), as peer dependencies. Solid 1 won't work.
 
-`@nav-router/solid` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` with `solidRouter`.
+`@nav-router/solid` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` and `createRouter` with `solidRouter`.
 
 ## Router
 
@@ -20,10 +20,11 @@ Requires the same version of `nav-router`, and `solid-js` (`>=2.0`) and `@solidj
 
 ```js signature
 router(options?)
+createRouter(options?)
 solidRouter(options?)
 ```
 
-Creates a [`SolidRouter`](#solidrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `solidRouter` when importing alongside core's `router`.
+Creates a [`SolidRouter`](#solidrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `solidRouter`.
 
 **Example**
 

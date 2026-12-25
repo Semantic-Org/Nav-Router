@@ -304,4 +304,4 @@ export const useRouter = (read) => {
 
 export * from 'nav-router';
 export const preactRouter = (options) => new PreactRouter(options);
-export { preactRouter as router };
+export { preactRouter as createRouter, preactRouter as router };

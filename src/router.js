@@ -550,14 +550,6 @@ export class Router {
     return absolute && globalThis.location ? new URL(path, globalThis.location.origin).href : path;
   }
 
-  // the names people reach for; one implementation
-  urlFor(...args) {
-    return this.href(...args);
-  }
-  url(...args) {
-    return this.href(...args);
-  }
-
   // a name, a Route, or nothing: a literal path has no route and keeps every arg as query
   routeFor(target) {
     if (target === this) {
@@ -1763,4 +1755,4 @@ export class Router {
 }
 
 export const router = (options) => new Router(options);
-export const site = router; // alias
+export const createRouter = router;
