@@ -4,6 +4,7 @@ import type { ArgsOf } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { AnyRoutes, RouteMap } from './route-map.js';
 import type {
+  Described,
   HookContextWith,
   HooksUnread,
   IfRead,
@@ -13,6 +14,7 @@ import type {
   RootReads,
   RouteNode,
   RouteOption,
+  RouteOptions,
 } from './route-options.js';
 import type { Route } from './route.js';
 import type { View } from './view.js';
@@ -244,6 +246,7 @@ export type RouterOptions<Tree, Written = Tree> =
   & Reading<Tree>
   & NoInfer<RouterChecked<Tree>>
   & NoInfer<RouterUnread<Tree>>
+  & NoInfer<Described<Tree, RouterSettings & RouteOptions>>
   & Whole<Written>;
 
 /*

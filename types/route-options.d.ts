@@ -447,9 +447,22 @@ type Inferred<Value> = Value extends never ? Value : unknown;
  *
  * @see {@link https://navrouter.dev/api/route-options/ Route options}
  */
-export type RouteChecked<Options, Above extends Reads, Tree = unknown> = {
-  [Key in keyof Options]: RouteOption<Key, Options, Above, Tree>;
-};
+export type RouteChecked<Options, Above extends Reads, Tree = unknown> =
+  & { [Key in keyof Options]: RouteOption<Key, Options, Above, Tree> }
+  & Described<Options, RouteOptions>;
+
+/*
+  The comments. An option is typed from what was written, and what was written has no comments, so
+  an editor had nothing to show for `mount` or `permission` in the place where they are written.
+  This sets the documented interface's own property beside each key that was written. Its type is
+  `unknown`, which says nothing about what the key may hold, and its comment is what an editor reads.
+*/
+/**
+ * The comments of `Documented`, on the keys of it that were written.
+ *
+ * @internal `router()` names it, for the settings.
+ */
+export type Described<Written, Documented> = Pick<{ [Key in keyof Documented]?: unknown }, keyof Written & keyof Documented>;
 
 type RoutesChecked<Children, Above extends Reads, Tree> = {
   [Child in keyof Children]: RouteChecked<Children[Child], Above, Tree>;
@@ -574,6 +587,7 @@ export type RouteNode<Options, Above extends Reads, Returned> =
   & NoInfer<{ [Key in keyof Options]: Key extends 'data' ? unknown : RouteOption<Key, Options, Above, unknown> }>
   // with nothing read, the type above has no keys: `index({ view: ({ data }) => ... })`. this one names them
   & NoInfer<IfRead<Options, unknown, Omit<HooksUnread<Above, unknown, Returned>, 'data'>>>
+  & NoInfer<Described<Options, RouteOptions>>
   & {
     data?:
       | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>
