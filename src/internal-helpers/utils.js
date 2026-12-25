@@ -1,8 +1,7 @@
 // private internal utilities for nav-router and lockstep @nav-router/plugins (no semver guarantee).
 // copied or narrowed from @semantic-ui/utils so core and plugins ship zero runtime dependencies.
 // every helper keeps its upstream name, arguments and behavior on the inputs nav-router passes,
-// while omitting unused options (isEqual options, coercion .config/options, each context/array-likes,
-// and createCache fifo/flush/onEvict/iterators)
+// while omitting unused options (isEqual options, coercion .config/options, each context/array-likes)
 
 const objProto = Object.prototype;
 const objValueOf = objProto.valueOf;
@@ -46,20 +45,10 @@ export const inArray = (value, array = []) => array.includes(value);
 
 export const noop = () => {};
 
-// narrowed from @semantic-ui/utils each: arrays, Sets, Maps and objects (works across realms;
-// drops context binding, strings and array-likes that nav-router never passes)
+// narrowed from @semantic-ui/utils each: arrays, Sets and objects (works across realms;
+// drops context binding, Maps, strings and array-likes that nav-router never passes)
 export const each = (obj, func) => {
-  if (obj == null) {
-    return obj;
-  }
-  if (isArray(obj) || ArrayBuffer.isView(obj)) {
-    for (let i = 0; i < obj.length; i++) {
-      if (func(obj[i], i, obj) === false) {
-        break;
-      }
-    }
-  }
-  else if (hasTag(obj, '[object Set]')) {
+  if (isArray(obj) || hasTag(obj, '[object Set]')) {
     let i = 0;
     for (const value of obj) {
       if (func(value, i++, obj) === false) {
@@ -67,15 +56,8 @@ export const each = (obj, func) => {
       }
     }
   }
-  else if (hasTag(obj, '[object Map]')) {
-    for (const [key, value] of obj) {
-      if (func(value, key, obj) === false) {
-        break;
-      }
-    }
-  }
   else {
-    for (const key of Object.keys(obj)) {
+    for (const key of Object.keys(obj ?? {})) {
       if (func(obj[key], key, obj) === false) {
         break;
       }
@@ -111,58 +93,15 @@ export const extend = (obj, ...sources) => {
   return obj;
 };
 
-// copied from @semantic-ui/utils wait
-export const wait = (ms, { abortController, rejectOnAbort = true } = {}) =>
-  new Promise((resolve, reject) => {
-    const signal = abortController?.signal ?? abortController;
-    const onAbort = rejectOnAbort
-      ? () => reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
-      : resolve;
-    if (signal?.aborted) {
-      return onAbort();
-    }
-    const id = setTimeout(resolve, ms);
+// narrowed from @semantic-ui/utils wait: an abort ends the wait, as rejectOnAbort: false does there
+export const wait = (ms, { abortController: signal } = {}) =>
+  new Promise((resolve) => {
+    const id = setTimeout(resolve, signal?.aborted ? 0 : ms);
     signal?.addEventListener('abort', () => {
       clearTimeout(id);
-      onAbort();
+      resolve();
     }, { once: true });
   });
-
-/*******************************
-             Cache
-*******************************/
-
-// narrowed from @semantic-ui/utils createCache: bounded LRU Map only (drops fifo/flush strategies,
-// onEvict hooks, runtime validation and iterators that nav-router never uses)
-export const createCache = ({ maxSize } = {}) => {
-  const store = new Map();
-  return {
-    get(key) {
-      if (!store.has(key)) {
-        return undefined;
-      }
-      const value = store.get(key);
-      store.delete(key);
-      store.set(key, value);
-      return value;
-    },
-    set(key, value) {
-      if (maxSize <= 0) {
-        return;
-      }
-      if (store.has(key)) {
-        store.delete(key);
-      }
-      else if (store.size >= maxSize) {
-        store.delete(store.keys().next().value);
-      }
-      store.set(key, value);
-    },
-    has: (key) => store.has(key),
-    delete: (key) => store.delete(key),
-    clear: () => store.clear(),
-  };
-};
 
 /*******************************
             Equality

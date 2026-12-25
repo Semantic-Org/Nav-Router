@@ -1050,10 +1050,7 @@ export class Router {
       if (loadingShownAt !== null && minMs > 0) {
         const elapsed = Date.now() - loadingShownAt;
         if (elapsed < minMs) {
-          await wait(minMs - elapsed, {
-            abortController: event.signal,
-            rejectOnAbort: false,
-          });
+          await wait(minMs - elapsed, { abortController: event.signal });
         }
         if (this.isAborted(event.signal)) {
           return;
