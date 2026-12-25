@@ -170,9 +170,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: () => '<h1>Team</h1><p>Pick a team member above.</p>',
      },
@@ -190,9 +190,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: () => (
          <>
@@ -215,9 +215,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: () => (
          <>
@@ -240,9 +240,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: () => (
          <>
@@ -267,9 +267,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    import MemberPage from './MemberPage.vue';
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: HomePage,
      },
@@ -289,9 +289,9 @@ You will build the team directory from the [Your first router](/examples/first-r
    import MemberPage from './MemberPage.svelte';
 
    export const routes = {
-     name: 'home',
      layout: Layout,
      index: {
+       name: 'home',
        path: '/',
        view: HomePage,
      },
@@ -304,7 +304,7 @@ You will build the team directory from the [Your first router](/examples/first-r
    };
    ```
 
-   - **`index`** renders inside `Layout` when the URL is `'/'` and shares `name: 'home'` with the root route so `href('home')` resolves to `'/'`.
+   - **`index`** renders inside `Layout` when the URL is `'/'`, and `name: 'home'` is what `href('home')` finds it by.
    - **`routes`** maps each key to a named child route and passes decoded `:userId` segments to your view on `params.userId`.
 
 4. **Mount and start the router**

@@ -75,8 +75,9 @@ After saving a form mutation, call [`invalidate()`](/api/router/#invalidate) so 
 
 ```jsx title="MemberForm.jsx"
 import { invalidate, useView } from '@nav-router/react';
+import { router } from './routes.jsx';
 
-export function MemberForm({ router }) {
+export function MemberForm() {
   const { params, data } = useView('member');
 
   async function onSubmit(event) {

@@ -144,7 +144,7 @@ export function TeamNav(props: { org: string }) {
 ```
 
 :::for[react]
-Persistent React layouts do not re-render when child routes change inside their slots. Wrap matching checks in [`useRouter()`](/api/react/#userouter) so links subscribe to URL updates, or render [`NavLink`](/api/react/#navlink).
+A React layout re-renders once the next page is ready, and a component beside a [`<RouterView>`](/api/react/#routerview) does not. Wrap matching checks in [`useRouter()`](/api/react/#userouter) so links subscribe to URL updates, or render [`NavLink`](/api/react/#navlink).
 :::
 
 :::for[solid]

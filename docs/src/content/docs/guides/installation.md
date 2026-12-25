@@ -64,7 +64,7 @@ Add optional browser features like metadata management or View Transitions by in
 npm install @nav-router/plugins
 ```
 
-Import each plugin or helper directly from its `@nav-router/plugins/*` subpath before calling `router.start()` so unused plugins add zero bytes to your bundle:
+Import each plugin or helper directly from its `@nav-router/plugins/*` subpath, so unused plugins add zero bytes to your bundle. Import them before creating your router:
 
 ```js title="app.js"
 import '@nav-router/plugins/head';

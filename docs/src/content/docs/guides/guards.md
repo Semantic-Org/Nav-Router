@@ -142,7 +142,7 @@ const app = createRouter({
 
 The router resolves `identity` on initial load, when the route or its path parameters change, and on a manual [reload](/api/router/#reload). Query-only filter updates reuse the current user while still running route guards.
 
-When someone signs in or signs out, assign `app.user` directly. Changing that property automatically re-evaluates active guards and reloads the current route across every framework package without calling `reload()`:
+When someone signs in or signs out, assign `app.user` directly. Changing that property re-evaluates active guards and updates the current page for the new user without calling `reload()`:
 
 ```js
 async function signOut() {

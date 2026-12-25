@@ -225,7 +225,7 @@ createRoot(document.getElementById('app')).render(
 - **Sibling components** — Components rendered beside `RouterView` can call navigation helpers and `useRouter()` immediately, though the rendered page remains null until first commit.
 - **Single active view** — Mounting a second `RouterView` for the same router transfers ownership and restarts data loading there.
 - **Suspense** — Suspending views trigger the nearest `<Suspense>` boundary; wrap `{children}` in your layout so React 19 does not hold back the outer shell.
-- **Testing** — Render `<RouterView router={app} />` with React Testing Library inside a real browser runner such as Vitest browser mode.
+- **Testing** — Render `<RouterView router={app} />` with React Testing Library, in jsdom with `@nav-router/polyfill/sync` or in a real browser; see [Testing](/guides/react/testing/).
 :::
 
 ## Server rendering
@@ -268,7 +268,7 @@ const wrapped = await renderPage(request.url, createApp, { shell: (app) => <App 
 ```
 
 - **Errors** — Uncaught component errors forward to `onError` once and render the nearest error view while keeping outer layouts mounted.
-- **Suspense** — Renders synchronously via `renderToString`, emitting fallback HTML for components inside `<Suspense>` while throwing if no boundary wraps a suspending component.
+- **Suspense** — Renders synchronously via `renderToString`, emitting fallback HTML for a component that suspends inside `<Suspense>`. With no boundary around it, the page is a `500` with its error view. A view that throws is a `500` as well, unless the `<Suspense>` is inside that view.
 :::
 
 :::entry

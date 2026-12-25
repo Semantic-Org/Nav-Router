@@ -46,7 +46,6 @@ afterEach(() => {
 
 test('clicking a link loads and renders the member route', async () => {
   router = createRouter({
-    mount: false,
     holdCommit: 0,
     layout: Layout,
     index: { name: 'home', view: () => <h1>Team</h1> },
@@ -61,7 +60,7 @@ test('clicking a link loads and renders the member route', async () => {
 
   render(<RouterView router={router} />);
 
-  fireEvent.click(screen.getByRole('link', { name: 'Ada' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Ada' }));
 
   expect(await screen.findByRole('heading', { name: 'Dr. ada (@ada)' })).toBeTruthy();
   expect(location.pathname).toBe('/people/ada');

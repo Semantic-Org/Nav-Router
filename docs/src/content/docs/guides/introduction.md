@@ -213,7 +213,7 @@ Older routers patched browser history and required custom link components to int
 
 - **Plain HTML links and forms** — standard `<a href>` clicks and GET `<form>` submissions fire one `navigate` event, while external links and file downloads pass straight to the browser.
 - **Automatic cancellation** — every transition hands an `AbortSignal` to your guards and `data` loader so clicking another link aborts stale `fetch()` calls immediately.
-- **History-entry state** — each session history entry owns its key and structured state, restoring scroll position on Back and Forward and optionally [caching route data](/guides/loading-data/#keeping-data-longer).
+- **History-entry state** — each session history entry owns its key and structured state, restoring scroll position on Back and Forward.
 - **Pre-commit guards** — redirects and `permission` checks settle before the URL commits, keeping unauthorized pages out of browser history.
 
 ## Views and frameworks

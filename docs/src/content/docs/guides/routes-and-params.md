@@ -257,11 +257,10 @@ import { AppLayout, HomePage } from './views.js';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 ```jsx for="react" label="React"
@@ -271,11 +270,10 @@ import { AppLayout, HomePage } from './views.jsx';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 ```jsx for="preact" label="Preact"
@@ -285,11 +283,10 @@ import { AppLayout, HomePage } from './views.jsx';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 ```jsx for="solid" label="Solid"
@@ -299,11 +296,10 @@ import { AppLayout, HomePage } from './views.jsx';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 ```js for="vue" label="Vue"
@@ -314,11 +310,10 @@ import HomePage from './HomePage.vue';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 ```js for="svelte" label="Svelte"
@@ -329,11 +324,10 @@ import HomePage from './HomePage.svelte';
 
 export const router = createRouter({
   mount: '#app',
-  name: 'home',
   layout: AppLayout,
 });
 
-router.index({ path: '/', view: HomePage });
+router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
 Each feature module imports the shared router instance, attaches its section and child routes, and exports any `Route` handles that other modules link to:
