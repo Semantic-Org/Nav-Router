@@ -1,4 +1,4 @@
-import { isFunction, isString } from './internal-helpers/utils.js';
+import { isArray, isFunction, isString } from './internal-helpers/utils.js';
 
 // a view on the page, with a three-part life: it is created in its slot, updated with its context,
 // and destroyed. it renders nothing: a kind extends it and writes create, update and destroy.
@@ -230,8 +230,9 @@ export class DomView extends View {
       template.innerHTML = result.trim();
       result = template.content;
     }
-    for (const node of result instanceof DocumentFragment ? [...result.childNodes] : [result].flat()) {
-      target.insertBefore(node, anchor);
+    const nodes = isArray(result) ? result.flat(Infinity).filter(Boolean) : [result];
+    for (const node of nodes) {
+      target.insertBefore(node?.localName === 'template' && node.content ? node.content.cloneNode(true) : node, anchor);
     }
   }
 

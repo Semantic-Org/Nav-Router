@@ -2,7 +2,7 @@ import { each, isArray, isFunction, isObject, isPlainObject, isPromise, isString
 import { Navigator } from '../navigator.js';
 import { Route } from '../route.js';
 import { Router } from '../router.js';
-import { View } from '../view.js';
+import { DomView, View } from '../view.js';
 import { warnOnce } from './warn-once.js';
 
 // development warnings for mistakes the router can see
@@ -16,6 +16,7 @@ const { documentLoad } = Navigator.prototype;
 const { commitPage, evaluateData, getData, href, invalidate, resolveView, routeAdded, start, updateData } =
   Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
+const { create: createDomView } = DomView.prototype;
 const { findSlot, start: startView } = View.prototype;
 
 /*******************************
@@ -181,6 +182,37 @@ View.prototype.findSlot = function() {
     }
     throw error;
   }
+};
+
+// returning a <template>'s live .content moves its children out on the first render and leaves later visits blank
+const usedFragments = new WeakSet();
+const checkTemplateContent = (viewInstance, target, result) => {
+  const doc = target?.ownerDocument ?? globalThis.document;
+  for (const node of [result].flat(Infinity)) {
+    if (typeof DocumentFragment === 'function' && node instanceof DocumentFragment) {
+      const fromDocTemplate = doc
+        && [...doc.querySelectorAll('template')].some((template) => template.content === node);
+      if (fromDocTemplate || (usedFragments.has(node) && !node.childNodes.length)) {
+        warnOnce(
+          `route '${
+            nameOf(viewInstance.route ?? viewInstance.router.root)
+          }': view returned a \`<template>\`'s \`.content\` directly, which empties the template after the first render and leaves later visits blank. Pass the \`<template>\` element directly, or return \`template.content.cloneNode(true)\``,
+        );
+      }
+      usedFragments.add(node);
+    }
+  }
+  return result;
+};
+
+DomView.prototype.create = function(args) {
+  const { view, target } = args;
+  return createDomView.call(this, {
+    ...args,
+    view: isFunction(view)
+      ? (context) => checkTemplateContent(this, target, view(context))
+      : checkTemplateContent(this, target, view),
+  });
 };
 
 /*******************************
