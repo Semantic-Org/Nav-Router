@@ -117,6 +117,8 @@ The plugins map every entry at once: `"./*": { "types": "./types/*.d.ts", "defau
 
 One rule keeps them useful: **everything an app can import from the full declarations is there under the same name.** When you add an export to `types/index.d.ts`, add it to `types/loose/index.d.ts` in the same change.
 
+`npm run types:check` holds the two together, and runs in CI. It fails when the loose files lack an exported name, a class member, or a type parameter that the full ones have, when they still export a name the full ones have dropped, when a function, a class or an interface there has become a mere type, and when an integration or a plugin imports a name or declares into an interface that the loose entry it would be given doesn't have in the same form. It reads the files as text, so it needs no TypeScript installed. It does not compile anything: that an app compiles on TypeScript 5 is still checked by compiling one.
+
 ---
 
 ## Adding to the Router's Types From Another Package

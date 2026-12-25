@@ -27,8 +27,8 @@ jobs:
           cache: 'npm'
       - run: npm ci --no-audit --no-fund
 
-      - name: Check decisions, size budget, and release lockstep
-        run: npm run decisions:check && npm run size:check && npm run release:check
+      - name: Check decisions, size budget, release lockstep, and loose types
+        run: npm run decisions:check && npm run size:check && npm run release:check && npm run types:check
 
       - name: Check formatting
         run: npx dprint check
