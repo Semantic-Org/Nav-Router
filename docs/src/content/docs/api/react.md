@@ -234,7 +234,7 @@ await hydrate(app, { data, mount: false });
 hydrateRoot(document.getElementById('app'), <App router={app} />);
 ```
 
-- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. In an app with a `RouterView`, React also says in the console that the HTML didn't match.
+- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. In an app with a `RouterView`, React reports this as a failed hydration, and there is nothing to fix. In development its message names `<router-view>`. In production it is error #418, which a real mismatch gives too, and `onRecoverableError` on your `hydrateRoot` hears both.
 - **Private pages need a guard:** The page is taken over as the server drew it, for whoever the server read. A page with no guard that shows less to somebody signed out is still the same page.
 - **A click before the page is taken over** goes to the page clicked. The server's page stays on screen until that one is ready.
 :::
