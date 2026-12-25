@@ -110,7 +110,7 @@ With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ s
 
 ## TypeScript
 
-TypeScript 6.0 or newer reads the routes as you write them, with nothing generated. Declare your router once on `'nav-router'` so `href()`, `navigate()`, `isActive()`, `isCurrent()` and `update()` check route names and args everywhere:
+TypeScript 5.9 or newer reads the routes as you write them, with nothing generated. Declare your router once on `'nav-router'` so `href()`, `navigate()`, `isActive()`, `isCurrent()` and `update()` check route names and args everywhere:
 
 ```ts
 declare module 'nav-router' {

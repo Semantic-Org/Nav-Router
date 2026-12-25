@@ -77,7 +77,7 @@ function Search() {
 
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
 - **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
-- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for what it reads by its route's name:
+- **TypeScript** (5.9 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for what it reads by its route's name:
 
 ```tsx
 declare module 'nav-router' {

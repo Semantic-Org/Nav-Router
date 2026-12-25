@@ -42,7 +42,7 @@ src/                           types/
                                  route-options.d.ts   types only
                                  paths.d.ts           types only
                                  specs.d.ts           types only
-                                 loose/               for TypeScript before 6.0
+                                 loose/               for TypeScript before 5.9
 
 packages/plugins/src/head.js   packages/plugins/types/head.d.ts
 integrations/react/index.js    integrations/react/index.d.ts
@@ -91,11 +91,11 @@ The root package declares its types in three places:
 {
   "types": "types/index.d.ts",
   "typesVersions": {
-    "<6.0": { "types/index.d.ts": ["types/loose/index.d.ts"] }
+    "<5.9": { "types/index.d.ts": ["types/loose/index.d.ts"] }
   },
   "exports": {
     ".": {
-      "types@<6.0": "./types/loose/index.d.ts",
+      "types@<5.9": "./types/loose/index.d.ts",
       "types": "./types/index.d.ts",
       "development": "./src/development/index.js",
       "default": "./src/index.js"
@@ -113,7 +113,7 @@ The plugins map every entry at once: `"./*": { "types": "./types/*.d.ts", "defau
 
 ## The Loose Declarations
 
-`types/loose/` is what TypeScript older than 6.0 is given. Those versions read a route tree wrongly: names go missing and literal paths widen, so correct code is told it is wrong. The loose files read nothing. Every route name is a string, and every `params`, `query` and `data` is open.
+`types/loose/` is what TypeScript older than 5.9 is given. The full declarations are run on 5.9 and later and on nothing older, so an older version is not promised to read a route tree rightly: names can go missing and literal paths widen, and correct code is then told it is wrong. The loose files read nothing. Every route name is a string, and every `params`, `query` and `data` is open.
 
 One rule keeps them useful: **everything an app can import from the full declarations is there under the same name.** When you add an export to `types/index.d.ts`, add it to `types/loose/index.d.ts` in the same change.
 

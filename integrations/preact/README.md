@@ -70,7 +70,7 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
 - **`@nav-router/preact/signals`** pairs with `@preact/signals` (`npm install @preact/signals`) so signals read inside `data()`, `permission`, `title` or view props update in place.
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layouts around it stay.
-- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
+- **TypeScript** (5.9 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
 
 ```tsx
 declare module 'nav-router' {
