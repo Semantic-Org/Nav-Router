@@ -11,7 +11,7 @@ updated: 2026-12-25
 
 Bundlers stamp code-split chunks with content hashes. When a fresh deploy removes older files from your server, open tabs from an earlier release can hit a failed module import on a [`lazy()`](/api/lazy/) route.
 
-Import `@nav-router/plugins/chunk-reload` before creating your router to recover automatically with a full document load:
+Import `@nav-router/plugins/chunk-reload` before creating your router to recover with a full document load:
 
 ```js for="core" label="app.js"
 import '@nav-router/plugins/chunk-reload';

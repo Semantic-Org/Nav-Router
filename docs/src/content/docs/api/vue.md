@@ -134,7 +134,7 @@ new VueRouter(options?)
 
 [`ReactiveRouter`](/api/reactive-router/) subclass built on Vue's reactivity system:
 
-- **Live router state** — Reading fields like `router.page` or individual keys on `router.params` inside templates, computed refs, or watchers tracks updates automatically.
+- **Live router state** — Reading fields like `router.page` or individual keys on `router.params` inside templates, computed refs, or watchers tracks updates.
 - **Narrowing `current` reads** — Because `router.current` updates on every navigation including query changes, wrap single fields in `computed()` so watchers run only when that property changes.
 - **Reactive route options** — Guards, `data`, and `title` track any Vue refs they read and re-evaluate in place when one changes.
 - **`router.app`** — Holds the mounted Vue app instance when the router manages the root, or `null` when you mount your own outer app.
@@ -158,7 +158,7 @@ Renders the page at `url` to HTML on the server using a fresh router per request
 
 **Returns** a promise resolving to:
 
-- **`status`** — HTTP status code from 200 through 500 reflecting matches, redirects, guard refusals, missing routes, or errors.
+- **`status`** — HTTP status code: `200` on match, `302` on redirect, `403` when forbidden, `404` when not found, or `500` on an uncaught error.
 - **`location`** — Redirect destination URL, or `null`.
 - **`html`** and **`title`** — Rendered page markup and unescaped document title string.
 - **`data`** — Loaded route data keyed by route ID for [`hydrate()`](#hydrate).
@@ -218,7 +218,7 @@ const shell = (router) => createSSRApp(Shell, { router }).use(createPinia());
 await hydrate(createApp(), { data, shell });
 ```
 
-- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup cleanly.
+- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup.
 - **Protected content** — Guard user-specific pages with `permission` or `redirect`, since Vue skips static text comparisons during production hydration.
 - **JSON serialization** — Values returned by `data()` pass through JSON, so instances like `Date` arrive in the browser as strings.
 - **Refs in `data()`** — Refs read inside `data()` begin tracking reactive updates once that route runs in the browser.

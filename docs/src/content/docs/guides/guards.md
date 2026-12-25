@@ -17,7 +17,7 @@ export const routes = [
   { path: '/settings', redirect: 'profile' },
   { name: 'profile', path: '/settings/profile', view: ProfileView },
 
-  // Forward matching :params automatically to the target route
+  // Forward matching :params to the target route
   { path: '/org/:org', redirect: 'team-members' },
   { name: 'team-members', path: '/teams/:org/members', view: MembersView },
 
@@ -119,7 +119,7 @@ export const routes = [
 
 - **Resolves before commit** — redirects run before the browser commits the URL on link clicks and programmatic navigations, keeping intermediate URLs out of session history
 - **Conditional redirects** — returning `null` or `undefined` from a function lets navigation enter the route normally
-- **Forwards matching parameters** — redirecting to a named route carries over shared `:params` automatically; call [`href()`](/api/router/#href) when adding query keys or renaming parameters
+- **Forwards matching parameters** — redirecting to a named route carries over shared `:params`; call [`href()`](/api/router/#href) when adding query keys or renaming parameters
 - **Preserves full addresses** — functions receive the full request `url` including `base`, search parameters, and `#hash`
 - **Follows chains** — redirects can chain through up to five hops before settling on a final route
 

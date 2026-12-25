@@ -97,7 +97,7 @@ router.section({
 });
 ```
 
-An unfilled slot prop reads as `undefined`, so the nullish coalescing operator renders fallback markup cleanly. Visiting the print route clears the sidebar while keeping the layout mounted.
+An unfilled slot prop reads as `undefined`, so the nullish coalescing operator renders fallback markup when no route fills the slot. Visiting the print route clears the sidebar while keeping the layout mounted.
 
 ## Cleaning up on route exit
 

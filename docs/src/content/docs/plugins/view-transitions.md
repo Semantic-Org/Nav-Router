@@ -166,7 +166,7 @@ Browsers cross-fade the root document by default. Assign `view-transition-name` 
 - **Settled renders only:** intermediate loading views swap without starting a transition, and the snapshot runs once the destination page is ready.
 - **No duplicate animations:** skips the initial startup render and browser-animated swipe gestures.
 - **Automatic fallback:** renders normally in browsers that do not support View Transitions.
-- **Fast clicks cancel cleanly:** starting a new navigation mid-animation calls `skipTransition()` immediately.
+- **Fast clicks skip in-flight animations:** starting a new navigation mid-animation calls `skipTransition()` immediately.
 - **Slow renders skip animation:** if rendering takes longer than 100 ms, the transition skips so the browser never freezes pointer input. Time spent in `data` happens before the transition begins.
 
 ## Settings

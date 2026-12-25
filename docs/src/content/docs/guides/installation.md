@@ -92,7 +92,9 @@ To load `nav-router` directly in the browser without a build step, add an import
 
 ## TypeScript
 
-Register your router type once so imported helpers like `href()` and `navigate()` check route names and required parameters across your project:
+Register your router type once so imported helpers like `href()` and `navigate()` check route names and required parameters across your project.
+
+When exporting routes from a separate module, add `as const` so TypeScript preserves literal path strings instead of widening them to `string`. Otherwise parameter types cannot be inferred from your path patterns:
 
 ```ts title="app.ts"
 import { createRouter } from 'nav-router';
@@ -128,10 +130,12 @@ export const SignInPage: (context: ViewContext<'signin'>) => string = ({ query }
 
 ```tsx for="react" label="React"
 // views.tsx
+import { useView } from '@nav-router/react';
 import type { LayoutContext, ViewContext } from '@nav-router/react';
 import type { FC } from 'react';
 
-export function MemberPage({ params, data }: ViewContext<'member'>) {
+export function MemberPage() {
+  const { params, data } = useView('member');
   return <h1>{data.name}, member {params.id}</h1>;
 }
 
@@ -217,7 +221,11 @@ defineProps<{
 <h1>{data.name}, member {params.id}</h1>
 ```
 
-For arrow-function views referenced by your routes, place the type annotation on the variable rather than destructured parameters so TypeScript resolves the router type cleanly.
+:::for[react]
+In React, calling [`useView()`](/api/react/#useview) with a route name infers parameters, query values, and loaded data without a prop type annotation.
+:::
+
+For arrow-function views referenced by your routes, place the type annotation on the variable rather than destructured parameters so TypeScript resolves the router type.
 
 ## Browser support
 

@@ -7,7 +7,7 @@ updated: 2026-12-25
 `@nav-router/solid` connects your routes to fine-grained Solid signals, mounting route components once and updating props in place as you navigate.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside Solid 2.0 or later, or see the [Solid 1 entry point](/api/solid/#solid-1) for Solid 1.8+:
+1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/solid` alongside Solid 2.0 or later, or see the [Solid 1 entry point](/api/solid/#solid-1) for Solid 1.8+:
 
    ```sh
    npm install nav-router @nav-router/solid solid-js @solidjs/web

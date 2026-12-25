@@ -93,7 +93,7 @@ new SvelteRouter(options?)
 
 [`ReactiveRouter`](/api/reactive-router/) subclass built on Svelte 5 runes:
 
-- **Live router state** — Reading fields like `router.page` or individual keys on `router.params` inside templates and runes tracks updates automatically.
+- **Live router state** — Reading fields like `router.page` or individual keys on `router.params` inside templates and runes tracks updates.
 - **Narrowing `current` reads** — Because `router.current` updates on every navigation including query changes, wrap single fields in `$derived()` so effects run only when that property changes.
 - **Reactive route options** — Guards, `data`, and `title` track reactive state they read and re-evaluate in place when it changes.
 
@@ -173,7 +173,7 @@ renderPage(url, createApp, options?)
 Resolves `url` against an isolated per-request router and renders the active tree with `svelte/server`:
 
 - **Response object** — Resolves to HTTP `status`, redirect `location`, document title, body and head HTML, serialized route data, and the stopped router.
-- **Status codes** — Returns 200 on match, 302 on redirect, 403 on guard refusal, 404 when unmatched, and 500 when data or rendering throws.
+- **Status codes** — Returns `200` on match, `302` on redirect, `403` on guard refusal, `404` when unmatched, or `500` when data or rendering throws.
 - **Outer shell** — Pass `{ shell: App }` and optional `props` to wrap the render in an outer component containing `<RouterView {router} />`.
 - **Escaping output** — Escape `<` as `\u003c` before embedding serialized JSON inside a script tag, and HTML-escape the returned document title.
 :::

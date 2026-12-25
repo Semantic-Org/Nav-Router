@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 ## Signals inside route hooks
 
-`SolidRouter` extends [`ReactiveRouter`](/api/reactive-router/) and evaluates route hooks inside Solid computations. Reading any Solid signal or store inside a loader, guard, or title function tracks it automatically:
+`SolidRouter` extends [`ReactiveRouter`](/api/reactive-router/) and evaluates route hooks inside Solid computations. Reading any Solid signal or store inside a loader, guard, or title function subscribes that hook to updates:
 
 ```jsx title="routes.jsx"
 import { createRouter } from '@nav-router/solid';
@@ -133,4 +133,4 @@ export function signOut() {
 }
 ```
 
-Signing out on a protected page re-runs permission checks in place and redirects to your sign-in route automatically. When auth state already lives in a Solid signal, pass a getter function to `identity` so the router stays in sync.
+Signing out on a protected page re-runs permission checks in place and redirects to your sign-in route. When auth state already lives in a Solid signal, pass a getter function to `identity` so the router stays in sync.

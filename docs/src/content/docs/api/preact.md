@@ -199,7 +199,7 @@ Renders the page at `url` to HTML on the server using a fresh router per request
 
 **Returns** a promise resolving to:
 
-- **`status`** — HTTP status code: 200, 302, 403, 404, or 500.
+- **`status`** — HTTP status code: `200` on match, `302` on redirect, `403` when forbidden, `404` when not found, or `500` on an uncaught error.
 - **`location`** — Redirect destination URL, or `null`.
 - **`html`** and **`title`** — Rendered page markup and unescaped document title string.
 - **`data`** — Loaded route data keyed by route ID for [`hydrate()`](#hydrate).

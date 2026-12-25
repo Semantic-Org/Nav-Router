@@ -36,6 +36,10 @@ import { renderPage } from '@nav-router/svelte/server';
 import { hydrate } from '@nav-router/svelte/hydrate';
 ```
 
+:::for[react]
+Compile JSX server modules like `./app.jsx` for Node with `vite build --ssr`, or load them through `vite.ssrLoadModule` during development.
+:::
+
 :::for[preact]
 Install `preact-render-to-string` on the server. Apps using Preact signals import from the signals subpaths instead:
 
@@ -709,7 +713,7 @@ const app = createApp({ user });
 await hydrate(app, { data, shell });
 ```
 
-Route views split with [`lazy()`](/api/lazy/) hydrate automatically. Using Solid's own component lazy loader requires passing the Vite asset `manifest` option on the server.
+Route views split with [`lazy()`](/api/lazy/) hydrate without a manifest. Using Solid's own component lazy loader requires passing the Vite asset `manifest` option on the server.
 :::
 
 :::for[vue]
@@ -751,9 +755,12 @@ await hydrate(app, { data, shell: AppShell });
 - **Return JSON-safe values from loaders** — route data crosses to the browser as JSON text, turning `Date` instances into strings and dropping class prototypes.
 - **Protect private content with route guards** — pass the same `user` to `createApp()` on both server and client, and gate private pages behind `permission` or `redirect`.
 - **Do not cache personalized HTML publicly** — send `cache-control: private, no-store` whenever responses include session state or user-specific route data.
-- **Client mismatches re-render cleanly** — if a browser guard denies access or a failed server load succeeds on the client, `hydrate()` clears stale server HTML and mounts fresh.
-- **Reactive signals inside loaders attach on the next browser run** — signals read in views, guards, and titles track immediately, while signals read only inside `data` begin tracking once that loader runs in the browser.
+- **Client mismatches mount fresh** — if a browser guard denies access or a failed server load succeeds on the client, `hydrate()` clears stale server HTML and renders the client view.
 - **Escape untrusted strings in HTML templates** — plain string views output raw markup on both server and client, so escape user values and document titles.
+
+:::for[preact solid vue svelte]
+Signals read in views, guards, and titles track updates immediately after hydration. Signals read only inside `data` begin tracking once that loader runs in the browser.
+:::
 
 :::for[vue]
 In production builds, Vue does not diff static text inside hydrated markup. Gate private views behind `permission` rather than conditional template branches on an unguarded route.

@@ -148,5 +148,5 @@ A React layout re-renders once the next page is ready, and a component beside a 
 :::
 
 :::for[solid]
-In Solid, `router.current` is backed by a signal, so calling either helper inside JSX updates the link automatically on navigation.
+In Solid, `router.current` is backed by a signal, so calling either helper inside JSX updates the link on navigation.
 :::

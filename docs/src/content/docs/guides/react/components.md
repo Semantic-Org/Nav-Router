@@ -93,7 +93,7 @@ export function MemberForm() {
   }
 
   return (
-    <form onSubmit={onSubmit}>
+    <form key={params.userId} onSubmit={onSubmit}>
       <input name="name" defaultValue={data.member.name} />
       <button type="submit">Save</button>
       <button type="button" onClick={onSignOut}>Sign out</button>
@@ -101,6 +101,8 @@ export function MemberForm() {
   );
 }
 ```
+
+Keying the form by `params.userId` mounts a fresh form for each member so unsaved input never carries over. See [Saving a form](/guides/saving-a-form/) for pending button state and server validation errors.
 
 Assigning `router.user = null` on sign-out re-runs permission guards on the active page and redirects protected routes to your sign-in page.
 

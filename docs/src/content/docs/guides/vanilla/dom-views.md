@@ -67,7 +67,7 @@ Layouts place child views using native HTML `<slot>` elements:
 - **`<slot></slot>`** renders the active child layout or leaf view.
 - **`<slot name="inspector"></slot>`** renders a matching `slots.inspector` view from an active route.
 
-Nodes placed inside a `<slot>` act as fallback content when no active route fills that outlet, and return automatically when a deeper route clears the slot with `null`:
+Nodes placed inside a `<slot>` act as fallback content when no active route fills that outlet, and reappear when a deeper route clears the slot with `null`:
 
 ```js title="routes.js"
 router.section({
@@ -103,8 +103,8 @@ Navigating between the issue list and an individual issue keeps `.workspace` mou
 
 Use lifecycle callbacks on a route to manage imperative DOM listeners or third-party widgets. Each callback receives the active route context along with an abort signal and timer helpers:
 
-- **`onCreated` and `abortSignal`:** pass `{ signal: abortSignal }` to event listeners so they detach automatically when the route leaves.
-- **`timeout()` and `interval()`:** schedule timers that clear automatically when the route deactivates.
+- **`onCreated` and `abortSignal`:** pass `{ signal: abortSignal }` to event listeners so they detach when the route leaves.
+- **`timeout()` and `interval()`:** schedule timers that clear when the route deactivates.
 - **`onDestroyed`:** runs right before the route's DOM nodes leave the document so widgets can clean up live elements.
 
 ```js title="routes.js"

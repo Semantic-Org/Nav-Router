@@ -248,7 +248,7 @@ Each view layer places the active child route inside a layout using its own outl
 
 ## Named slots
 
-A child route sometimes needs to project controls outside the main content column, such as page filters in a sidebar or actions in a header. Add a named outlet to the layout and declare `slots` on any route below it:
+A child route sometimes needs to place controls outside the main content column, such as filters in a sidebar or actions in a header. Add a named slot to the layout and declare `slots` on any route below it:
 
 ```js for="core" label="Vanilla JS"
 // routes.js
@@ -437,7 +437,7 @@ export const router = createRouter({
 });
 ```
 
-Named slots follow the active route hierarchy and update automatically as child pages enter or leave:
+A named slot renders what the deepest active route assigns to it, and restores the parent's content when you leave that route:
 
 - **Child route context** — a parent layout only sees `data` from its own route and above, whereas a `slots` view declared on a child route receives that child route's `data` and `params`.
 - **Section defaults and child overrides** — a section can set a default view in `slots`, and any child route can override that slot while active. Leaving the child restores the section's slot view.

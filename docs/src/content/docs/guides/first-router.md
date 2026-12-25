@@ -8,10 +8,14 @@ updated: 2026-12-25
 
 You will build the team directory from the [Your first router](/examples/first-router/) playground: a shared navigation header wrapping a home page at `/` and profile pages at `/people/:userId`.
 
+:::for[react preact solid vue svelte]
+Mounting `<RouterView>` inside your framework root as in the Quickstart and passing `mount: '#app'` with `router.start()` both work. The shared guides use a mount selector to keep router setup uniform across framework tabs.
+:::
+
 ::::steps
 1. **Add a mount element**
 
-   Create an `index.html` file with a container element where your app will render, then load your entry module:
+   In a Vite project such as `npm create vite@latest`, make sure `index.html` has a container element where your app will render and loads your entry module:
 
    ```html title="index.html"
    <!doctype html>
@@ -142,7 +146,7 @@ You will build the team directory from the [Your first router](/examples/first-r
    :::
 
    :::for[react]
-   In React, [`NavLink`](/api/react/#navlink) builds the URL from the route name and marks active links automatically, while layouts receive the active child view on `children`.
+   In React, [`NavLink`](/api/react/#navlink) builds the URL from the route name and marks active links, while layouts receive the active child view on `children`.
    :::
 
    :::for[preact]
@@ -401,6 +405,6 @@ Route props in Solid are reactive getters. Read `props.params.userId` inside JSX
 Open the app in your browser and click between team members, then press Back:
 
 - **Shared layouts stay mounted** — `<header>` renders once while only the active page outlet swaps between views.
-- **History works automatically** — Back and Forward step through `/`, `/people/ada`, and `/people/mo` using native session history entries.
+- **Native browser history** — Back and Forward step through `/`, `/people/ada`, and `/people/mo` using session history entries.
 
 Try this app live in the [Your first router](/examples/first-router/) playground, or continue to [Routes and params](/guides/routes-and-params/) to add nested sections and typed parameters.

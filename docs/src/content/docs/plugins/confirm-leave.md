@@ -22,11 +22,18 @@ export const router = createRouter({
   routes: {
     editPost: {
       path: '/posts/:id/edit',
-      view: () => '<form id="post-editor"><textarea name="body"></textarea></form>',
-      onCreated({ abortSignal }) {
+      view() {
         dirty = false;
-        document.querySelector('#post-editor')
-          ?.addEventListener('input', () => { dirty = true; }, { signal: abortSignal });
+        return '<form><textarea name="body"></textarea></form>';
+      },
+      onCreated({ abortSignal }) {
+        document.querySelector('#app').addEventListener(
+          'input',
+          (event) => {
+            if (event.target.closest('form')) dirty = true;
+          },
+          { signal: abortSignal },
+        );
         confirmLeave(
           () => (dirty ? 'Discard unsaved changes?' : true),
           { signal: abortSignal },
@@ -61,7 +68,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: ({ params }) => <PostEditor key={params.id} />,
+    },
+  },
 });
 
 await router.start();
@@ -89,7 +101,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: ({ params }) => <PostEditor key={params.id} />,
+    },
+  },
 });
 
 await router.start();
@@ -98,7 +115,7 @@ await router.start();
 ```jsx for="solid" label="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from '@nav-router/solid';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal, onCleanup, Show } from 'solid-js';
 
 function PostEditor() {
   const [dirty, setDirty] = createSignal(false);
@@ -114,7 +131,12 @@ function PostEditor() {
 
 export const router = createRouter({
   mount: '#app',
-  routes: { editPost: { path: '/posts/:id/edit', view: PostEditor } },
+  routes: {
+    editPost: {
+      path: '/posts/:id/edit',
+      view: (props) => <Show when={props.params.id} keyed><PostEditor /></Show>,
+    },
+  },
 });
 
 await router.start();
@@ -153,6 +175,10 @@ onUnmounted(stop);
   <textarea name="body"></textarea>
 </form>
 ```
+
+:::for[vue svelte]
+Navigating directly between two post editors reuses the mounted component and any text typed inside it. [Key the editor by post ID](/guides/saving-a-form/#resetting-the-form-between-records) in the parent view so each post mounts a fresh form.
+:::
 
 Each leave guard receives a context object with the current page, destination, and navigation type, and can return:
 
@@ -285,7 +311,7 @@ const dispose = router.confirmLeave(guard, options?)
 const dispose = confirmLeave(guard, options?)
 ```
 
-Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister automatically when `options.signal` aborts or the router stops.
+Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister when `options.signal` aborts or the router stops.
 
 Apps that only declare `canLeave` on routes can import `@nav-router/plugins/confirm-leave` for its side effect alone.
 
@@ -303,7 +329,7 @@ Apps that only declare `canLeave` on routes can import `@nav-router/plugins/conf
   options:
     - name: signal
       type: AbortSignal
-      description: Unregisters the guard automatically when aborted.
+      description: Unregisters the guard when aborted.
 ```
 :::
 

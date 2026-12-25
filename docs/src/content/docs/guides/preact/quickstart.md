@@ -7,7 +7,7 @@ updated: 2026-12-25
 `@nav-router/preact` renders your routes as Preact components inside a standard Preact root.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/preact` alongside Preact 10.28.4 or later:
+1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/preact` alongside Preact 10.28.4 or later:
 
    ```sh
    npm install nav-router @nav-router/preact preact
@@ -95,7 +95,7 @@ Try this setup live in the [Preact example](/examples/preact/).
 
 ## Reactive state with Preact Signals
 
-Apps using Preact Signals can import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track signals directly:
+Apps using Preact Signals can import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track signal reads:
 
 ```jsx title="src/signals-app.jsx"
 import { createRouter, RouterView } from '@nav-router/preact/signals';
