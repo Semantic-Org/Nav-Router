@@ -277,7 +277,8 @@ export class Navigator {
     this.saveScroll();
 
     const meta = event.info?.[this.infoKey];
-    const resetScroll = meta?.resetScroll ?? !isQueryOnlyChange;
+    // on a back or forward it is the browser that puts the scroll back, whatever changed
+    const resetScroll = meta?.resetScroll ?? (event.navigationType === 'traverse' || !isQueryOnlyChange);
     const resetFocus = meta?.resetFocus ?? !isQueryOnlyChange;
 
     this.transition = {
