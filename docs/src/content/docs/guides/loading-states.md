@@ -102,8 +102,10 @@ const app = createRouter({
 Some navigations don't wait for `data` before the address bar changes:
 
 - **Back and Forward** — it changes at once, and the loading view shows on the same clock
-- **A change of the query alone**, such as a filter or a tab — it changes at once, and the page stays on screen until the new `data` is there
+- **A change of the query alone**, such as a filter or a tab — it changes at once
 - **A first visit** — there is no page to keep, so the loading view shows at once and leaves as soon as the page is ready. It mounts directly at `mount`, so avoid reading layout-provided context inside a root loading view
+
+A page that loads again while it is on screen stays there until its new `data` is ready, and no loading view takes its place: after a change of the query, `reload()`, or `invalidate()` after a save. For another user, or in place of an error page, the loading view shows as it does for a new page.
 
 An async `permission`, `redirect` or `identity` is waited for first, with the old page and the old address on screen. A page that is refused never enters the history.
 

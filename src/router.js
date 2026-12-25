@@ -907,7 +907,7 @@ export class Router {
     config.user = user;
   }
 
-  begin(matched, event, isQueryOnly, identity) {
+  begin(matched, event, isQueryOnly, isSamePage, identity) {
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
     // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
@@ -917,7 +917,7 @@ export class Router {
     }
     const work = {
       matched,
-      isQueryOnly,
+      isSamePage,
       settled: false,
       redirected: null,
       identity: identity
@@ -968,7 +968,7 @@ export class Router {
       controller.redirect(guard.redirect);
       this.setPending(redirectedMatch, event.navigationType, event.signal);
       this.navigator.transition.url = redirectedMatch.url;
-      active = work.redirected = this.begin(redirectedMatch, event, false, active.identity);
+      active = work.redirected = this.begin(redirectedMatch, event, false, false, active.identity);
     }
 
     // guards can outlast the clock. a page that is ready right behind them gets a moment, and no loading view
@@ -976,7 +976,7 @@ export class Router {
 
     // the url moves with the page, or with the loading view when that comes first. a change of the query alone moves
     // it at once, for a field that shows it, and so do back and forward: held, a second press can be lost
-    if (event.navigationType !== 'traverse' && !active.isQueryOnly) {
+    if (event.navigationType !== 'traverse' && !active.isSamePage) {
       await Promise.race([active.ready.catch(noop), work.due]);
     }
   }
@@ -1008,8 +1008,11 @@ export class Router {
         if (this.pending) {
           this.pending = { ...this.pending, loading: true };
         }
-        // the page on screen is still the right one when only its query changes, so it stays
-        const loadingView = active.isQueryOnly ? null : await this.resolveStatusView(matched.route, 'loading');
+        // the page on screen stays while it is the one asked for, whether its query changes or a save has it load
+        // again. an error page is not that page, and nobody sees the page of whoever was signed in before them
+        const loadingView = active.isSamePage && isEqual(this.page.user, this.user) && this.page.status === 'ok'
+          ? null
+          : await this.resolveStatusView(matched.route, 'loading');
         if (loadingView) {
           if (!active.settled && !this.isAborted(event.signal)) {
             stay = wait(toDuration(loadingMin), { abortController: event.signal });

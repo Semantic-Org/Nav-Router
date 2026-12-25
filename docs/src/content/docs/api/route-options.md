@@ -89,7 +89,7 @@ Every view option below accepts a component, a DOM render function, a [`lazy()`]
   options:
     - name: loading
       type: View
-      description: Shown `loadingDelay` after a click while slow route data loads, inside active ancestor layouts. A change of the query alone keeps the page instead.
+      description: Shown `loadingDelay` after a click while slow route data loads, inside active ancestor layouts. A page that loads again, after a change of its query or a save, stays on screen instead.
     - name: notFound
       type: View
       description: Shown when no route matches the URL or when a data loader returns `notFound()`.
