@@ -1,6 +1,5 @@
-import { escapeHTML } from '@semantic-ui/utils';
 import '@nav-router/plugins/preload-intent';
-import { update } from 'nav-router';
+import { html, update } from 'nav-router';
 
 import { app } from './routes.js';
 import { Breadcrumbs } from './views/breadcrumbs.js';
@@ -76,7 +75,7 @@ function renderInspector() {
     }`
     : 'null';
 
-  inspectorEl.innerHTML = `
+  inspectorEl.innerHTML = html`
     <div class="inspector-shell">
       <div class="inspector-top-row">
         <div class="inspector-brand">
@@ -119,37 +118,35 @@ function renderInspector() {
       <div class="inspector-grid">
         <div class="insp-cell">
           <span class="insp-label">currentRoute</span>
-          <code id="insp-current-route">${escapeHTML(route ? `${route.id} (${route.path})` : 'null')}</code>
+          <code id="insp-current-route">${route ? `${route.id} (${route.path})` : 'null'}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">activeRoutes</span>
-          <code id="insp-active-routes">[${escapeHTML(activeRouteIds.join(', '))}]</code>
+          <code id="insp-active-routes">[${activeRouteIds.join(', ')}]</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">status</span>
-          <code id="insp-status" class="status-tag status-tag-${escapeHTML(statusValue)}">${
-    escapeHTML(statusValue)
-  }</code>
+          <code id="insp-status" class="status-tag status-tag-${statusValue}">${statusValue}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">pending</span>
-          <code id="insp-pending">${escapeHTML(pendingLabel)}</code>
+          <code id="insp-pending">${pendingLabel}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">params</span>
-          <code id="insp-params">${escapeHTML(JSON.stringify(current?.params ?? {}))}</code>
+          <code id="insp-params">${JSON.stringify(current?.params ?? {})}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">query</span>
-          <code id="insp-query">${escapeHTML(JSON.stringify(current?.query ?? {}))}</code>
+          <code id="insp-query">${JSON.stringify(current?.query ?? {})}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">titles</span>
-          <code id="insp-titles">${escapeHTML(JSON.stringify(page?.titles ?? []))}</code>
+          <code id="insp-titles">${JSON.stringify(page?.titles ?? [])}</code>
         </div>
         <div class="insp-cell">
           <span class="insp-label">user</span>
-          <code id="insp-user">${escapeHTML(app.user ? `${app.user.id}:${app.user.role}` : 'null')}</code>
+          <code id="insp-user">${app.user ? `${app.user.id}:${app.user.role}` : 'null'}</code>
         </div>
       </div>
 
@@ -162,20 +159,22 @@ function renderInspector() {
       const labelPath = parsedUrl ? `${parsedUrl.pathname}${parsedUrl.search}` : '(unrouted)';
       const isCurrent = entry.key === currentEntryKey;
       const savedScroll = entry.getState?.()?.scroll?.['#sidebar-scroll']?.top;
-      return `
+      return html`
               <button
                 type="button"
                 class="entry-chip ${isCurrent ? 'is-current' : ''}"
-                data-traverse-key="${escapeHTML(entry.key)}"
+                data-traverse-key="${entry.key}"
                 title="index: ${entry.index} | key: ${entry.key} | id: ${entry.id}"
               >
                 <span class="entry-idx">#${entry.index}</span>
-                <span class="entry-path">${escapeHTML(labelPath)}</span>
-                <span class="entry-key">${escapeHTML(String(entry.key ?? '').slice(0, 6))}</span>
-                ${savedScroll !== undefined ? `<span class="entry-scroll">⇅${Math.round(savedScroll)}px</span>` : ''}
+                <span class="entry-path">${labelPath}</span>
+                <span class="entry-key">${String(entry.key ?? '').slice(0, 6)}</span>
+                ${
+        savedScroll !== undefined ? html`<span class="entry-scroll">⇅${Math.round(savedScroll)}px</span>` : ''
+      }
               </button>
             `;
-    }).join('')
+    })
   }
         </div>
       </div>

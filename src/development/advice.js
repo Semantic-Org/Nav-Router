@@ -179,7 +179,59 @@ const howToFind = ({ slot, ancestors }) => {
     : '. Add it to your HTML, or call `start()` after the element exists';
 };
 
+// a tag that a value could bring along: <img, </p, <!--
+const TAG = /<[a-z/!]/i;
+
+// where a value with a tag in it stands in a view's plain string as it is, or null. a long list is looked at only
+// in part, and [] in place of an index, so one mistake is said once
+const findUnescaped = (markup, context) => {
+  const seen = new Set();
+  let looks = 0;
+  const look = (value, path) => {
+    if (isString(value)) {
+      return TAG.test(value) && markup.includes(value) ? path : null;
+    }
+    if (!(isArray(value) || isPlainObject(value)) || seen.has(value)) {
+      return null;
+    }
+    seen.add(value);
+    let found = null;
+    each(value, (item, key) => {
+      found = look(item, isArray(value) ? `${path}[]` : `${path}.${key}`);
+      return !found && ++looks < 2000;
+    });
+    return found;
+  };
+  return ['params', 'query', 'data', 'user'].map((key) => look(context[key], key)).find(Boolean);
+};
+
+const watchMarkup = (view, route) => (context) => {
+  const result = view(context);
+  // a string or html`` is what can be trimmed. in the browser such a list fails, and on a server commas stand in it
+  if (isArray(result) && result.some((item) => item?.trim)) {
+    warnOnce(
+      `route '${
+        nameOf(route)
+      }': a view returned a list of markup, which cannot stand on its own. Put it in one html\`...\`, as in html\`\${items.map((item) => html\`<li>\${item.name}</li>\`)}\``,
+    );
+  }
+  const path = isString(result) && findUnescaped(result, context);
+  if (path) {
+    warnOnce(
+      `route '${
+        nameOf(route)
+      }': a view put \`${path}\` into its HTML as it is, so markup or a script in that value runs on your page. Return html\`...\`, which escapes what is filled in, and pass markup you trust through \`html.unsafe()\``,
+    );
+  }
+  return result;
+};
+
 View.prototype.start = function(context) {
+  const { view } = this;
+  // the two kinds that take a string, the second on a server
+  if (isFunction(view) && (this instanceof DomView || 'raw' in this)) {
+    this.view = watchMarkup(view, this.placement.route ?? context.route ?? this.router.root);
+  }
   try {
     return startView.call(this, context);
   }
@@ -189,6 +241,9 @@ View.prototype.start = function(context) {
         '`nav-router` needs a browser DOM to render views. Call `start()` in the browser, not on the server';
     }
     throw error;
+  }
+  finally {
+    this.view = view;
   }
 };
 

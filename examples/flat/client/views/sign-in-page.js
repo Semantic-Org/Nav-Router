@@ -1,10 +1,10 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 export function SignInPage({ router, query = {} } = {}) {
   const user = router?.user ?? null;
   const after = query.returnTo || '/team/acme/settings';
 
-  return `
+  return html`
     <main class="page-container sign-in-page">
       <section class="auth-card">
         <span class="eyebrow">Authentication &amp; Permission Testing</span>
@@ -16,10 +16,10 @@ export function SignInPage({ router, query = {} } = {}) {
         <div class="current-session-banner">
           <div>
             <span class="session-label">Current <code>app.user</code>:</span>
-            <code id="signin-user-json">${escapeHTML(JSON.stringify(user))}</code>
+            <code id="signin-user-json">${JSON.stringify(user)}</code>
           </div>
           <span class="badge ${user?.role === 'admin' ? 'badge-admin' : (user ? 'badge-member' : 'badge-anon')}">
-            ${user ? `Signed in as ${escapeHTML(user.role)}` : 'Unauthenticated'}
+            ${user ? `Signed in as ${user.role}` : 'Unauthenticated'}
           </span>
         </div>
 
@@ -32,9 +32,7 @@ export function SignInPage({ router, query = {} } = {}) {
             <p>Passes <code>permission</code> check on <code>/team/:org/settings</code> and renders <code>SettingsPage</code>.</p>
             <div class="card-links">
               <button type="button" class="btn btn-primary" data-set-user="admin">Sign In as Admin</button>
-              <button type="button" class="btn" data-set-user="admin" data-then-nav="${
-    escapeHTML(after)
-  }">Sign In Admin &amp; Return to <code>${escapeHTML(after)}</code> →</button>
+              <button type="button" class="btn" data-set-user="admin" data-then-nav="${after}">Sign In Admin &amp; Return to <code>${after}</code> →</button>
             </div>
           </div>
 
@@ -46,9 +44,7 @@ export function SignInPage({ router, query = {} } = {}) {
             <p>Authenticated but non-admin. Visiting <code>/team/:org/settings</code> stays at the URL and swaps in <code>ForbiddenPage</code> (<code>status: 'forbidden'</code>).</p>
             <div class="card-links">
               <button type="button" class="btn btn-primary" data-set-user="member">Sign In as Member</button>
-              <button type="button" class="btn" data-set-user="member" data-then-nav="${
-    escapeHTML(after)
-  }">Sign In Member &amp; Return to <code>${escapeHTML(after)}</code> →</button>
+              <button type="button" class="btn" data-set-user="member" data-then-nav="${after}">Sign In Member &amp; Return to <code>${after}</code> →</button>
             </div>
           </div>
 

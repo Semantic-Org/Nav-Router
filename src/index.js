@@ -6,6 +6,7 @@ export { DomView, View } from './view.js';
 
 // helpers
 export { canAccess } from './helpers/can-access.js';
+export { html } from './helpers/html.js';
 export { isActive } from './helpers/is-active.js';
 export { isCurrent } from './helpers/is-current.js';
 export { isLazy, lazy } from './helpers/lazy.js';

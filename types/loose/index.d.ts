@@ -15,6 +15,7 @@
 
 declare const NOT_FOUND: unique symbol;
 declare const LAZY: unique symbol;
+declare const HTML: unique symbol;
 
 /*******************************
             By Name
@@ -104,8 +105,12 @@ export interface Lazy<Loaded = unknown> {
   readonly [LAZY]: true;
 }
 
+export interface Html extends String {
+  readonly [HTML]: true;
+}
+
 export interface ViewKinds<Context> {
-  dom: string | Node | ((context: Context) => string | Node | readonly Node[]);
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
 }
 
 type AnyView = ViewKinds<any>[keyof ViewKinds<any>];
@@ -392,5 +397,9 @@ export function update<Name extends string = string>(
   args?: Bag,
   options?: Pick<NavigateOptions, 'state' | 'info' | 'hash' | 'absolute'>,
 ): NavigationResult;
+export function html(strings: TemplateStringsArray, ...values: unknown[]): Html;
+export namespace html {
+  function unsafe(markup: string | null | undefined): Html;
+}
 export function lazy<Loaded>(load: () => Loaded | { default: Loaded } | Promise<Loaded | { default: Loaded }>): Lazy<Loaded>;
 export function isLazy(value: unknown): value is Lazy;

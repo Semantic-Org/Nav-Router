@@ -1,4 +1,5 @@
-import { capitalize, escapeHTML } from '@semantic-ui/utils';
+import { capitalize } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 import { MEMBERS } from '../../data.js';
 
@@ -11,12 +12,12 @@ export function TeamOverviewPage({ data = {}, params = {}, query = {} } = {}) {
     ? `/team/${org}/${tab}`
     : `/team/${org}/${tab}?compact=true`;
 
-  return `
-    <div class="team-page team-overview-page" data-tab="${escapeHTML(tab)}" data-compact="${String(compact)}">
+  return html`
+    <div class="team-page team-overview-page" data-tab="${tab}" data-compact="${String(compact)}">
       <div class="page-toolbar">
         <div>
           <span class="eyebrow">Index Route · <code>/team/:org/:tab</code></span>
-          <h3>Team ${escapeHTML(org.toUpperCase())} — ${escapeHTML(capitalize(tab))}</h3>
+          <h3>Team ${org.toUpperCase()} — ${capitalize(tab)}</h3>
           <p class="toolbar-note">
             Allowed <code>:tab</code> values: <code>overview</code>, <code>members</code>, <code>activity</code>.
             Query <code>compact</code> coerced to boolean: <code id="compact-query-value">${String(compact)}</code>.
@@ -24,7 +25,7 @@ export function TeamOverviewPage({ data = {}, params = {}, query = {} } = {}) {
         </div>
 
         <div class="query-controls">
-          <a href="${escapeHTML(nextCompactHref)}" class="btn ${compact ? 'btn-primary' : ''}" id="toggle-compact-link">
+          <a href="${nextCompactHref}" class="btn ${compact ? 'btn-primary' : ''}" id="toggle-compact-link">
             ${compact ? 'Disable ?compact=true' : 'Enable ?compact=true'}
           </a>
           <label class="focus-test-control" title="Typing or toggling updates ?compact without losing input focus or resetting scroll">
@@ -45,15 +46,15 @@ export function TeamOverviewPage({ data = {}, params = {}, query = {} } = {}) {
 
       ${
     tab === 'overview'
-      ? `
+      ? html`
         <div class="kpi-strip">
           <div class="kpi-box">
             <span class="kpi-label">Organization</span>
-            <strong class="kpi-val">${escapeHTML(org.toUpperCase())}</strong>
+            <strong class="kpi-val">${org.toUpperCase()}</strong>
           </div>
           <div class="kpi-box">
             <span class="kpi-label">Roster Size</span>
-            <strong class="kpi-val">${escapeHTML(String(members.length))} members</strong>
+            <strong class="kpi-val">${String(members.length)} members</strong>
           </div>
           <div class="kpi-box">
             <span class="kpi-label">Layout Mode</span>
@@ -66,74 +67,68 @@ export function TeamOverviewPage({ data = {}, params = {}, query = {} } = {}) {
 
       ${
     tab === 'activity'
-      ? `
+      ? html`
         <div class="activity-feed ${compact ? 'is-compact' : ''}">
           ${
-        members.map((member) => `
+        members.map((member) =>
+          html`
             <div class="activity-row">
               <div class="activity-meta">
-                <a href="/team/${escapeHTML(org)}/${escapeHTML(member.id)}" class="member-link">
-                  <strong>${escapeHTML(member.name)}</strong>
+                <a href="/team/${org}/${member.id}" class="member-link">
+                  <strong>${member.name}</strong>
                 </a>
-                <span class="badge ${member.access === 'admin' ? 'badge-admin' : 'badge-member'}">${
-          escapeHTML(member.access)
-        }</span>
-                <span class="muted">${escapeHTML(member.team)}</span>
+                <span class="badge ${
+            member.access === 'admin' ? 'badge-admin' : 'badge-member'
+          }">${member.access}</span>
+                <span class="muted">${member.team}</span>
               </div>
-              <p class="activity-text">${escapeHTML(member.activity)}</p>
+              <p class="activity-text">${member.activity}</p>
             </div>
-          `).join('')
+          `
+        )
       }
         </div>
       `
-      : `
+      : html`
         <div class="members-collection ${compact ? 'members-compact-table' : 'members-card-grid'}">
           ${
         members.map((member) => (compact
-          ? `
+          ? html`
             <div class="member-compact-row">
-              <a href="/team/${escapeHTML(org)}/${escapeHTML(member.id)}" class="member-link">
-                <strong>${escapeHTML(member.name)}</strong>
-                <span class="muted">${escapeHTML(member.handle)}</span>
+              <a href="/team/${org}/${member.id}" class="member-link">
+                <strong>${member.name}</strong>
+                <span class="muted">${member.handle}</span>
               </a>
-              <span class="muted">${escapeHTML(member.role)}</span>
-              <span class="badge ${member.access === 'admin' ? 'badge-admin' : 'badge-member'}">${
-            escapeHTML(member.access)
-          }</span>
-              <a href="/team/${escapeHTML(org)}/${escapeHTML(member.id)}?section=commits" class="btn-tiny">Commits →</a>
+              <span class="muted">${member.role}</span>
+              <span class="badge ${member.access === 'admin' ? 'badge-admin' : 'badge-member'}">${member.access}</span>
+              <a href="/team/${org}/${member.id}?section=commits" class="btn-tiny">Commits →</a>
             </div>
           `
-          : `
+          : html`
             <article class="member-card">
               <div class="member-card-top">
                 <div>
                   <h4>
-                    <a href="/team/${escapeHTML(org)}/${escapeHTML(member.id)}" class="member-link">${
-            escapeHTML(member.name)
-          }</a>
+                    <a href="/team/${org}/${member.id}" class="member-link">${member.name}</a>
                   </h4>
-                  <span class="member-role">${escapeHTML(member.role)} · ${escapeHTML(member.team)}</span>
+                  <span class="member-role">${member.role} · ${member.team}</span>
                 </div>
-                <span class="badge ${member.access === 'admin' ? 'badge-admin' : 'badge-member'}">${
-            escapeHTML(member.access)
-          }</span>
+                <span class="badge ${
+            member.access === 'admin' ? 'badge-admin' : 'badge-member'
+          }">${member.access}</span>
               </div>
-              <p class="member-bio">${escapeHTML(member.bio)}</p>
+              <p class="member-bio">${member.bio}</p>
               <div class="member-card-footer">
-                <span class="muted">${escapeHTML(member.location)}</span>
+                <span class="muted">${member.location}</span>
                 <div class="card-links">
-                  <a href="/team/${escapeHTML(org)}/${escapeHTML(member.id)}" class="btn-tiny">Profile</a>
-                  <a href="/team/${escapeHTML(org)}/${
-            escapeHTML(member.id)
-          }?section=commits" class="btn-tiny">Commits</a>
-                  <a href="/team/${escapeHTML(org)}/${
-            escapeHTML(member.id)
-          }?section=permissions" class="btn-tiny">Permissions</a>
+                  <a href="/team/${org}/${member.id}" class="btn-tiny">Profile</a>
+                  <a href="/team/${org}/${member.id}?section=commits" class="btn-tiny">Commits</a>
+                  <a href="/team/${org}/${member.id}?section=permissions" class="btn-tiny">Permissions</a>
                 </div>
               </div>
             </article>
           `)
-        ).join('')
+        )
       }
         </div>
       `

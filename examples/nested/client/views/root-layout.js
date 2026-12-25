@@ -1,4 +1,4 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 export function RootLayout({ router }) {
   const user = router?.user ?? null;
@@ -9,7 +9,7 @@ export function RootLayout({ router }) {
     ? 'badge-admin'
     : (user ? 'badge-member' : 'badge-anon');
 
-  return `
+  return html`
     <div class="app-shell">
       <header class="top-nav">
         <div class="brand-group">
@@ -31,7 +31,7 @@ export function RootLayout({ router }) {
         </nav>
 
         <div class="auth-bar">
-          <span class="badge ${userBadgeClass}" id="current-user-badge">${escapeHTML(userLabel)}</span>
+          <span class="badge ${userBadgeClass}" id="current-user-badge">${userLabel}</span>
           <div class="auth-quick-actions" role="group" aria-label="Quick Auth Role Switcher">
             <button type="button" class="btn-chip ${
     !user ? 'is-selected' : ''

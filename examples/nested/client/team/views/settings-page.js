@@ -1,17 +1,17 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 export function SettingsPage({ params = {}, router } = {}) {
   const org = params.org || 'acme';
   const user = router?.user ?? null;
 
-  return `
-    <div class="team-page settings-page" data-settings-org="${escapeHTML(org)}">
+  return html`
+    <div class="team-page settings-page" data-settings-org="${org}">
       <div class="page-toolbar">
         <div>
           <span class="eyebrow">Protected Route · <code>permission: ({ user }) =&gt; user?.role === 'admin'</code></span>
-          <h3>Organization Settings — ${escapeHTML(org.toUpperCase())}</h3>
+          <h3>Organization Settings — ${org.toUpperCase()}</h3>
           <p class="toolbar-note">
-            Access granted because <code>app.user.role === 'admin'</code> (${escapeHTML(user?.name ?? 'Admin')}).
+            Access granted because <code>app.user.role === 'admin'</code> (${user?.name ?? 'Admin'}).
           </p>
         </div>
       </div>
@@ -37,11 +37,11 @@ export function SettingsPage({ params = {}, router } = {}) {
           <div class="profile-meta-grid">
             <div class="meta-item">
               <span class="meta-label">Organization Slug</span>
-              <code>${escapeHTML(org)}</code>
+              <code>${org}</code>
             </div>
             <div class="meta-item">
               <span class="meta-label">Authorized Admin</span>
-              <strong>${escapeHTML(user?.name ?? 'Alice Rivera')}</strong>
+              <strong>${user?.name ?? 'Alice Rivera'}</strong>
             </div>
             <div class="meta-item">
               <span class="meta-label">SSO Enforcement</span>

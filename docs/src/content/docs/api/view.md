@@ -2,7 +2,7 @@
 title: View
 kind: class
 lede: Renders and updates route views inside DOM slots or UI framework component trees.
-import: import { View, DomView } from 'nav-router'
+import: import { View, DomView, html } from 'nav-router'
 updated: 2026-12-25
 ---
 
@@ -146,4 +146,31 @@ const app = createRouter({
   ],
 });
 ```
+:::
+
+:::entry
+### `html` :kind[function]
+
+```js signature
+html`<h1>${value}</h1>`
+html.unsafe(markup)
+```
+
+Writes a view's markup and escapes every value filled into it. Another `html` template renders as markup, alone or in a list, and `null`, `undefined`, `true`, and `false` render nothing. Leave out `join('')`, which turns a list back into a plain string.
+
+```js title="team-page.js"
+import { html } from 'nav-router';
+
+export const TeamPage = ({ data }) => html`
+  <h1>${data.team.name}</h1>
+  <ul>
+    ${data.members.map(({ name, avatar }) => html`<li><img src="${avatar}" alt="">${name}</li>`)}
+  </ul>
+  ${data.team.isNew && html`<p>New this week</p>`}
+`;
+```
+
+- **Quote attributes** — write `title="${name}"`, since a value without quotes around it can add attributes of its own.
+- **Links from users** — escaping does not stop a `javascript:` URL, so check the scheme of an `href` somebody else wrote.
+- **Trusted markup** — `html.unsafe()` renders markup as it is. Clean what users wrote first, as in `html.unsafe(DOMPurify.sanitize(article.body))`.
 :::

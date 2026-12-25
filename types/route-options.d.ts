@@ -1,3 +1,4 @@
+import type { Html } from './helpers/html.js';
 import type { Lazy } from './helpers/lazy.js';
 import type { Checked, Contexts } from './names.js';
 import type { Copied, Matching, ParamsOf, QueryOf, Shown } from './paths.js';
@@ -483,7 +484,7 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
  */
 export interface ViewKinds<Context> {
   /** The DOM's kind: markup, a node, or a function of the context returning either. */
-  dom: string | Node | ((context: Context) => string | Node | readonly Node[]);
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
 }
 
 /**

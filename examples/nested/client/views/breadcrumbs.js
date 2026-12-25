@@ -1,4 +1,4 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 export function Breadcrumbs({ page }) {
   // the page's titles are nearest first, a trail reads root first
@@ -6,12 +6,15 @@ export function Breadcrumbs({ page }) {
   if (!titles.length) {
     return '';
   }
-  return `
+  return html`
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       ${
-    titles.map((title, index) => `
-        <span class="crumb ${index === titles.length - 1 ? 'crumb-current' : ''}">${escapeHTML(title)}</span>
-      `).join('<span class="crumb-sep">/</span>')
+    titles.map((title, index) =>
+      html`
+        ${index > 0 && html`<span class="crumb-sep">/</span>`}
+        <span class="crumb ${index === titles.length - 1 ? 'crumb-current' : ''}">${title}</span>
+      `
+    )
   }
     </nav>
   `;

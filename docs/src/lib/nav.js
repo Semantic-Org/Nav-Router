@@ -153,6 +153,7 @@ export const SECTIONS = [
           { title: 'isCurrent()', slug: 'api/is-active#iscurrent', symbol: true },
           { title: 'canAccess()', slug: 'api/can-access', symbol: true },
           { title: 'lazy()', slug: 'api/lazy', symbol: true },
+          { title: 'html``', slug: 'api/view#html', symbol: true },
         ],
       },
       {

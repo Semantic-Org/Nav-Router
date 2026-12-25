@@ -1,4 +1,4 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 import { orgs } from '../data.js';
 
@@ -12,17 +12,17 @@ export function TeamLayout({ params = {} }) {
     cluster: `${orgKey}-cluster-01`,
   };
 
-  return `
-    <div class="team-shell" data-team-org="${escapeHTML(orgKey)}">
+  return html`
+    <div class="team-shell" data-team-org="${orgKey}">
       <div class="team-header">
         <div class="team-header-top">
           <div class="team-title-block">
             <span class="eyebrow">Section Layout · <code>/team/:org</code></span>
             <div class="team-title-row">
-              <h2>${escapeHTML(orgInfo.name)} <span class="org-slug">(${escapeHTML(orgKey)})</span></h2>
-              <span class="cluster-pill">${escapeHTML(orgInfo.tier)} · ${escapeHTML(orgInfo.cluster)}</span>
+              <h2>${orgInfo.name} <span class="org-slug">(${orgKey})</span></h2>
+              <span class="cluster-pill">${orgInfo.tier} · ${orgInfo.cluster}</span>
             </div>
-            <p class="team-region">${escapeHTML(orgInfo.region)}</p>
+            <p class="team-region">${orgInfo.region}</p>
           </div>
 
           <div class="org-switcher" role="group" aria-label="Switch Organization Parameter">
@@ -33,19 +33,19 @@ export function TeamLayout({ params = {} }) {
         </div>
 
         <nav class="team-tabs" aria-label="Team Section Navigation">
-          <a href="/team/${escapeHTML(orgKey)}" class="team-tab">
+          <a href="/team/${orgKey}" class="team-tab">
             Overview <span class="tab-meta">:tab=overview</span>
           </a>
-          <a href="/team/${escapeHTML(orgKey)}/members" class="team-tab">
+          <a href="/team/${orgKey}/members" class="team-tab">
             Members <span class="tab-meta">:tab=members</span>
           </a>
-          <a href="/team/${escapeHTML(orgKey)}/activity" class="team-tab">
+          <a href="/team/${orgKey}/activity" class="team-tab">
             Activity <span class="tab-meta">:tab=activity</span>
           </a>
-          <a href="/team/${escapeHTML(orgKey)}/analytics" class="team-tab">
+          <a href="/team/${orgKey}/analytics" class="team-tab">
             Analytics <span class="tab-meta">1500ms async</span>
           </a>
-          <a href="/team/${escapeHTML(orgKey)}/settings" class="team-tab">
+          <a href="/team/${orgKey}/settings" class="team-tab">
             Settings <span class="tab-meta">admin guard</span>
           </a>
         </nav>
