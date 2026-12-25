@@ -1,5 +1,5 @@
 import type { Lazy } from './helpers/lazy.js';
-import type { Matching, ParamsOf, QueryOf, Shown } from './paths.js';
+import type { Copied, Matching, ParamsOf, QueryOf, Shown } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
 import type { Route } from './route.js';
@@ -86,7 +86,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   data: Shown<Above['data'] & DataOf<Options, Returned>>;
   dataAbove: Above['data'];
   dataOwn: DataOf<Options, Returned>;
-  slots: Options extends { slots: infer Slots } ? keyof Slots : never;
+  slots: Copied<Options> extends { slots: infer Slots } ? keyof Slots : never;
   routes: RoutesOf<Tree>;
 }
 
@@ -98,9 +98,9 @@ type RoutesOf<Tree> = unknown extends Tree ? any : RouteMap<Tree>;
  * @internal The declarations work out a route's params and query with it.
  */
 export interface MatchingOf<Options, Above extends Matching> extends Matching {
-  path: Options extends { path: infer Path extends string } ? Path : Above['path'];
-  params: Options extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'];
-  query: Options extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'];
+  path: Copied<Options> extends { path: infer Path extends string } ? Path : Above['path'];
+  params: Copied<Options> extends { params: infer Params } ? Omit<Above['params'], keyof Params> & Params : Above['params'];
+  query: Copied<Options> extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'];
 }
 
 /**
@@ -120,7 +120,7 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
  */
 export type DataOf<Options, Returned = never> = unknown extends Options
   ? ([Returned] extends [never] ? {} : DataReturned<Awaited<Returned>>)
-  : Options extends { data: infer Data }
+  : Copied<Options> extends { data: infer Data }
     ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
     : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
     : Data extends object ? Data

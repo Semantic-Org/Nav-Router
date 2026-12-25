@@ -17,6 +17,16 @@ export interface Matching {
   query: {};
 }
 
+/**
+ * The same object type, key by key. TypeScript before 6.0 hands over an object that was written
+ * with no function in it as if it were still being written, and an object asked for one key in that
+ * state is turned away for every other key it has. A copy is never in that state. Unlike a pattern
+ * that allows any key, a copy also reads an object typed by an interface.
+ *
+ * @internal The declarations ask a copy wherever they look for one key of what was written.
+ */
+export type Copied<Type> = { [Key in keyof Type]: Type[Key] };
+
 /** Shows an object type by its keys, so an error names `{ id: number }` and not the types that built it. */
 export type Shown<Type> = 0 extends 1 & Type ? Type : Type extends infer Each ? { [Key in keyof Each]: Each[Key] } : never;
 

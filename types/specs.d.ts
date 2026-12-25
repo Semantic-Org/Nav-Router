@@ -1,3 +1,5 @@
+import type { Copied } from './paths.js';
+
 /**
  * A constructor that names the type a param or query value is coerced to.
  *
@@ -79,16 +81,16 @@ type Widened<Value> = Value extends string ? string
   `[String, Number]` is an error, and so is `['a', 1]`. A `type` names one kind, `{ type: [Number] }`.
 */
 type IsList<S> = S extends readonly unknown[] ? true
-  : S extends { type: readonly unknown[] } ? true
-  : S extends { default: readonly unknown[] } ? true
+  : Copied<S> extends { type: readonly unknown[] } ? true
+  : Copied<S> extends { default: readonly unknown[] } ? true
   : false;
 
 // what one item of a list is. `allowed` says it exactly, then the kind, then what the default holds
 type ItemOf<S> = S extends readonly (infer Item)[] ? ItemWritten<Item>
-  : S extends { allowed: readonly (infer Allowed)[] } ? Allowed
-  : S extends { type: readonly (infer Type)[] } ? NamedType<Type>
-  : S extends { type: infer Type } ? NamedType<Type>
-  : S extends { default: readonly (infer Default)[] } ? ItemWritten<Default>
+  : Copied<S> extends { allowed: readonly (infer Allowed)[] } ? Allowed
+  : Copied<S> extends { type: readonly (infer Type)[] } ? NamedType<Type>
+  : Copied<S> extends { type: infer Type } ? NamedType<Type>
+  : Copied<S> extends { default: readonly (infer Default)[] } ? ItemWritten<Default>
   : string;
 
 // the items of a list as written: a constructor names the kind, a value is a default of its kind, and none is text
@@ -99,9 +101,9 @@ export type SpecValueOf<S> = IsList<S> extends true ? ItemOf<S>[] : SingleValueO
 
 type SingleValueOf<S> = S extends SpecConstructor ? NamedType<S>
   : S extends Date ? Date
-  : S extends { allowed: readonly (infer Allowed)[] } ? Allowed
-  : S extends { type: infer Type } ? NamedType<Type>
-  : S extends { default: infer Default } ? Widened<Default>
+  : Copied<S> extends { allowed: readonly (infer Allowed)[] } ? Allowed
+  : Copied<S> extends { type: infer Type } ? NamedType<Type>
+  : Copied<S> extends { default: infer Default } ? Widened<Default>
   : S extends SpecValue ? Widened<S>
   : string;
 
@@ -109,7 +111,7 @@ type SingleValueOf<S> = S extends SpecConstructor ? NamedType<S>
 export type SpecHasDefault<S> = IsList<S> extends true ? true
   : S extends SpecConstructor ? false
   : S extends Date ? true
-  : S extends { default: infer Default } ? (undefined extends Default ? false : true)
+  : Copied<S> extends { default: infer Default } ? (undefined extends Default ? false : true)
   : S extends SpecValue ? true
   : false;
 
