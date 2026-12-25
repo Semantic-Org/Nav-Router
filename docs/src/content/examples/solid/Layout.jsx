@@ -1,11 +1,5 @@
-import { href, isActive, isCurrent } from '@nav-router/solid';
+import { NavLink } from '@nav-router/solid';
 import { createSignal, For, Show } from 'solid-js';
-
-// aria-current is 'page' on the link's own page, and 'true' on the pages inside its section
-const NavLink = (props) => {
-  const current = () => (isCurrent(props.to, props.args) ? 'page' : isActive(props.to, props.args) && 'true');
-  return <a href={href(props.to, props.args)} aria-current={current() || undefined}>{props.children}</a>;
-};
 
 export const AppLayout = (props) => (
   <>

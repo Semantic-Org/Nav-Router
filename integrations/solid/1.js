@@ -1,4 +1,5 @@
 import { getRouter, setRouter, View } from 'nav-router';
+import { navLinkProps } from 'nav-router/internal/nav-link';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
   $PROXY,
@@ -9,13 +10,19 @@ import {
   createMemo,
   createRoot,
   createSignal,
+  mergeProps,
   onCleanup,
   onMount,
+  splitProps,
   untrack,
 } from 'solid-js';
-import { insert, isServer } from 'solid-js/web';
+import { getNextElement, insert, isServer, runHydrationEvents, spread, ssrElement } from 'solid-js/web';
 
 import { places, shells } from './1/places.js';
+
+// core's getRouter() tells nobody when it answers with another router, so a NavLink beside a RouterView reads this too
+const [changes, setChanges] = createSignal(0);
+const countChange = () => setChanges((count) => count + 1);
 
 // an onError that throws goes to the window, since solid drops the rest of an update when something in it
 // throws, and what was waiting may never run again
@@ -70,7 +77,7 @@ export class SolidView extends View {
     const { hydrating } = this.router;
     // a server's html is taken over at the end of the batch, once every view is in its slot. html that solid
     // can't take over is replaced: core's hydrate() was called, or the page was compiled without ssr
-    if (!this.parent && hydrating?.dom && hydrating.takeOver && target.querySelector('[data-hk]')) {
+    if (!this.parent && hydrating?.dom && hydrating.takeOver && hydrating.hasKeys(target)) {
       Object.assign(hydrating, { open, target });
     }
     else {
@@ -122,6 +129,7 @@ export class SolidRouter extends ReactiveRouter {
     const current = getRouter();
     if (!current || places.get(current) === null) {
       setRouter(this);
+      this.attempt(countChange);
     }
   }
 
@@ -133,7 +141,9 @@ export class SolidRouter extends ReactiveRouter {
         "start: this is Solid's server build. In a test, run node with `--conditions=browser`. On a server, call renderPage() from '@nav-router/solid/1/server'",
       );
     }
-    return super.start(options);
+    const started = super.start(options);
+    this.attempt(countChange);
+    return started;
   }
 
   // solid runs effects at the write, so one of the app's that throws would stop the router midway
@@ -195,6 +205,7 @@ export class SolidRouter extends ReactiveRouter {
     if (places.get(this)) {
       setRouter(getRouter() ?? this);
     }
+    this.attempt(countChange);
   }
 
   attempt(fn, context) {
@@ -279,6 +290,33 @@ export const RouterView = (props) =>
     }
     return untrack(() => showPages(router));
   });
+
+// a link that says where you are: aria-current is 'page' on its own page and 'true' on the pages inside it. it reads
+// the router href() reads, and what the app wrote on it wins
+// the element is made as solid's compiler makes `<a {...props} />`, since <Dynamic> is 2 kB more
+export const NavLink = (props) => {
+  const [target, rest] = splitProps(props, ['to', 'args']);
+  const link = () => {
+    changes();
+    return navLinkProps(getRouter(), target.to, target.args, rest);
+  };
+  const own = {
+    get href() {
+      return link().href;
+    },
+    get 'aria-current'() {
+      return link()['aria-current'];
+    },
+  };
+  const attributes = mergeProps(own, rest);
+  if (isServer) {
+    return ssrElement('a', attributes, undefined, true);
+  }
+  const element = getNextElement(() => document.createElement('a'));
+  spread(element, attributes);
+  runHydrationEvents();
+  return element;
+};
 
 export * from 'nav-router';
 export const solidRouter = (options) => new SolidRouter(options);

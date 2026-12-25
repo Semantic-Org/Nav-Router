@@ -91,6 +91,43 @@ Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-route
 :::
 
 :::entry
+### `NavLink` :kind[component]
+
+```jsx signature
+<NavLink to="member" args={{ org: 'acme', id: 1 }}>Ada</NavLink>
+```
+
+Renders an anchor link for navigation menus that sets `aria-current="page"` on exact matches and `aria-current="true"` on active parent sections.
+
+For regular content links, render a standard anchor with [`href()`](/api/router/#href).
+
+**Props**
+
+- `to` — Name of the target route or section.
+- `args` — Route parameters and query values, matching `href()`. When omitted, matches any parameter values on that route.
+- Standard anchor attributes and `ref`, overriding generated attributes when supplied.
+
+Passing every attribute on takes Solid's own `spread()`, about 3 kB in an app that has no `{...props}` on an element yet.
+
+**Example**
+
+```jsx title="menu.jsx"
+import { NavLink } from '@nav-router/solid';
+
+export const Menu = () => (
+  <nav>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" args={{ org: 'acme' }} class="tab">Team</NavLink>
+  </nav>
+);
+```
+
+```css
+nav a[aria-current] { font-weight: 600; }
+```
+:::
+
+:::entry
 ### `RouterView` :kind[component]
 
 ```jsx signature
@@ -221,7 +258,7 @@ class SolidView extends View
 
 ## Solid 1
 
-Import from `@nav-router/solid/1` on Solid 1.8.6 or later. Exports the same router factories, [`RouterView`](#routerview), and view classes with identical route and layout definitions.
+Import from `@nav-router/solid/1` on Solid 1.8.6 or later. Exports the same router factories, [`NavLink`](#navlink), [`RouterView`](#routerview), and view classes with identical route and layout definitions.
 
 ```bash
 npm install nav-router @nav-router/solid solid-js@1

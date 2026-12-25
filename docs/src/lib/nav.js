@@ -38,7 +38,12 @@ const FRAMEWORK_API = {
     ['PreactView', '#preactview', true],
     ['SignalsRouter', '#signalsrouter', true],
   ],
-  solid: [['SolidRouter', '#solidrouter', true], ['SolidView', '#solidview', true]],
+  solid: [
+    ['SolidRouter', '#solidrouter', true],
+    ['NavLink', '#navlink', true],
+    ['RouterView', '#routerview', true],
+    ['SolidView', '#solidview', true],
+  ],
   vue: [
     ['NavLink', '#navlink', true],
     ['RouterView', '#routerview', true],

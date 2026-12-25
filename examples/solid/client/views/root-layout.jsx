@@ -1,5 +1,6 @@
+import { NavLink } from '@nav-router/solid';
+
 import { signIn } from '../store.js';
-import { NavLink } from './nav-link.jsx';
 
 export const RootLayout = (props) => (
   <div class='shell'>

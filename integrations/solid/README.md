@@ -8,17 +8,11 @@ npm install nav-router @nav-router/solid solid-js @solidjs/web
 
 ```jsx
 // app.jsx
-import { href, isCurrent, router } from '@nav-router/solid';
+import { NavLink, router } from '@nav-router/solid';
 import { createContext, createMemo, createSignal, Loading, useContext } from 'solid-js';
 
 const [user, setUser] = createSignal(null);
 const Theme = createContext('light');
-
-const NavLink = (props) => (
-  <a href={href(props.to, props.args)} aria-current={isCurrent(props.to, props.args) ? 'page' : undefined}>
-    {props.children}
-  </a>
-);
 
 const Layout = (props) => (
   <Theme value='dark'>
@@ -79,6 +73,7 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. For older browsers add `@nav-router/polyfill`, which only browsers without `window.navigation` download (and `@nav-router/polyfill/sync` for `jsdom` tests); without it every link loads a new document there.
 - **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app. Have it answer not found, so that a server sends a 404 for it too: `notFound: { path: '/*', data: ({ notFound }) => notFound() }`, with the page to show in `statusViews: { notFound: NotFound }` on the router. The rest of the path is `params['*']`.
+- **Links.** A link is an `<a>` with `href()`. In a menu, `<NavLink to='member' args={{ id: 'ada' }}>` is one that has `aria-current="page"` on its page, and `aria-current="true"` on a page inside its section. `a[aria-current]` styles both.
 - **Props.** Every component is handed `params`, `query`, `data`, `user`, `page`, `route` and `router`, and they are live. Read them where you use them, as `props.params.id`, and don't destructure them. `({ data }) => ...` keeps the data it first had, and a layout written `({ children }) => ...` never shows the next page.
 - **Layouts.** The view is `props.children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it. Read it in JSX: read in an event handler, or copied there with `{ ...props }`, it is made once more with nothing to dispose of it, and Solid says `NO_OWNER_BOUNDARY`.
@@ -252,7 +247,7 @@ const Member = (props) => {
 
 What differs from Solid 2:
 
-- **`RouterView`** comes from `@nav-router/solid/1` too, `render` from `solid-js/web`, and it starts the router before any `onMount`.
+- **`RouterView`** and **`NavLink`** come from `@nav-router/solid/1` too, `render` from `solid-js/web`, and `RouterView` starts the router before any `onMount`.
 - **On a server** it needs Solid 1.9.16 or later, and `renderPage()` stops with an error on an older one. Import from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`. Put every resource under a `<Suspense>`. Solid 1 doesn't wait for one that has none, and leaves its place empty in the browser too. An error's message is in what it sends when a resource fails.
 - **The build.** JSX is compiled by `vite-plugin-solid`. If the build stops with an error about `@solidjs/web`, an import is missing its `/1`.
 - **A resource that is still loading** reads as `undefined`. A guard or a `data` function that reads one runs with `undefined` first, and again once it has loaded. For a session, return its promise from `identity`: `identity: () => fetchSession()`. Every guard waits for it.

@@ -13,23 +13,18 @@ updated: 2026-12-25
    npm install nav-router @nav-router/solid solid-js @solidjs/web
    ```
 
-2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views belong. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
+2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views belong. Use [`<NavLink>`](/api/solid/#navlink) for menu items that mark the active route:
 
    ```jsx title="src/Layout.jsx"
-   import { href, isActive } from '@nav-router/solid';
+   import { NavLink } from '@nav-router/solid';
 
    export function AppLayout(props) {
      return (
        <div class="app">
          <header>
            <nav>
-             <a href={href('home')}>Home</a>
-             <a
-               href={href('post', { slug: 'hello-world' })}
-               aria-current={isActive('post') ? 'page' : undefined}
-             >
-               Blog
-             </a>
+             <NavLink to="home">Home</NavLink>
+             <NavLink to="post" args={{ slug: 'hello-world' }}>Blog</NavLink>
            </nav>
          </header>
          <main>
@@ -40,7 +35,7 @@ updated: 2026-12-25
    }
    ```
 
-   Same-origin link clicks are intercepted through the browser Navigation API, and helpers like [`isActive()`](/api/is-active/) track reactively inside JSX.
+   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
 
 3. **Write your page components.** Each route view receives a reactive `props` object carrying loaded data and URL parameters:
 
