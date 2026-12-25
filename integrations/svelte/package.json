@@ -40,7 +40,10 @@
     "index.svelte.js",
     "index.d.ts",
     "outlet.svelte",
+    "router-place.svelte",
+    "router-view.svelte",
     "slot-snippet.svelte",
+    "state.js",
     "README.md",
     "LICENSE"
   ],

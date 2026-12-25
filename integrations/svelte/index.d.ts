@@ -87,6 +87,25 @@ export class SvelteView extends View {}
 export class SvelteRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 
 /**
+ * Renders the router's pages inside an existing Svelte 5 app tree instead of calling `start()`
+ * against a `mount` element. Starts the router on mount and stops it on unmount, so `setContext()`
+ * from the surrounding app reaches every layout, slot and page.
+ *
+ * @example
+ * ```svelte
+ * <script lang="ts">
+ *   import { RouterView } from '@nav-router/svelte';
+ *   import { app } from './router';
+ * </script>
+ *
+ * <RouterView router={app} />
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#routerview RouterView}
+ */
+export const RouterView: Component<{ router: SvelteRouter<any> }>;
+
+/**
  * Creates a router whose views are Svelte 5 components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
  * Also exported as `createRouter` and `svelteRouter`.

@@ -102,6 +102,22 @@ Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-route
 ## View adapter
 
 :::entry
+### `RouterView` :kind[component]
+
+```svelte signature
+<RouterView router={app} />
+```
+
+Renders a [`SvelteRouter`](#svelterouter) inside an existing Svelte 5 app instead of passing `mount` and calling `app.start()`.
+
+- **Lifecycle:** Starts the router before sibling `onMount` / `$effect` hooks run, and stops it when unmounted. Throws if `router` is omitted or if `app.start()` was already called.
+- **Context:** `setContext()` values from components above `<RouterView>` reach every layout, named slot, page, and status view.
+- **Layouts:** Inside route layouts, render `{@render children?.()}` rather than `<RouterView />`.
+- **Unmount cleanup errors:** A page whose cleanup throws as the app unmounts `<RouterView>` reaches the app instead of `onError`, matching plain Svelte.
+- **Multiple routers:** Helpers read the first router created until one starts or its `<RouterView>` unmounts; with multiple active routers, read reactive state on the router instance directly.
+:::
+
+:::entry
 ### `SvelteView` :kind[class]
 
 ```js signature
