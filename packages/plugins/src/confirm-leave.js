@@ -1,5 +1,5 @@
-import { each, inArray, isEqual, isFunction, isPromise, isString } from '@semantic-ui/utils';
 import { Navigator, Router } from 'nav-router';
+import { each, inArray, isEqual, isFunction, isPromise, isString } from 'nav-router/internal/utils';
 
 // holds dirty forms and in-flight edits on the page across link clicks, traverses and tab close.
 // sync guards refuse inside navigate before intercept runs, async modals hold precommit or roll back
@@ -12,12 +12,17 @@ const { onNavigate } = navProto;
 
 const bypassKey = Symbol('nav-router/bypass-confirm');
 
+// what a guard answered. a message asks the user, false refuses, and anything else lets go, so a
+// guard that returns nothing when there is nothing to lose needs no else
 const resolveDecision = (raw, context) => {
   if (isPromise(raw)) {
     return raw.then((value) => resolveDecision(value, context));
   }
   if (isString(raw) && raw.length > 0) {
-    return resolveDecision(context.router.config.confirm(raw, context), context);
+    // the app's own prompt is held to more: only a yes lets go, so a dialog closed without an
+    // answer, or a confirm that forgets to return, keeps the page and whatever is unsaved on it
+    const answer = context.router.config.confirm(raw, context);
+    return isPromise(answer) ? answer.then(Boolean) : Boolean(answer);
   }
   return raw !== false;
 };
@@ -100,7 +105,7 @@ navProto.onNavigate = function(event) {
     router.leaveApproved = null;
     return;
   }
-  if (event?.info?.[bypassKey] || event?.downloadRequest != null) {
+  if (event?.info?.[bypassKey] || (event && this.isDownload(event))) {
     return onNavigate.call(this, event);
   }
 
@@ -142,7 +147,16 @@ navProto.onNavigate = function(event) {
 
   const fromKey = this.entry?.key ?? null;
   const fromUrl = this.entry?.url ?? router.page?.url ?? null;
-  const decision = runChecks(checks, context);
+  // a guard or a confirm that throws has not said yes. it is taken as a promise that rejects, which
+  // keeps the page and tells onError, where an error left to escape here would hand the browser
+  // the navigation to do by itself
+  let decision;
+  try {
+    decision = runChecks(checks, context);
+  }
+  catch (error) {
+    decision = Promise.reject(error);
+  }
 
   if (!isPromise(decision)) {
     if (!decision && event.cancelable) {
@@ -171,7 +185,7 @@ navProto.onNavigate = function(event) {
         router.disarmBeforeUnload();
         globalThis.location.assign(event.destination.url);
       }
-    });
+    }, (error) => router.onError(error));
     return;
   }
 

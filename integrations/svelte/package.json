@@ -1,0 +1,51 @@
+{
+  "name": "@nav-router/svelte",
+  "version": "0.1.0",
+  "description": "Svelte 5 integration for nav-router",
+  "author": "Jack Lukic",
+  "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "integrations/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "nav-router",
+    "svelte"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "svelte": "./index.svelte.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "svelte": "./index.svelte.js",
+      "default": "./index.svelte.js"
+    }
+  },
+  "files": [
+    "index.svelte.js",
+    "index.d.ts",
+    "outlet.svelte",
+    "slot-snippet.svelte",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "nav-router": "0.1.0",
+    "svelte": ">=5.18"
+  }
+}

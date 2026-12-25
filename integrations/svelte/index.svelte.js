@@ -1,0 +1,156 @@
+import { View } from 'nav-router';
+import { ReactiveRouter } from 'nav-router/reactive';
+import { flushSync, mount, unmount, untrack } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+
+import Outlet from './outlet.svelte';
+
+// flushSync is synchronous and global, so active batch depth and post-flush tasks stay off window.router
+let batchDepth = 0;
+const after = [];
+
+// a svelte 5 component. the top view mounts once in the target element. a view inside a svelte
+// layout mounts through the layout's children or named snippet prop, so layouts are plain svelte
+// and setContext reaches every view below
+export class SvelteView extends View {
+  static place = 'element';
+
+  // reactive so a layout's filled slots drop a failed view at once and show its fallback
+  failed = $state.raw(false);
+  fills = new SvelteMap();
+  // leaving views stay here for the first flush of a batch so their slot stays mounted while they
+  // unmount inside the slot's own boundary, keeping cleanup throws from blanking the layout
+  leaving = new SvelteMap();
+
+  // a slot in svelte is a snippet prop of the layout that takes the view. the top view goes in the mount
+  findSlot() {
+    return this.findLayout() ?? super.findSlot();
+  }
+
+  // the live view currently filling a slot, or null while empty, failed, or a prior view is still leaving
+  activeFill(name) {
+    const inner = !this.leaving.has(name) && this.fills.get(name);
+    return inner && !inner.failed ? inner : null;
+  }
+
+  create({ context }) {
+    const { context: props, update } = this.router.liveContext(context);
+    this.props = props;
+    this.tell = update;
+    if (this.target instanceof SvelteView) {
+      this.target.fills.set(this.slot ?? 'children', this);
+    }
+    else {
+      this.app = mount(Outlet, { target: this.target, props: { view: this } });
+    }
+  }
+
+  update(context) {
+    this.tell(context);
+  }
+
+  // a leaving view that throws in cleanup escapes its own destroying boundary into its slot's
+  // boundary: report it against the leaving view and queue a reset so the next view still renders
+  handleSlotError(name, error, reset) {
+    (this.leaving.get(name) ?? this.fills.get(name) ?? this).fail(error);
+    after.push(reset);
+  }
+
+  destroy() {
+    const { target } = this;
+    const name = this.slot ?? 'children';
+    if (!(target instanceof SvelteView)) {
+      if (this.app) {
+        const app = this.app;
+        this.app = null;
+        unmount(app).catch((error) => this.fail(error));
+      }
+      super.destroy();
+    }
+    else if (target.fills.get(name) === this) {
+      target.fills.delete(name);
+      if (batchDepth > 0) {
+        target.leaving.set(name, this);
+        after.push(() => target.leaving.delete(name));
+      }
+    }
+  }
+}
+
+// ReactiveRouter on svelte 5 runes
+export class SvelteRouter extends ReactiveRouter {
+  static View = SvelteView;
+
+  // $state.raw, so a value is held as given and never wrapped in a proxy
+  // equals decides the write and reads untracked, so a reaction that writes a signal doesnt depend on it
+  createSignal(initialValue, { equals }) {
+    let value = $state.raw(initialValue);
+    return {
+      get: () => value,
+      set: (next) => {
+        if (!untrack(() => equals(value, next))) {
+          value = next;
+        }
+      },
+      peek: () => untrack(() => value),
+    };
+  }
+
+  // a pre effect runs at once where it is created, and ReactiveRouter reads that first run's result
+  // later runs wait for svelte's next flush
+  createReaction(fn) {
+    let first = true;
+    return $effect.root(() => {
+      $effect.pre(() => {
+        const isFirst = first;
+        first = false;
+        fn(isFirst);
+      });
+    });
+  }
+
+  untrack(fn) {
+    return untrack(fn);
+  }
+
+  // commits the page synchronously as a batch ends, so every reader has rendered before onRender,
+  // scroll restore and focus. leaving views and queued boundary resets finish in a second
+  // synchronous flush inside the outermost batch
+  batch(fn) {
+    batchDepth++;
+    try {
+      return flushSync(fn);
+    }
+    finally {
+      if (--batchDepth === 0 && after.length) {
+        const tasks = after.splice(0);
+        flushSync(() => {
+          for (const task of tasks) {
+            task();
+          }
+        });
+      }
+    }
+  }
+
+  // SvelteMap as the per-key store. the default store creates a signal at a key's first read, and
+  // svelte leaves state created inside a reaction out of its dependencies, so the first view to
+  // read a key would never update
+  createStore(initialValue = {}) {
+    const cells = new SvelteMap(Object.entries(initialValue));
+    const peek = (key) => untrack(() => cells.get(key));
+    return {
+      get: (key) => cells.get(key),
+      set: (key, value) => {
+        if (this.config.dataChanged(peek(key), value)) {
+          cells.set(key, value);
+        }
+      },
+      peek,
+    };
+  }
+}
+
+export * from 'nav-router';
+export const svelteRouter = (options) => new SvelteRouter(options);
+export { svelteRouter as router };

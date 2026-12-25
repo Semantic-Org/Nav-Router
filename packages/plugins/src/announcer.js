@@ -1,5 +1,5 @@
-import { isEqual } from '@semantic-ui/utils';
 import { Router } from 'nav-router';
+import { isEqual } from 'nav-router/internal/utils';
 
 const LIVE_REGION_STYLE =
   'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
@@ -22,7 +22,7 @@ Router.defaults.announcer ??= {};
 const getSettings = (router) => ({ ...defaults, ...router.config.announcer });
 
 const proto = Router.prototype;
-const { start, intercepted, renderPage, settled, failed, stop } = proto;
+const { start, intercepted, commitPage, settled, failed, stop } = proto;
 
 // mounted empty ahead of time so screen readers register the live region before its text mutates
 proto.ensureAnnouncer = function() {
@@ -33,8 +33,11 @@ proto.ensureAnnouncer = function() {
     element.setAttribute('aria-atomic', 'true');
     element.setAttribute('data-router-announcer', '');
     element.style.cssText = LIVE_REGION_STYLE;
-    globalThis.document.body.appendChild(element);
     this.announcer.element = element;
+  }
+  // re-attached when the app emptied the body, as react does to the element it mounts in
+  if (this.announcer.element?.isConnected === false) {
+    globalThis.document.body.append(this.announcer.element);
   }
   return this.announcer;
 };
@@ -61,10 +64,10 @@ proto.intercepted = function(matched, event) {
   return intercepted.call(this, matched, event);
 };
 
-proto.renderPage = async function(page, event = null) {
-  await renderPage.call(this, page, event);
+proto.commitPage = async function(write, event = null) {
+  const page = await commitPage.call(this, write, event);
   if (!page || page.status === 'loading') {
-    return;
+    return page;
   }
   const announcer = this.ensureAnnouncer();
   const { lastPage } = announcer;
@@ -75,10 +78,10 @@ proto.renderPage = async function(page, event = null) {
   if (!lastPage || event?.initial) {
     // the browser announced the load itself, so its text is what was last heard
     announcer.lastText = text;
-    return;
+    return page;
   }
   if (!text || (!moved && text === announcer.lastText)) {
-    return;
+    return page;
   }
   if (this.pending) {
     announcer.queued = text;
@@ -86,6 +89,7 @@ proto.renderPage = async function(page, event = null) {
   else {
     announce(announcer, text);
   }
+  return page;
 };
 
 proto.settled = function(event) {

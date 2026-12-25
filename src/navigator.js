@@ -1,4 +1,4 @@
-import { each, isArray, isEqual, isPlainObject, noop } from '@semantic-ui/utils';
+import { each, isArray, isEqual, isPlainObject, noop } from './internal-helpers/utils.js';
 
 import { IS_NAVIGATOR } from './internal-helpers/identity.js';
 
@@ -24,7 +24,7 @@ export class Navigator {
     this.activation = null;
     this.transition = null;
 
-    this.handleNavigate = (event) => this.onNavigate(event);
+    this.handleNavigate = (event) => this.router.untrack(() => this.onNavigate(event));
     this.handleEntryChange = (event) => this.onEntryChange(event);
     this.handleSuccess = (event) => this.onSuccess(event);
     this.handleError = (event) => this.onError(event);
@@ -227,7 +227,7 @@ export class Navigator {
     }
     const offsets = {};
     each(isArray(selectors) ? selectors : [selectors], (selector) => {
-      const element = globalThis.document.querySelector(selector);
+      const element = this.findContainer(selector);
       if (element) {
         offsets[selector] = { top: element.scrollTop, left: element.scrollLeft };
       }
@@ -241,12 +241,26 @@ export class Navigator {
       return;
     }
     each(saved, (offset, selector) => {
-      const element = globalThis.document.querySelector(selector);
+      const element = this.findContainer(selector);
       if (element && offset) {
         element.scrollTop = offset.top ?? 0;
         element.scrollLeft = offset.left ?? 0;
       }
     });
+  }
+
+  // a scroll container can sit inside a shadow root at any depth
+  findContainer(selector, root = globalThis.document) {
+    const found = root.querySelector(selector);
+    if (found) {
+      return found;
+    }
+    for (const { shadowRoot } of root.querySelectorAll('*')) {
+      const inside = shadowRoot && this.findContainer(selector, shadowRoot);
+      if (inside) {
+        return inside;
+      }
+    }
   }
 
   /*******************************
@@ -308,7 +322,7 @@ export class Navigator {
   }
 
   shouldIntercept(event) {
-    if (!event?.canIntercept || event.downloadRequest != null || event.formData != null) {
+    if (!event?.canIntercept || this.isDownload(event) || event.formData != null) {
       return false;
     }
 
@@ -341,9 +355,19 @@ export class Navigator {
     return true;
   }
 
+  // the clicked link. safari can report an element inside it, like an icon or a span (webkit 321490)
+  getLink(event) {
+    return event?.sourceElement?.closest('a, area');
+  }
+
+  // firefox fires navigate twice for a download link, the second time with no downloadRequest
+  isDownload(event) {
+    return event.downloadRequest != null || Boolean(this.getLink(event)?.hasAttribute('download'));
+  }
+
   // a link marked rel="external" leaves the app, even for a url on this origin that a route would match
   isExternalLink(event) {
-    return Boolean(event?.sourceElement?.relList?.contains('external'));
+    return Boolean(this.getLink(event)?.relList.contains('external'));
   }
 
   /*******************************

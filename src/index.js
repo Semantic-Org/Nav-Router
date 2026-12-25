@@ -27,6 +27,3 @@ export {
   urlFor,
 } from './helpers/router.js';
 export { update } from './helpers/update.js';
-
-// identity
-export { IS_LAZY, IS_NAVIGATOR, IS_ROUTE, IS_ROUTER } from './internal-helpers/identity.js';

@@ -1,4 +1,4 @@
-import { each, isFunction, isPromise } from '@semantic-ui/utils';
+import { each, isFunction, isPromise } from '../internal-helpers/utils.js';
 
 import { getRouter } from './router.js';
 

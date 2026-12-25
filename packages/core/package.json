@@ -3,18 +3,44 @@
   "version": "0.1.0",
   "description": "Nav Router under its scoped name, a thin re-export of nav-router",
   "author": "Jack Lukic",
-  "homepage": "https://navrouter.dev",
   "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "routing",
+    "nav-router"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "types": "./index.d.ts",
   "exports": {
-    ".": "./index.js"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
   },
   "dependencies": {
     "nav-router": "0.1.0"
   },
   "files": [
     "index.js",
-    "README.md"
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
   ]
 }

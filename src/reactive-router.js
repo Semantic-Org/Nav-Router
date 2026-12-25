@@ -1,4 +1,5 @@
-import { each, inArray, isFunction, isPromise, isString, noop } from '@semantic-ui/utils';
+import { createDeferred } from './internal-helpers/deferred.js';
+import { each, inArray, isFunction, isPromise, isString, noop } from './internal-helpers/utils.js';
 
 import { Router } from './router.js';
 
@@ -31,6 +32,8 @@ export class ReactiveRouter extends Router {
     this.entryCache = null;
     // the runs the navigation in flight made and not yet attached to a route
     this.pendingRuns = [];
+    // the identity being read, or null
+    this.pendingIdentity = null;
     // the router's own state as cells, so whatever reads current, page, pending, error or user is live,
     // the helpers and an app's chrome among them. core writes the fields as it always has
     const { equality } = this.constructor;
@@ -101,15 +104,11 @@ export class ReactiveRouter extends Router {
   *******************************/
 
   // identity as a function runs for the router's life, so the user moves on the standing page as it
-  // does at a navigation, and a guard that read it lands where the navigation's own read would.
-  // a navigation uses the reaction's read while it is in flight and no navigation has, the
-  // boot's among them, and asks again otherwise, once per navigation as core does: an identity
-  // reading nothing reactive, a cookie or a fetch, still moves with the page
+  // does at a navigation, and a guard that read it lands where the navigation's own read would
   async start() {
     if (isFunction(this.config.identity)) {
       this.abortController = new AbortController();
       this.stopIdentity = this.createReaction(() => {
-        this.hasNewIdentity = true;
         this.readIdentity({ signal: this.abortController.signal, reload: false, previous: null });
       });
     }
@@ -119,7 +118,8 @@ export class ReactiveRouter extends Router {
   stop() {
     this.stopIdentity?.();
     this.stopIdentity = null;
-    this.identityPromise = null;
+    this.pendingIdentity?.resolve();
+    this.pendingIdentity = null;
     this.abortController?.abort();
     // an unresolved route has no signal to end its runs, so the page's watch ends here
     this.pageAbort?.abort();
@@ -127,36 +127,79 @@ export class ReactiveRouter extends Router {
     return super.stop();
   }
 
-  resolveIdentity(navigation) {
+  // a navigation waits for the read the reaction has in flight, and starts its own when there is none, so
+  // an identity reading nothing reactive, a cookie or a fetch, still moves with the page
+  // reload() always starts one. in place of the reaction's, it keeps the router's signal, so cancelling
+  // the reload doesnt lose the change of user that read was for
+  async resolveIdentity(navigation) {
     if (!this.stopIdentity) {
       return super.resolveIdentity(navigation);
     }
-    const pendingIdentity = !navigation.reload && this.hasNewIdentity && this.identityPromise;
-    this.hasNewIdentity = false;
-    return pendingIdentity || this.readIdentity(navigation);
+    const { signal } = this.abortController;
+    const isReading = () => this.pendingIdentity?.context.signal === signal;
+    // some frameworks run a reaction a microtask after the write, and that write may come just before this
+    if (!isReading()) {
+      await null;
+      if (this.isAborted(navigation.signal)) {
+        return;
+      }
+    }
+    if (!isReading() || navigation.reload) {
+      this.readIdentity(isReading() ? { ...navigation, signal } : navigation);
+    }
+    this.pendingIdentity.navigation = navigation;
+    return this.pendingIdentity.promise;
   }
 
-  // the user is set only while the read is still the latest and what started it still stands, the
-  // navigation's signal or the router's own, so a slower older read never lands over a newer one
-  // and an aborted navigation's lands nothing. settled, it is no navigation's to take; failed, it
-  // is dropped, so the navigation that awaited it fails with it and the next asks again
-  readIdentity(context) {
-    const promise = Promise.resolve(this.config.identity(context)).then((user) => {
-      if (this.identityPromise === promise && !context.signal?.aborted) {
-        this.user = user ?? null;
+  // the reads in flight share one promise that only the newest settles, so a navigation never goes ahead
+  // with the user of an older read
+  async readIdentity(context) {
+    const pending = this.pendingIdentity ??= createDeferred();
+    pending.context = context;
+    let user;
+    let failure;
+    try {
+      // inside a promise, so a throw lands no sooner than a rejection, once the navigation is waiting
+      user = await new Promise((resolve) => resolve(this.config.identity(context)));
+    }
+    catch (error) {
+      failure = { error };
+    }
+    if (this.pendingIdentity !== pending || pending.context !== context) {
+      return;
+    }
+    this.pendingIdentity = null;
+    // a navigation's own read ends with the navigation
+    const isWaited = pending.navigation && !this.isAborted(pending.navigation.signal);
+    const stands = isWaited || context.signal === this.abortController.signal;
+    if (failure) {
+      pending.reject(failure.error);
+      // a waiting navigation reports the error itself
+      if (stands && !isWaited) {
+        this.onError(failure.error);
       }
+      return;
+    }
+    if (stands) {
+      this.user = user ?? null;
+    }
+    pending.resolve();
+  }
+
+  // signing out moves the guard and the identity both, and the app often goes elsewhere as it does.
+  // a refusal asks who the user is now, to choose between sign-in and forbidden, and is only for a
+  // page that still stands, so it waits for the identity and for a navigation already under way
+  permissionChanged(route, allowed) {
+    const settled = Promise.resolve(allowed).then(async (result) => {
+      if (!result) {
+        await this.pendingIdentity?.promise.catch(noop);
+        await globalThis.navigation?.transition?.finished.catch(noop);
+      }
+      return result;
     });
-    this.identityPromise = promise;
-    promise.then(() => {
-      if (this.identityPromise === promise) {
-        this.hasNewIdentity = false;
-      }
-    }, () => {
-      if (this.identityPromise === promise) {
-        this.identityPromise = null;
-      }
-    });
-    return promise;
+    // a route that has left the page leaves this unread
+    settled.catch(noop);
+    return super.permissionChanged(route, settled);
   }
 
   /*******************************
@@ -166,12 +209,12 @@ export class ReactiveRouter extends Router {
   // { get, set, peek }, equal values leaving dependents alone. equals is the cell's comparator, handed
   // by the scaffold from its equality table, so a provider's own default never decides
   createSignal(initialValue, { equals } = {}) {
-    throw new Error('ReactiveRouter: a provider supplies createSignal(value, { equals })');
+    throw new Error('ReactiveRouter: a provider supplies `createSignal(value, { equals })`');
   }
 
   // runs fn(isFirst) now and again whenever what it read moves; returns the dispose
   createReaction(fn) {
-    throw new Error('ReactiveRouter: a provider supplies createReaction(fn)');
+    throw new Error('ReactiveRouter: a provider supplies `createReaction(fn)`');
   }
 
   untrack(fn) {
@@ -279,6 +322,10 @@ export class ReactiveRouter extends Router {
   createActiveRoute(route, data) {
     const activeRoute = super.createActiveRoute(route, data);
     activeRoute.store = this.createStore(data);
+    // the title is a signal so titles below it can track it. the router reads it with peek, since
+    // some integrations return what is on screen for a tracked read, one write behind
+    const { peek, set } = activeRoute.titleCell = this.createSignal(null, { equals: Object.is });
+    Object.defineProperty(activeRoute, 'title', { get: peek, set, enumerable: true });
     return activeRoute;
   }
 
@@ -315,11 +362,17 @@ export class ReactiveRouter extends Router {
     let first;
     // what the hook sees of the user is live, a getter on its own context, so a guard that read it
     // runs again when the user moves and a hook that did not read it is left alone
-    const createHookContext = (extra) =>
-      Object.defineProperty({ ...context, data: this.getLiveData(activeRoutes), ...extra }, 'user', {
-        get: () => this.user,
-        enumerable: true,
-      });
+    const createHookContext = (extra) => {
+      const hookContext = { ...context, data: this.getLiveData(activeRoutes), ...extra };
+      Object.defineProperty(hookContext, 'user', { get: () => this.user, enumerable: true });
+      // titles above are live too. the title's own route is last in activeRoutes, so it is left out
+      if (context.titles) {
+        const above = activeRoutes.slice(0, -1);
+        const readTitles = () => this.getTitles(above.map(({ titleCell }) => ({ title: titleCell.get() })));
+        Object.defineProperty(hookContext, 'titles', { get: readTitles, enumerable: true });
+      }
+      return hookContext;
+    };
     // a run under the route's own signal is the route's from the start; one under a navigation's
     // is the navigation's until it is attached to the route at settle
     const run = { kind, route, changed, latest: null, attached: signal === route.abortSignal };

@@ -1,4 +1,13 @@
-import { each, extend, inArray, isBoolean, isDate, isNumber, isPlainObject, isString } from '@semantic-ui/utils';
+import {
+  each,
+  extend,
+  inArray,
+  isBoolean,
+  isDate,
+  isNumber,
+  isPlainObject,
+  isString,
+} from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
 
@@ -89,7 +98,7 @@ export class Route {
 
   assertPathPrefix(path, parent) {
     if (parent?.path && parent.path !== '/' && path !== parent.path && !path.startsWith(`${parent.path}/`)) {
-      throw new Error(`Route: path "${path}" must start with parent path "${parent.path}"`);
+      throw new Error(`Route: path '${path}' must start with parent path '${parent.path}'`);
     }
   }
 
@@ -324,7 +333,7 @@ export class Route {
   *******************************/
 
   index(options = {}) {
-    const child = new Route({
+    const child = new this.constructor({
       path: this.path,
       name: this.name,
       ...options,
@@ -337,13 +346,13 @@ export class Route {
   }
 
   section(options = {}) {
-    const child = new Route({ ...options, isSection: true, isLeaf: false }, this);
+    const child = new this.constructor({ ...options, isSection: true, isLeaf: false }, this);
     this.children.push(child);
     return child;
   }
 
   route(options = {}) {
-    const child = new Route({ ...options, isLeaf: true }, this);
+    const child = new this.constructor({ ...options, isLeaf: true }, this);
     this.children.push(child);
     return child;
   }

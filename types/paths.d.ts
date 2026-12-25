@@ -1,0 +1,78 @@
+import type { SpecHasDefault, SpecInputOf, SpecValue, SpecValueOf } from './specs.js';
+
+/** `'/teams/:org/members/:id?/*'` becomes `'org' | 'id?' | '*'`. */
+export type PathTokens<Path extends string> = Path extends `${infer Head}/${infer Tail}` ? PathToken<Head> | PathTokens<Tail>
+  : PathToken<Path>;
+
+type PathToken<Segment extends string> = Segment extends '*' ? '*' : Segment extends `:${infer Name}` ? Name : never;
+
+/** What a route is matched with: its full path, and the specs it declares or inherits. */
+export interface Matching {
+  path: string;
+  params: {};
+  query: {};
+}
+
+/** Shows an object type by its keys, so an error names `{ id: number }` and not the types that built it. */
+export type Shown<Type> = 0 extends 1 & Type ? Type : Type extends infer Each ? { [Key in keyof Each]: Each[Key] } : never;
+
+type ParamValue<Specs, Name> = Name extends keyof Specs ? SpecValueOf<Specs[Name]> : string;
+type ParamInput<Specs, Name> = Name extends keyof Specs ? SpecInputOf<Specs[Name]> : string | number;
+type ParamHasDefault<Specs, Name> = Name extends keyof Specs ? SpecHasDefault<Specs[Name]> : false;
+
+/**
+ * `params` as a hook or view reads it. A `:name?` with no default may be `undefined`, the rest is
+ * a string under `'*'`, and a path that is not written as a literal leaves every key open.
+ */
+export type ParamsOf<Route extends Matching> = string extends Route['path'] ? Record<string, SpecValue | undefined> : Shown<
+  {
+    -readonly [Token in PathTokens<Route['path']> as Token extends `${infer Name}?` ? Name : Token]: Token extends '*' ? string
+      : Token extends `${infer Name}?`
+        ? ParamHasDefault<Route['params'], Name> extends true ? ParamValue<Route['params'], Name>
+        : ParamValue<Route['params'], Name> | undefined
+      : ParamValue<Route['params'], Token>;
+  }
+>;
+
+/** `query` as a hook or view reads it: the declared keys, each `undefined` when absent with no default. */
+export type QueryOf<Route extends Matching> = Shown<
+  & {
+    -readonly [Key in keyof Route['query']]: SpecHasDefault<Route['query'][Key]> extends true ? SpecValueOf<Route['query'][Key]>
+      : SpecValueOf<Route['query'][Key]> | undefined;
+  }
+  & {
+    /** The path a sign-in redirect came from. The router drops any value that is not a path on this origin. */
+    returnTo?: `/${string}`;
+  }
+>;
+
+type RequiredParams<Route extends Matching> = PathTokens<Route['path']> extends infer Token
+  ? Token extends '*' | `${string}?` ? never
+  : ParamHasDefault<Route['params'], Token> extends true ? never
+  : Token
+  : never;
+
+type OptionalParams<Route extends Matching> = PathTokens<Route['path']> extends infer Token
+  ? Token extends `${infer Name}?` ? Name
+  : Token extends '*' ? '*'
+  : ParamHasDefault<Route['params'], Token> extends true ? Token
+  : never
+  : never;
+
+/**
+ * The one flat bag `href()` and `navigate()` take for a route: a param with no default is required,
+ * and every other param and every declared query key is optional.
+ *
+ * Every route takes `returnTo`, as the router itself hands it to the sign-in route. It also means
+ * no route's args are empty: an empty type would take any key, and `href('home', { hash: 'top' })`
+ * would write `/?hash=top` without a word.
+ */
+export type ArgsOf<Route extends Matching> = string extends Route['path'] ? Record<string, unknown> : Shown<
+  & { [Name in RequiredParams<Route> & string]: ParamInput<Route['params'], Name> }
+  & { [Name in OptionalParams<Route> & string]?: ParamInput<Route['params'], Name> | undefined }
+  & { -readonly [Key in keyof Route['query']]?: SpecInputOf<Route['query'][Key]> | undefined }
+  & {
+    /** The path to come back to. The router drops any value that is not a path on this origin. */
+    returnTo?: string | undefined;
+  }
+>;

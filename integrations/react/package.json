@@ -1,16 +1,48 @@
 {
   "name": "@nav-router/react",
   "version": "0.1.0",
-  "description": "Nav Router for React",
+  "description": "React integration for nav-router",
+  "author": "Jack Lukic",
   "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "integrations/react"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "nav-router",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "types": "index.d.ts",
   "exports": {
-    ".": "./index.js"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
   },
   "peerDependencies": {
-    "nav-router": "^0.1.0",
-    "react": ">=19",
-    "react-dom": ">=19"
-  }
+    "nav-router": "0.1.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ]
 }

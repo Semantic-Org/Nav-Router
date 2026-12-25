@@ -1,4 +1,4 @@
-import { For } from 'solid-js';
+import { For, Repeat } from 'solid-js';
 
 import { addMember, removed, restoreMember } from '../store.js';
 
@@ -24,7 +24,7 @@ export const TeamSidebar = (props) => (
       <button type='button' onClick={restoreMember} disabled={removed().length === 0}>Restore removed</button>
     </div>
     <div class='filler'>
-      {Array.from({ length: 30 }, (_, index) => <p class='muted'>Scroll line {index + 1}</p>)}
+      <Repeat count={30}>{(index) => <p class='muted'>Scroll line {index + 1}</p>}</Repeat>
     </div>
   </div>
 );

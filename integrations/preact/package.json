@@ -1,0 +1,60 @@
+{
+  "name": "@nav-router/preact",
+  "version": "0.1.0",
+  "description": "Preact integration for nav-router",
+  "author": "Jack Lukic",
+  "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "integrations/preact"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "nav-router",
+    "preact",
+    "signals"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./signals": {
+      "types": "./signals.d.ts",
+      "default": "./signals.js"
+    }
+  },
+  "peerDependencies": {
+    "@preact/signals": ">=2",
+    "nav-router": "0.1.0",
+    "preact": ">=10.28.4"
+  },
+  "peerDependenciesMeta": {
+    "@preact/signals": {
+      "optional": true
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "signals.js",
+    "signals.d.ts",
+    "README.md",
+    "LICENSE"
+  ]
+}

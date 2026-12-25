@@ -1,4 +1,4 @@
-import { isFunction, isString } from '@semantic-ui/utils';
+import { isFunction, isString } from './internal-helpers/utils.js';
 
 // a view on the page, with a three-part life: it is created in its slot, updated with its context,
 // and destroyed. it renders nothing: a kind extends it and writes create, update and destroy.
@@ -34,6 +34,7 @@ export class View {
   // and the page stands. what goes inside a layout that failed has no slot, which is not a failure of its own
   start(context) {
     this.route = context.route;
+    this.context = context;
     this.failed = this.parent?.failed;
     if (!this.failed) {
       try {
@@ -44,11 +45,20 @@ export class View {
       }
       catch (error) {
         this.destroy();
-        this.failed = true;
-        this.router.onError(error, context);
+        this.fail(error);
       }
     }
     return this;
+  }
+
+  // reports to onError once and shows the slot's fallback. called from an integration's error handler
+  // the view is destroyed when the next page re-creates it, never inside that handler
+  fail(error) {
+    if (!this.failed) {
+      this.failed = true;
+      this.showFallback();
+      this.router.onError(error, this.context);
+    }
   }
 
   /*******************************
@@ -61,12 +71,11 @@ export class View {
 
   // a kind ends what it made, then calls this, which takes the view's nodes and place away
   destroy() {
-    for (const node of [...this.nodes, this.startAnchor, this.endAnchor, this.wrapper]) {
+    for (const node of [...this.nodes, this.startAnchor, this.endAnchor]) {
       node?.remove();
     }
-    if (this.fallback) {
-      this.target.append(...this.fallback);
-    }
+    this.showFallback();
+    this.fallback = null;
   }
 
   /*******************************
@@ -95,35 +104,63 @@ export class View {
       target.replaceChildren();
     }
     if (anchored) {
-      this.startAnchor = target.insertBefore(document.createTextNode(''), this.parent ? null : target.firstChild);
-      this.endAnchor = document.createTextNode('');
+      // anchors are empty text nodes, which take no space and serialize to nothing
+      // in a shadow host they are comments, since any text fills the default slot and hides its fallback
+      const makeAnchor = () => this.host ? document.createComment('') : document.createTextNode('');
+      this.startAnchor = target.insertBefore(makeAnchor(), this.parent ? null : target.firstChild);
+      this.endAnchor = makeAnchor();
       this.startAnchor.after(this.endAnchor);
+    }
+  }
+
+  // a shadow host shows its own fallback once it is empty, so nothing is appended there
+  // this.fallback is kept, since a failed view is destroyed later and its framework may empty the slot then
+  showFallback() {
+    this.wrapper?.remove();
+    if (this.fallback) {
+      this.target.append(...this.fallback);
     }
   }
 
   // what this view goes in. the mount at the top, otherwise the slot a layout above wrote: among
   // its own nodes, or in the shadow root of one of them, which projects the host's children by
-  // their slot attribute. a named slot is the nearest layout's above that wrote it
+  // their slot attribute. a named slot belongs to the layout nearest the root that has it,
+  // skipping layouts that dont
   findSlot() {
     const { ancestors, slot } = this;
-    if (!ancestors.length) {
+    if (!ancestors.length && !slot) {
       const { mount } = this.router.config;
-      return isString(mount) ? document.querySelector(mount) : mount;
+      const element = isString(mount) ? document.querySelector(mount) : mount;
+      if (!element) {
+        throw new Error(`view: nothing on the page matches the mount '${mount}'`);
+      }
+      return element;
     }
     const selector = slot ? `slot[name="${CSS.escape(slot)}"]` : 'slot:not([name])';
-    for (const layout of slot ? ancestors : ancestors.slice(0, 1)) {
+    // a layout that overrides findSlot places its own slots, so a <slot> in its output is ignored
+    const layouts = (slot ? ancestors.reverse() : ancestors.slice(0, 1))
+      .filter((layout) => layout.findSlot === View.prototype.findSlot);
+    for (const layout of layouts) {
       for (const node of layout.nodes) {
-        if (node.shadowRoot?.querySelector(selector)) {
-          this.host = node;
-          return node;
-        }
-        const found = node.matches?.(selector) ? node : node.querySelector?.(selector);
+        const inShadow = !!node.shadowRoot?.querySelector(selector);
+        const found = inShadow || node.matches?.(selector) ? node : node.querySelector?.(selector);
         if (found) {
+          this.host = inShadow ? node : null;
           return found;
         }
       }
     }
-    throw new Error(`view: no layout above wrote <slot${slot ? ` name="${slot}"` : ''}>`);
+    const name = slot ? ` named '${slot}'` : '';
+    throw new Error(`view: no layout above has a slot${name}`);
+  }
+
+  // the layout this view renders into, for an integration whose slots are props and not dom
+  // a named slot belongs to the layout nearest the root whose route declares it
+  // null when that layout is another integration's or missing, which leaves it to a dom <slot>
+  findLayout() {
+    const { slot, parent } = this;
+    const layout = slot ? this.ancestors.findLast((view) => slot in view.route.slots) : parent;
+    return layout instanceof this.constructor ? layout : null;
   }
 
   // a shadow host projects its children by their slot attribute, so the view's elements carry it

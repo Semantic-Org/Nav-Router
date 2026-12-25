@@ -36,6 +36,7 @@
   "excludes": [
     "dist/",
     "types/",
+    "**/*.d.ts",
     "**/node_modules",
     "**/*.html",
     "**/*.json",

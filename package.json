@@ -5,22 +5,69 @@
   "description": "A thin Navigation API router built on web standards",
   "author": "Jack Lukic",
   "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "router",
+    "navigation-api",
+    "routing",
+    "spa",
+    "web-standards",
+    "layouts",
+    "slots",
+    "view-transitions"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "ISC",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/development/*.js"
+  ],
   "engines": {
-    "node": ">=24"
+    "node": ">=20"
   },
   "main": "src/index.js",
   "module": "src/index.js",
+  "types": "types/index.d.ts",
+  "typesVersions": {
+    "<6.0": {
+      "types/index.d.ts": [
+        "types/loose/index.d.ts"
+      ],
+      "types/reactive-router.d.ts": [
+        "types/loose/reactive-router.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
-      "import": "./src/index.js"
+      "types@<6.0": "./types/loose/index.d.ts",
+      "types": "./types/index.d.ts",
+      "development": "./src/development/index.js",
+      "default": "./src/index.js"
     },
-    "./reactive": "./src/reactive-router.js"
+    "./reactive": {
+      "types@<6.0": "./types/loose/reactive-router.d.ts",
+      "types": "./types/reactive-router.d.ts",
+      "development": "./src/development/reactive.js",
+      "default": "./src/reactive-router.js"
+    },
+    "./internal/environment": {
+      "development": "./src/development/environment.js",
+      "default": "./src/internal-helpers/environment.js"
+    },
+    "./internal/*": "./src/internal-helpers/*.js"
   },
   "files": [
     "src",
+    "types",
     "README.md",
     "LICENSE"
   ],
@@ -35,12 +82,21 @@
     "docs": "npm -w docs run dev",
     "flat": "npm -w examples/flat run dev",
     "nested": "npm -w examples/nested run dev",
+    "preact": "npm -w examples/preact run dev",
     "solid": "npm -w examples/solid run dev",
+    "react": "npm -w examples/react run dev",
+    "vue": "npm -w examples/vue run dev",
+    "svelte": "npm -w examples/svelte run dev",
+    "size": "node tools/size.js",
+    "size:check": "node tools/gates/budget.js",
+    "decisions:index": "node tools/gates/decisions-index.js --write",
+    "decisions:check": "node tools/gates/decisions-index.js --check",
+    "release:check": "node tools/release.js check",
+    "release:bump": "node tools/release.js bump",
+    "release:notes": "node tools/release.js notes",
+    "release:publish": "node tools/release.js publish",
     "format": "npx dprint fmt",
     "setup": "npx simple-git-hooks"
-  },
-  "dependencies": {
-    "@semantic-ui/utils": "^0.18.0"
   },
   "devDependencies": {
     "dprint": "^0.57.1",

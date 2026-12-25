@@ -1,4 +1,4 @@
-import { isObject, isPromise } from '@semantic-ui/utils';
+import { isObject, isPromise } from 'nav-router/internal/utils';
 
 import { isLazy } from 'nav-router';
 import { Router } from 'nav-router';

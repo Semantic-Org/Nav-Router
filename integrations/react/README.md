@@ -1,0 +1,82 @@
+# @nav-router/react
+
+React integration for [`nav-router`](https://www.npmjs.com/package/nav-router), for React 18 and 19. Layouts and views are plain React components, and links are plain `<a href>`.
+
+```sh
+npm install nav-router @nav-router/react react react-dom
+```
+
+```jsx
+// app.jsx
+import { href, isCurrent, lazy, router, useRouter } from '@nav-router/react';
+
+const NavLink = ({ to, args, children }) => {
+  const current = useRouter(() => isCurrent(to, args));
+  return <a href={href(to, args)} aria-current={current ? 'page' : undefined}>{children}</a>;
+};
+
+const Layout = ({ children, sidebar }) => (
+  <>
+    <nav>
+      <NavLink to='home'>Home</NavLink>
+      <NavLink to='member' args={{ id: 'ada' }}>Ada</NavLink>
+    </nav>
+    <aside>{sidebar ?? <p>No sidebar on this page.</p>}</aside>
+    <main>{children}</main>
+  </>
+);
+
+const Home = () => <h1>Home</h1>;
+const MemberSidebar = ({ params }) => <p>About {params.id}</p>;
+
+const app = router({
+  mount: '#app',
+  layout: Layout,
+  slots: { sidebar: null },
+  index: { name: 'home', view: Home },
+  routes: {
+    member: {
+      path: '/members/:id',
+      query: { tab: 'profile' },
+      async data({ params, signal }) {
+        const response = await fetch(`/api/members/${params.id}`, { signal });
+        return { member: await response.json() };
+      },
+      slots: { sidebar: MemberSidebar },
+      view: lazy(() => import('./member-page.jsx')),
+    },
+  },
+});
+
+await app.start();
+```
+
+```jsx
+// member-page.jsx
+export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
+```
+
+- **Props.** Every view, layout and slot gets `params`, `query`, `data`, `user`, `page`, `route` and `router`. List the query keys a view reads in `query`, with their defaults, so a change to one re-runs `data` and updates the view.
+- **Paths.** Child routes write their full path, so any URL can be found with one search.
+- **Layouts.** The child route's view is `children`. The layout stays mounted while the views inside it change, so it keeps its state, and context it provides reaches everything inside it.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. The route with the layout lists the slot, with `null` when there is no default, and any route below can fill it or clear it with `null`. Filling a name that no route lists is an error. A name is one place on the page, so nested layouts need different names.
+- **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
+- **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
+- **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
+- **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
+- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
+
+```tsx
+declare module 'nav-router' {
+  interface Register { router: typeof app }
+}
+
+export default function MemberPage({ params, data, query }: ViewContext<'member'>) { ... }
+function TeamLayout({ children, sidebar }: LayoutContext<'team'>) { ... }   // a prop for each slot the route lists
+```
+
+  Write such a component as a `function`, or give the constant a type (`const Page: FC<ViewContext<'member'>> = ...`).
+
+  `data` is typed from what the route's `data` function returns, with nothing to add. One case is loose: a component written inside `router({...})`, beside a `data` function that takes its argument as it comes (`data: ({ params }) => ...`), reads that data as `any`. Give the component a function of its own, as above, and its `data` is typed.
+
+  A guard or a redirect written inside `router({...})` reads the user and the router from its argument: `permission: ({ user }) => user?.role === 'admin'`, `redirect: ({ router }) => router.href('home')`. Reading `app` itself there, `() => app.user`, asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.

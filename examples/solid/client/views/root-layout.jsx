@@ -1,5 +1,5 @@
 import { href, isActive, isCurrent } from '@nav-router/solid';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { signIn, user } from '../store.js';
 
@@ -7,20 +7,16 @@ import { signIn, user } from '../store.js';
 // a cell under the scaffold, so aria-current follows every navigation with nothing wired. the
 // anchor is the app's: every other prop passes through to it and the component adds nothing of its own
 const Link = (props) => {
-  const [own, rest] = splitProps(props, ['route', 'args', 'under', 'children']);
-  const current = () => (own.under ? isActive(own.route, own.args) : isCurrent(own.route, own.args));
-  return (
-    <a href={href(own.route, own.args)} aria-current={current() ? 'page' : undefined} {...rest}>
-      {own.children}
-    </a>
-  );
+  const rest = omit(props, 'route', 'args', 'under');
+  const current = () => (props.under ? isActive(props.route, props.args) : isCurrent(props.route, props.args));
+  return <a href={href(props.route, props.args)} aria-current={current() ? 'page' : undefined} {...rest} />;
 };
 
-export const RootLayout = () => (
+export const RootLayout = (props) => (
   <div class='shell'>
     <header class='top'>
       <a href='/' class='brand'>Acme Console</a>
-      <slot name='breadcrumbs'></slot>
+      {props.breadcrumbs}
       <nav class='links' aria-label='Primary'>
         <Link route='home'>Overview</Link>
         <Link route='team' args={{ org: 'acme' }} under>Acme</Link>
@@ -38,8 +34,6 @@ export const RootLayout = () => (
         <button type='button' onClick={() => signIn('admin')}>Admin</button>
       </div>
     </header>
-    <main class='body'>
-      <slot></slot>
-    </main>
+    <main class='body'>{props.children}</main>
   </div>
 );

@@ -1,18 +1,97 @@
+import { insert, registerDelegatedRoot, unregisterDelegatedRoot } from '@solidjs/web';
 import { View } from 'nav-router';
+import { createDeferred } from 'nav-router/internal/deferred';
+import { isPromise, noop } from 'nav-router/internal/utils';
 import { ReactiveRouter } from 'nav-router/reactive';
-import { batch, createComputed, createRoot, createSignal, untrack } from 'solid-js';
-import { createComponent, insert } from 'solid-js/web';
+import {
+  createComponent,
+  createEffect,
+  createErrorBoundary,
+  createRoot,
+  createSignal,
+  flush,
+  getObserver,
+  NotReadyError,
+  onSettled,
+  resolve,
+  runWithOwner,
+  untrack,
+} from 'solid-js';
 
-// a solid component, created as compiled jsx creates one, inserted before the anchor under a
-// root of its own. its props are the scaffold's live context, so it is woken by the key it read
-export class SolidView extends View {
-  create({ view, context, target, anchor }) {
-    const { context: props, update } = this.router.liveContext(context);
-    this.tell = update;
+// a root with no owner, so nothing disposes it wherever the app starts its router
+const createDetachedRoot = (fn) =>
+  runWithOwner(null, () =>
     createRoot((end) => {
-      this.dispose = end;
-      insert(target, createComponent(view, props), anchor);
-    });
+      fn();
+      return end;
+    }));
+
+// a layout prop holding the view that fills it. solid renders the view where the layout reads the
+// prop, so it gets the layout's context, and disposes it when another takes its place
+class Slot {
+  constructor() {
+    [this.view, this.setView] = createSignal(null, { ownedWrite: true });
+  }
+
+  fill(view) {
+    this.setView(view);
+  }
+
+  empty(view) {
+    this.setView((current) => (current === view ? null : current));
+  }
+
+  render() {
+    return this.view()?.render();
+  }
+}
+
+// a slot that is an element: the mount, or a <slot> in a layout that isnt solid's
+// it gets a solid root of its own, since solid handles delegated events like clicks only under one
+class ElementSlot extends Slot {
+  constructor(element) {
+    super();
+    this.element = element;
+    registerDelegatedRoot(element);
+    this.end = createDetachedRoot(() => insert(element, () => this.render(), null));
+  }
+
+  destroy() {
+    unregisterDelegatedRoot(this.element);
+    this.end();
+  }
+}
+
+// a solid component. its props are the router's reactive context, so it updates only for the keys it read,
+// plus a layout's slots: the child view as children, and each named slot under its name
+export class SolidView extends View {
+  static place = 'element';
+  slots = {};
+
+  getSlot(name = 'children') {
+    return this.slots[name] ??= new Slot();
+  }
+
+  findSlot() {
+    return this.findLayout()?.getSlot(this.slot) ?? super.findSlot();
+  }
+
+  create({ context, target }) {
+    const { router } = this;
+    const { context: props, update } = router.liveContext(context);
+    for (const name of ['children', ...Object.keys(this.route.slots)]) {
+      Object.defineProperty(props, name, { get: () => this.getSlot(name).render(), enumerable: true });
+    }
+    this.props = props;
+    this.tell = update;
+    // the mount keeps its root across pages, so a page stays up until the next is ready
+    if (target instanceof Slot) {
+      this.container = target;
+    }
+    else {
+      this.container = this.parent ? new ElementSlot(target) : router.screen.mount ??= new ElementSlot(target);
+    }
+    this.container.fill(this);
   }
 
   update(context) {
@@ -20,31 +99,221 @@ export class SolidView extends View {
   }
 
   destroy() {
-    this.dispose?.();
-    super.destroy();
+    const { container } = this;
+    this.container = null;
+    container?.empty(this);
+    if (container instanceof ElementSlot && this.parent) {
+      this.router.attempt(() => container.destroy(), this.context);
+      super.destroy();
+    }
+  }
+
+  // catches an error at any time, since an uncaught one stops solid for good
+  // view.fail() runs once the failed update is over and the slot is empty again
+  // an onError that throws is rethrown to the window, for the same reason
+  render() {
+    return createErrorBoundary(() => createComponent(this.view, this.props), (error) => {
+      onSettled(() => {
+        this.destroy();
+        try {
+          this.fail(error());
+        }
+        catch (thrown) {
+          reportError(thrown);
+        }
+      });
+    });
   }
 }
 
-// the scaffold on solid's signals and computeds
+// solid can re-run a plain function once a memo has loaded, but not an async one
+// that one fails, and solid's own error says nothing, so the message names it
+const nameNotReady = (fn, name) => (context) => {
+  const answer = fn(context);
+  return isPromise(answer)
+    ? answer.catch((error) => {
+      throw error instanceof NotReadyError
+        ? new Error(`${name} is async and read a memo that is still loading. Read the memo in a plain function`, {
+          cause: error,
+        })
+        : error;
+    })
+    : answer;
+};
+
+// the router state solid has on screen, which trails what the router last wrote
+// solid stages a write until its update is on screen, and a page waiting on its own data can hold that back
+class Screen {
+  cells = {};
+  waiting = [];
+
+  constructor() {
+    const [updates, countUpdate] = createSignal(0, { ownedWrite: true });
+    this.countUpdate = countUpdate;
+    createDetachedRoot(() => {
+      createEffect(updates, () => {
+        for (const resolve of this.waiting.splice(0)) {
+          resolve();
+        }
+      });
+    });
+  }
+
+  // resolves once what was written is on screen. solid holds a whole update back while something it shows is
+  // loading, so a count written with it renders at the same moment
+  whenShown() {
+    const shown = new Promise((resolve) => this.waiting.push(resolve));
+    this.countUpdate((count) => count + 1);
+    return shown;
+  }
+}
+
+// the reaction that is running, so a hook inside it can say which memo it waits for
+let running = null;
+
+// ReactiveRouter on solid's signals and effects
 export class SolidRouter extends ReactiveRouter {
   static View = SolidView;
 
-  // a thunk to the setter, so a function value is stored and not called
-  createSignal(initialValue, { equals }) {
-    const [get, set] = createSignal(initialValue, { equals });
-    return { get, set: (value) => set(() => value), peek: () => untrack(get) };
+  constructor(options) {
+    super(options);
+    const { identity } = this.config;
+    if (typeof identity === 'function') {
+      this.config.identity = this.whenReady(nameNotReady(identity, '`identity`'));
+    }
+  }
+
+  // a component reads what is on the screen, and the router what it wrote last
+  createSignal(value, { equals }) {
+    // wrapped in an object, since solid would call a value that is a function
+    const [read, write] = createSignal({ value }, { ownedWrite: true });
+    return {
+      get: () => read().value,
+      set: (next) => {
+        if (!equals(value, next)) {
+          value = next;
+          write({ value });
+        }
+      },
+      peek: () => value,
+    };
+  }
+
+  defineCell(key, equals) {
+    const cell = this.createSignal(this[key], { equals });
+    Object.defineProperty(this, key, {
+      get: () => (getObserver() ? cell.get() : cell.peek()),
+      set: cell.set,
+      enumerable: true,
+      configurable: true,
+    });
+    // the first signals are the router's own, defined before this class's constructor runs
+    this.screen ??= new Screen();
+    this.screen.cells[key] = cell;
+  }
+
+  // a click handler runs outside any reaction, so its props read what is on screen here
+  liveContext(context) {
+    const live = super.liveContext(context);
+    const { page, user } = this.screen.cells;
+    Object.defineProperty(live.context, 'user', { get: user.get, enumerable: true });
+    if (context.page === this.page) {
+      Object.defineProperty(live.context, 'page', { get: page.get, enumerable: true });
+    }
+    return live;
   }
 
   createReaction(fn) {
-    let first = true;
-    return createRoot((end) => {
-      createComputed(() => {
-        const isFirst = first;
-        first = false;
+    let isFirst = true;
+    let failure = null;
+    let question = null;
+    const run = () => {
+      const outer = running;
+      const reaction = running = { question: null };
+      try {
         fn(isFirst);
-      });
-      return end;
-    });
+      }
+      catch (error) {
+        if (!isFirst) {
+          throw error;
+        }
+        failure = { error };
+      }
+      finally {
+        running = outer;
+        isFirst = false;
+        question = reaction.question;
+      }
+      if (question?.notReady) {
+        throw question.notReady;
+      }
+    };
+    // an async memo that fails comes here without a re-run. whoever waits on it reports the error: a hook's
+    // promise, or the navigation calling identity. otherwise it goes to onError
+    // in a microtask, since an onError that throws inside an effect stops solid for good
+    const failed = (error) => {
+      const isToldElsewhere = question?.waiting || question?.asking?.aborted === false;
+      question?.waiting?.reject(error);
+      if (!isToldElsewhere) {
+        queueMicrotask(() => this.onError(error, this.page && question?.route?.viewContext(this.page)));
+      }
+    };
+    const end = createDetachedRoot(() => createEffect(run, { effect: () => {}, error: failed }));
+    // solid would log a first run that throws and carry on, but the navigation has to know
+    if (failure) {
+      end();
+      throw failure.error;
+    }
+    return end;
+  }
+
+  evaluateHook(route, fn, context, options) {
+    if (typeof fn !== 'function') {
+      return fn;
+    }
+    const ask = nameNotReady(fn, `route '${route.id}': \`${fn.name || 'a hook'}\``);
+    return super.evaluateHook(route, this.whenReady(ask, context), context, options);
+  }
+
+  // a hook can read an async memo that is still loading, such as a session. solid throws NotReadyError and
+  // re-runs the reaction once the memo has loaded, so until then the hook returns a promise
+  whenReady(fn, { route, signal } = {}) {
+    const question = { route };
+    signal?.addEventListener('abort', () => question.waiting?.reject(signal.reason), { once: true });
+    return (context) => {
+      // a navigation calls identity outside any reaction, so solid's resolve() waits for the memo instead
+      if (!running) {
+        question.asking = context.signal;
+        return resolve(() => fn(context)).finally(() => {
+          if (question.asking === context.signal) {
+            question.asking = null;
+          }
+        });
+      }
+      const { waiting } = question;
+      running.question = question;
+      question.waiting = question.notReady = null;
+      try {
+        const answer = fn(context);
+        waiting?.resolve(answer);
+        question.wasAnswered = true;
+        return answer;
+      }
+      catch (error) {
+        if (!(error instanceof NotReadyError)) {
+          waiting?.reject(error);
+          question.wasAnswered = true;
+          throw error;
+        }
+        question.notReady = error;
+        // a navigation waits only for a hook's first result. a later one arrives with its own re-run
+        if (route && question.wasAnswered) {
+          return new Promise(noop);
+        }
+        question.waiting = waiting ?? createDeferred();
+        return question.waiting.promise;
+      }
+    };
   }
 
   untrack(fn) {
@@ -52,7 +321,33 @@ export class SolidRouter extends ReactiveRouter {
   }
 
   batch(fn) {
-    return batch(fn);
+    const result = fn();
+    const shown = this.screen.whenShown();
+    this.flush();
+    return shown.then(() => result);
+  }
+
+  // renders what was written now
+  flush() {
+    this.attempt(flush);
+  }
+
+  // solid finishes what it was doing before rethrowing what a component threw as it was disposed, so
+  // the error is reported and the navigation goes on
+  attempt(fn, context) {
+    try {
+      fn();
+    }
+    catch (error) {
+      this.onError(error, context);
+    }
+  }
+
+  stop() {
+    super.stop();
+    this.flush();
+    this.screen.mount?.destroy();
+    this.screen.mount = null;
   }
 }
 

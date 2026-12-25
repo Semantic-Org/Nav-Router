@@ -1,4 +1,4 @@
-import { inArray, isString } from '@semantic-ui/utils';
+import { inArray, isString } from '../internal-helpers/utils.js';
 
 import { getRouter } from './router.js';
 
