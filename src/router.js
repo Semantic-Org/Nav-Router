@@ -441,17 +441,23 @@ export class Router {
   coerceQuery(leaf, searchParams) {
     const query = {};
     each(leaf.querySpecs, (spec, key) => {
-      if (spec.default !== undefined) {
+      if (spec.isList) {
+        // an item its spec refuses is left out, and the default is copied, so a page may change its list
+        const list = searchParams.getAll(key).map((item) => this.readValue(item, spec)).filter((item) => item !== null);
+        query[key] = list.length ? list : [...spec.default];
+      }
+      else if (spec.default !== undefined) {
         query[key] = spec.default;
       }
     });
 
     for (const [key, rawValue] of searchParams.entries()) {
+      const spec = leaf.querySpecs[key];
       // the return address is a path on this origin, declared or not
-      if (key === 'returnTo' && !(rawValue.startsWith('/') && this.sameOrigin(rawValue))) {
+      if (spec?.isList || (key === 'returnTo' && !(rawValue.startsWith('/') && this.sameOrigin(rawValue)))) {
         continue;
       }
-      query[key] = this.readValue(rawValue, leaf.querySpecs[key]) ?? leaf.querySpecs[key]?.default;
+      query[key] = this.readValue(rawValue, spec) ?? spec?.default;
     }
 
     return query;
@@ -1216,10 +1222,22 @@ export class Router {
     return { route, data, title: null };
   }
 
-  // the url as this route sees it: every param and query key in its specs, ancestors' included
+  // whether the url changed for a route's data: a param or a query key in its specs, ancestors' included, but
+  // for a query key with load: false
   keysChanged(route, previous, matched) {
-    return Object.keys(route.paramSpecs).some((key) => !isEqual(previous.params?.[key], matched.params[key]))
-      || Object.keys(route.querySpecs).some((key) => !isEqual(previous.query?.[key], matched.query[key]));
+    const { params, query } = this.getChanges(route, previous, matched);
+    return params || query;
+  }
+
+  // the same in its parts, with the user
+  getChanges({ paramSpecs, querySpecs }, previous, matched) {
+    const isChanged = (specs, before, after) =>
+      Object.entries(specs).some(([key, { load }]) => load !== false && !isEqual(before?.[key], after[key]));
+    return {
+      params: isChanged(paramSpecs, previous.params, matched.params),
+      query: isChanged(querySpecs, previous.query, matched.query),
+      user: this.config.dataChanged(previous.user, this.user),
+    };
   }
 
   // the data of the routes given, merged root first: what a route's context holds, and a page
@@ -1421,12 +1439,14 @@ export class Router {
       }
       else {
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
-        // the page's own route also updates on any query change, so its slots and layout match its view
+        // the page's own route also updates on any query change, so its slots and layout match its view, and so
+        // does one with a key that changes without its data
         const { layout, slots, view } = route.rendered;
         const changedSlots = Object.keys(route.slots).filter((slot) =>
           slots[slot]?.failed || route.hasSlotBelow(previous, slot) !== route.hasSlotBelow(page, slot)
         );
-        const queryChanged = route === page.route && !isEqual(previous.query, page.query);
+        const readsQuery = route === page.route || Object.values(route.querySpecs).some(({ load }) => load === false);
+        const queryChanged = readsQuery && !isEqual(previous.query, page.query);
         if (layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }

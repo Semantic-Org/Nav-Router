@@ -1,4 +1,4 @@
-import { each, extend, inArray, isPlainObject, isString } from './internal-helpers/utils.js';
+import { each, extend, inArray, isArray, isPlainObject, isString } from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
 
@@ -118,14 +118,21 @@ export class Route {
     return specs;
   }
 
+  // a list is a type or a default in brackets, [String] or ['a', 'b'], and what its spec says is said of each item
   normalizeSpec(spec) {
-    const options = isPlainObject(spec) ? spec : { [inArray(spec, Object.values(TYPES)) ? 'type' : 'default']: spec };
-    const { type, default: value, allowed, validator } = options;
+    const isType = inArray(isArray(spec) ? spec[0] : spec, Object.values(TYPES));
+    const options = isPlainObject(spec) ? spec : { [isType ? 'type' : 'default']: spec };
+    const { type: rawType, default: value, allowed, validator, load } = options;
+    const isList = isArray(rawType) || isArray(value);
+    const [type] = [rawType].flat();
+    const [example] = [value ?? [], allowed ?? []].flat();
     return {
-      type: TYPES[type] ?? type ?? this.inferType(value !== undefined ? value : allowed?.[0]),
-      default: value,
+      type: TYPES[type] ?? type ?? this.inferType(example),
+      isList,
+      default: isList ? (value ?? []) : value,
       allowed,
       validator,
+      load,
     };
   }
 
