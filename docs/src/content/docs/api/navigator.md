@@ -89,11 +89,11 @@ Navigates to a resolved URL string via `navigation.navigate()` and returns `{ co
       description: Ephemeral value exposed on `NavigateEvent.info`.
     - name: resetScroll
       type: boolean
-      default: "true"
+      default: "true, or false when only the query changes"
       description: Scrolls to top (or `#hash`) after the navigation settles.
     - name: resetFocus
       type: boolean
-      default: "true"
+      default: "true, or false when only the query changes"
       description: Resets focus after the navigation settles.
 ```
 :::

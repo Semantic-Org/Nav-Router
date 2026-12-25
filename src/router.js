@@ -648,7 +648,7 @@ export class Router {
   navigate(
     target,
     args = {},
-    { history = 'auto', state, info, resetScroll = true, resetFocus = true, hash, keepQuery, absolute } = {},
+    { history = 'auto', state, info, resetScroll, resetFocus, hash, keepQuery, absolute } = {},
   ) {
     return this.untrack(() =>
       this.navigator.navigate(this.href(target, args, { hash, keepQuery, absolute }), {

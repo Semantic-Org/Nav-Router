@@ -100,9 +100,9 @@ export interface NavigateOptions extends HrefOptions {
   state?: unknown;
   /** A value handed to this navigation's `NavigateEvent.info`, and not kept. */
   info?: unknown;
-  /** Scrolls to the top, or to the hash, once settled. Never when only the query changed. */
+  /** Scrolls to the top, or to the hash, once settled. `true` unless only the query changed. */
   resetScroll?: boolean;
-  /** Resets focus once settled. Never when only the query changed. */
+  /** Resets focus once settled. `true` unless only the query changed. */
   resetFocus?: boolean;
 }
 
