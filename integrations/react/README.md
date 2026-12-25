@@ -8,12 +8,7 @@ npm install nav-router @nav-router/react react react-dom
 
 ```jsx
 // app.jsx
-import { href, isCurrent, lazy, router, useRouter } from '@nav-router/react';
-
-const NavLink = ({ to, args, children }) => {
-  const current = useRouter(() => isCurrent(to, args));
-  return <a href={href(to, args)} aria-current={current ? 'page' : undefined}>{children}</a>;
-};
+import { href, lazy, NavLink, router } from '@nav-router/react';
 
 const Layout = ({ children, sidebar }) => (
   <>
@@ -26,7 +21,7 @@ const Layout = ({ children, sidebar }) => (
   </>
 );
 
-const Home = () => <h1>Home</h1>;
+const Home = () => <a href={href('member', { id: 'ada' })}>See Ada</a>;
 const MemberSidebar = ({ params }) => <p>About {params.id}</p>;
 
 const app = router({
@@ -55,7 +50,7 @@ await app.start();
 export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
 ```
 
-In TypeScript an arrow component takes its type on the constant, `const MemberPage: FC<ViewContext<'member'>> = ...`, and not on its parameters. **TypeScript** below has both forms and the error the other one gives.
+In TypeScript a page written as an arrow asks for the same with a hook, `const { params, data } = useView('member')`, and needs no type of its own. **TypeScript** below has the form with props too.
 
 - **Props.** Every view, layout and slot gets `params`, `query`, `data`, `user`, `page`, `route` and `router`. List the query keys a view reads in `query`, with their defaults, so a change to one re-runs `data` and updates the view.
 - **Data side by side.** Every route of a page starts to load at once. A route whose `data` needs its parent's waits for it, `const { team } = await parent()`, and a view reads both as `data.team` and `data.member`. Two requests in one `data` load together when it returns them as an object of promises: `data: ({ params }) => ({ member: loadMember(params.id), posts: loadPosts(params.id) })`.
@@ -63,7 +58,8 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
 - **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app. Have it answer not found, so that a server sends a 404 for it too: `notFound: { path: '/*', data: ({ notFound }) => notFound() }`, with the page to show in `statusViews: { notFound: NotFound }` on the router. The rest of the path is `params['*']`.
-- **Params below a view.** A component under a view says whose params it reads, and takes them from the page on screen: `useRouter((r) => r.page?.params as Params<'member'> | undefined)`. `r.current` is the address, and it moves on to the next page while this page and its data are still showing.
+- **Links.** A link is an `<a>` with `href()`. In a menu, `<NavLink to='member' args={{ id: 'ada' }}>` is one that has `aria-current="page"` on its page, and `aria-current="true"` on a page inside its section. `a[aria-current]` styles both.
+- **Params below a view.** A component anywhere under a view gets what the view was given: `const { params, data } = useView('member')`. A section's name works too, on every page inside it. While the next page loads, it goes on saying what this one is. With `useRouter`, `r.current` is the address, which moves on first.
 - **Layouts.** The child route's view is `children`. The layout stays mounted while the views inside it change, so it keeps its state, and context it provides reaches everything inside it. It renders once at each navigation, with the props of the page on screen.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
@@ -81,18 +77,25 @@ function Search() {
 
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
 - **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
-- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
+- **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for what it reads by its route's name:
 
 ```tsx
 declare module 'nav-router' {
   interface Register { router: typeof app }
 }
 
-export default function MemberPage({ params, data, query }: ViewContext<'member'>) { ... }
-function TeamLayout({ children, sidebar }: LayoutContext<'team'>) { ... }   // a prop for each slot the route lists
+export const MemberPage = () => {
+  const { params, data, query } = useView('member');
+  ...
+};
+
+const TeamLayout = ({ children, sidebar }: { children?: ReactNode; sidebar?: ReactNode }) => {
+  const { data } = useView('team');
+  ...
+};
 ```
 
-  Written as an arrow, a component takes its type on the constant, and a layout takes a function type in place of `FC`:
+  To take them as props instead, write a function, `function MemberPage({ params, data }: ViewContext<'member'>)`, or put the type on the constant. A layout takes a function type in place of `FC`:
 
 ```tsx
 export const MemberPage: FC<ViewContext<'member'>> = ({ params, data, query }) => { ... };
@@ -105,20 +108,11 @@ const TeamLayout: (props: LayoutContext<'team'>) => ReactNode = ({ children, sid
 
   A guard or a redirect written inside `router({...})` reads the user and the router from its argument: `permission: ({ user }) => user?.role === 'admin'`, `redirect: ({ router }) => router.href('home')`. Reading `app` itself there, `() => app.user`, asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
 
-  A link component of your own takes `LinkTo` as the type of its two props, and `to` and `args` are checked together against your routes:
-
-```tsx
-function NavLink({ to, args, children }: LinkTo & { children?: ReactNode }) {
-  const current = useRouter(() => isCurrent(to, args));
-  return <a href={href(to, args)} aria-current={current ? 'page' : undefined}>{children}</a>;
-}
-```
-
-  `<NavLink to='member' args={{ id: 'ada' }}>` compiles. A name that isn't a route, or `to='member'` with no `id`, is an error where the link is written. A component generic over the name, `NavLink<To extends RouteName>`, can't hand its `args` on to `href()`, and TypeScript refuses it with TS2345.
+  A link component of your own takes `LinkTo` as the type of its `to` and `args`, as `NavLink` does. They are checked together against your routes, so a name that isn't a route, or `to='member'` with no `id`, is an error where the link is written. A component generic over the name, `MyLink<To extends RouteName>`, can't hand its `args` on to `href()`, and TypeScript refuses it with TS2345.
 
 ## Inside an app with its own React root
 
-`<RouterView router={app} />` shows the router's pages inside your tree. Take `mount` and the call to `start()` out of `app.jsx`, export `app` from it, and render:
+`<RouterView router={app} />` shows the router's pages inside your tree. Take the call to `start()` out of `app.jsx`, export `app` from it, and render:
 
 ```jsx
 // main.jsx
@@ -185,20 +179,20 @@ const app = createApp({ identity: () => fetch('/api/me').then((response) => resp
 await hydrate(app, { data: JSON.parse(document.getElementById('data').textContent) });
 ```
 
-With a `<RouterView>`, give the server the app around it, and take the page over with your own `hydrateRoot`:
+With a `<RouterView>`, give both sides the app around it, as `shell`. The browser mounts it at the router's `mount`, so keep that setting, and `app.stop()` unmounts it:
 
 ```jsx
 // server.jsx
 const page = await renderPage(request.url, createApp, { shell: (app) => <App router={app} /> });
 
 // client.jsx
-await hydrate(app, { data, mount: false });
-hydrateRoot(document.getElementById('app'), <App router={app} />);
+await hydrate(app, { data, shell: (app) => <App router={app} /> });
 ```
 
 - **Status.** `page.status` is 200, 302 with a `location`, 403, 404 or 500, from your guards, `notFound()` and what fails. The not-found, forbidden and error views are in `page.html`.
 - **Data.** The `data` functions of the page the server sent don't run again in the browser. What they return is sent as JSON, so a `Date` arrives as a string.
 - **Private pages need a guard.** The browser takes a page over as the server drew it. When a guard answers differently there, because a session has ended, the server's page is cleared and the browser's own is drawn.
-- **"Hydration failed", naming `<router-view>`.** In an app with a `<RouterView>`, this is how the server's page is cleared when the browser's is another one. There is nothing to fix. Without `<router-view>` in the message it is a real mismatch in your views. In production both are React's error #418.
+- **"Hydration failed"**, React's error #418 in production, is a mismatch in your views. A page that is another one in the browser, as after a session has ended, is drawn anew and not reported.
+- **React's root options**, `onRecoverableError`, `onCaughtError`, `onUncaughtError` and `identifierPrefix`, go to `hydrate()` beside `data`. Give `renderPage()` the same `identifierPrefix`.
 - **Suspense.** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error. A view that throws under one is a 500 with its error view. Only a `<Suspense>` inside the view itself keeps its fallback and the 200.
 - **Behind a proxy** `request.url` can have another host than the one people see. `page.url` in your views is the URL you pass.

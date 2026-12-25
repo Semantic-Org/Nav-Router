@@ -21,6 +21,8 @@ export interface RenderPageOptions<AppRouter extends ReactRouter<any> = ReactRou
    * ```
    */
   shell?: (router: AppRouter) => ReactNode;
+  /** React's prefix for the ids of `useId`. Give `hydrate()` the same one. */
+  identifierPrefix?: string;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface RenderPageOptions<AppRouter extends ReactRouter<any> = ReactRou
  *
  * @param url - The request's URL, or its path
  * @param createApp - Makes the router for this request. It may be async
- * @param options - `shell`, for an app with a `RouterView`
+ * @param options - `shell`, for an app with a `RouterView`, and React's `identifierPrefix`
  *
  * @example
  * ```tsx
