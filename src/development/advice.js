@@ -268,6 +268,71 @@ Router.prototype.href = function(target, args, options) {
 // routes carry an app's own keys and plugins add more, so an arbitrary key cant be flagged;
 // only known options in the wrong place or option names from other routers (history, children, component) are
 const STATUS_VIEWS = new Set(['notFound', 'forbidden', 'error', 'loading']);
+// short names are left out, since a real word is one letter from each: date, note, views, titles, slot, side
+const ROUTE_TYPO_TARGETS = [
+  'permission',
+  'redirect',
+  'statusViews',
+  'onCreated',
+  'onUpdated',
+  'onDestroyed',
+  'canLeave',
+];
+const ROUTER_TYPO_TARGETS = [
+  'identity',
+  'signInRoute',
+  'loadingDelay',
+  'loadingMin',
+  'holdCommit',
+  'restoreScroll',
+  'attachGlobal',
+  'onRender',
+  'onChange',
+  'onError',
+  'chunkReload',
+  'formatTitle',
+  'timelineGroup',
+  'viewTransitions',
+  'setupApp',
+];
+
+// the only real words one letter from these names. an app may use one for its own data, as in
+// permissions: ['admin'], so only a function there is taken for a mistake
+const REAL_WORDS = new Set(['identify', 'permissions', 'redirects']);
+
+const isOneEditFrom = (a, b) => {
+  if (a === b) {
+    return false;
+  }
+  if (a.toLowerCase() === b.toLowerCase()) {
+    return true;
+  }
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) {
+    return false;
+  }
+  let index = 0;
+  while (index < la && index < lb && a[index] === b[index]) {
+    index++;
+  }
+  if (la === lb) {
+    if (a.slice(index + 1) === b.slice(index + 1)) {
+      return true;
+    }
+    return a[index] === b[index + 1] && a[index + 1] === b[index] && a.slice(index + 2) === b.slice(index + 2);
+  }
+  return la < lb ? a.slice(index) === b.slice(index + 1) : a.slice(index + 1) === b.slice(index);
+};
+
+const typoFor = (key, value, routerDefaults, isRoot) => {
+  if (key in routerDefaults || (REAL_WORDS.has(key) && !isFunction(value))) {
+    return null;
+  }
+  const targets = isRoot ? [...ROUTE_TYPO_TARGETS, ...ROUTER_TYPO_TARGETS] : ROUTE_TYPO_TARGETS;
+  return targets.find((target) => isOneEditFrom(key, target)) ?? null;
+};
+
 const rawPaths = new WeakMap();
 
 Route.prototype.normalizePath = function(rawPath, parent) {
@@ -294,7 +359,7 @@ Route.prototype.assertPathPrefix = function(path, parent) {
 Route.prototype.resolveId = function(routeOptions, parent) {
   const prefix = !parent && !this.name ? 'router' : `route '${nameOf(this)}'`;
   const routerDefaults = this.router?.constructor.defaults ?? Router.defaults;
-  each(routeOptions, (_, key) => {
+  each(routeOptions, (value, key) => {
     if (STATUS_VIEWS.has(key)) {
       warnOnce(`${prefix}: \`${key}\` belongs inside \`statusViews: { ${key}: ... }\``);
     }
@@ -313,6 +378,12 @@ Route.prototype.resolveId = function(routeOptions, parent) {
       const hasNested = !this.isLeaf || routeOptions.children !== undefined;
       if (hasNested ? routeOptions.layout === undefined : routeOptions.view === undefined) {
         warnOnce(`${prefix}: use \`${hasNested ? 'layout' : 'view'}\` instead of \`component\``);
+      }
+    }
+    else {
+      const meant = typoFor(key, value, routerDefaults, !parent);
+      if (meant && routeOptions[meant] === undefined) {
+        warnOnce(`${prefix}: \`${key}\` is not a known option. Did you mean \`${meant}\`?`);
       }
     }
   });
