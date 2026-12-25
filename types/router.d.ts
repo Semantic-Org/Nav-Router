@@ -2,11 +2,11 @@ import { IS_ROUTER } from './internal-helpers/identity.js';
 import type { Added, Mapped } from './names.js';
 import type { Navigator } from './navigator.js';
 import type { ArgsOf, Copied } from './paths.js';
-import type { RegisteredUser } from './register.js';
+import type { HookContext, RegisteredUser } from './register.js';
 import type { AnyRoutes, RouteMap } from './route-map.js';
 import type {
   Described,
-  HookContextWith,
+  HookKey,
   HooksUnread,
   IfRead,
   LifecycleContextWith,
@@ -251,7 +251,7 @@ export interface RouterSettings {
    *
    * @see {@link https://navrouter.dev/guides/loading-states/#handling-uncaught-errors Handling uncaught errors}
    */
-  onError?: (error: unknown, context?: HookContextWith) => void;
+  onError?: (error: unknown, context?: HookContext) => void;
   /**
    * Says whether `user`, or `data` that ran again outside a navigation, has changed. A deep comparison when left out.
    *
@@ -298,7 +298,7 @@ export type RouterOptions<Tree, Written = Tree> =
   & Reading<Tree>
   & NoInfer<RouterChecked<Tree>>
   & NoInfer<RouterUnread<Tree>>
-  & NoInfer<Described<Tree, RouterSettings & RouteOptions>>
+  & NoInfer<Described<Tree, RouterSettings & RouteOptions, IfRead<Tree, never, HookKey | keyof RouterSettings>>>
   & Whole<Written>;
 
 /*

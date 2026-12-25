@@ -131,7 +131,7 @@ export const NavLink: FunctionalComponent<NavLinkProps>;
 /**
  * Creates a router whose views are Vue components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `createRouter` and `vueRouter`.
+ * `router`, `createRouter` and `vueRouter` are the same function.
  *
  * @param options - The settings, and the root route's options beside them
  *

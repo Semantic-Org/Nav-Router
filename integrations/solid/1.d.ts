@@ -86,7 +86,7 @@ export class SolidRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 /**
  * Creates a router whose views are Solid 1 components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `createRouter` and `solidRouter`. A Solid 2 app imports the same names from `@nav-router/solid`.
+ * `router`, `createRouter` and `solidRouter` are the same function. A Solid 2 app imports the same names from `@nav-router/solid`.
  *
  * @param options - The settings, and the root route's options beside them
  *

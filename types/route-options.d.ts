@@ -2,7 +2,16 @@ import type { Html } from './helpers/html.js';
 import type { Lazy } from './helpers/lazy.js';
 import type { Checked, Contexts } from './names.js';
 import type { Copied, Matching, ParamsOf, QueryOf, Shown } from './paths.js';
-import type { RegisteredUser } from './register.js';
+import type {
+  CacheContext,
+  DataContext,
+  HookContext,
+  LayoutContext,
+  LifecycleContext,
+  RegisteredUser,
+  TitleContext,
+  ViewContext,
+} from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
 import type { Route } from './route.js';
 import type { ActiveRoute, Page, Router, UrlTarget } from './router.js';
@@ -552,17 +561,33 @@ export type Reading<Options> = { [Key in keyof Options]: Inferred<Options[Key]> 
 type Inferred<Value> = Value extends never ? Value : unknown;
 
 /*
-  The comments. An option is typed from what was written, and what was written has no comments, so
-  an editor had nothing to show for `mount` or `permission` in the place where they are written.
-  This sets the documented interface's own property beside each key that was written. Its type is
-  `unknown`, which says nothing about what the key may hold, and its comment is what an editor reads.
+  The comments, and what else could be written. An option is typed from what was written, and what
+  was written has no comments and no other options, so an editor had nothing to say about
+  `permission`, and nothing to offer in an empty route. This sets the documented interface beside it.
+  A key that was written is `unknown` here, which says nothing about what it may hold, and its comment
+  is what an editor reads. A key that wasn't has its documented type, for the list an editor offers.
 */
 /**
- * The comments of `Documented`, on the keys of it that were written.
+ * The options of `Documented` with their comments: `unknown` for those of `Written` and of `Typed`,
+ * which have their type from somewhere else, and the documented type for the rest.
  *
  * @internal `router()` names it, for the settings.
  */
-export type Described<Written, Documented> = Pick<{ [Key in keyof Documented]?: unknown }, keyof Written & keyof Documented>;
+export type Described<Written, Documented, Typed extends PropertyKey = never> = {
+  [Key in keyof Known<Documented>]?: Key extends keyof Written | Typed ? unknown : Known<Documented>[Key];
+};
+
+// the keys an interface names, without the open end that takes any other
+type Known<Documented> = {
+  [Key in keyof Documented as string extends Key ? never : number extends Key ? never : Key]: Documented[Key];
+};
+
+/**
+ * The options that are functions, or may be one, a plugin's among them. Where a route is written with nothing else they are typed apart.
+ *
+ * @internal `router()` names it, for a root route written with nothing but functions.
+ */
+export type HookKey = keyof Hooks<Reads, unknown> | keyof RouteExtensions<unknown>;
 
 type SpecsChecked<Specs> = { [Name in keyof Specs]: SpecChecked<Specs[Name]> };
 type QuerySpecsChecked<Specs> = { [Name in keyof Specs]: QuerySpecChecked<Specs[Name]> };
@@ -603,7 +628,7 @@ export type RouteOption<Key extends keyof Options, Options, Above extends Reads,
   : Key extends 'data' ? DataAsWritten<Options[Key], Hooks<ReadsOf<Options, Above, Tree>, Tree>[Key]>
   : Key extends keyof Hooks<Reads, Tree> ? HookAsWritten<Options[Key], Hooks<ReadsOf<Options, Above, Tree>, Tree>[Key]>
   : Key extends keyof RouteExtensions<unknown>
-    ? HookAsWritten<Options[Key], RouteExtensions<ViewContextWith<ReadsOf<Options, Above, Tree>>>[Key]>
+    ? HookAsWritten<Options[Key], RouteExtensions<Contexts<ReadsOf<Options, Above, Tree>>['view']>[Key]>
   : Options[Key];
 
 /*
@@ -630,7 +655,7 @@ export type IfRead<Value, Read, Otherwise> = unknown extends Value ? Otherwise :
  */
 export type HooksUnread<Above extends Reads, Tree, Returned = never> =
   & Partial<Hooks<ReadsOf<unknown, Above, Tree, Returned>, Tree>>
-  & RouteExtensions<ViewContextWith<ReadsOf<unknown, Above, Tree, Returned>>>;
+  & RouteExtensions<Contexts<ReadsOf<unknown, Above, Tree, Returned>>['view']>;
 
 /*
   An index page written under `index` with functions alone reads what its section reads, and no
@@ -639,7 +664,8 @@ export type HooksUnread<Above extends Reads, Tree, Returned = never> =
 */
 type IndexHooks<Options, Above extends Reads, Tree> =
   & Partial<Hooks<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>, Tree>>
-  & RouteExtensions<ViewContextWith<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>>>;
+  & Described<unknown, RouteOptions, HookKey>
+  & RouteExtensions<Contexts<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>>['view']>;
 
 type SlotView<Options, Above extends Reads, Tree> = Hooks<ReadsOf<Options, Above, Tree>, Tree>['view'] | null | false;
 
@@ -708,7 +734,7 @@ export type RouteNode<Options, Above extends Reads, Returned, Keys extends strin
   & Reading<Options>
   & NoInfer<{ [Key in keyof Options]: Key extends 'data' | BesideKey ? unknown : RouteOption<Key, Options, Above, unknown> }>
   & Beside<NoInfer<ReadsOf<Options, Above, unknown, Own<Returned, Keys>>>>
-  & NoInfer<Described<Options, RouteOptions>>
+  & NoInfer<Described<Options, RouteOptions, HookKey>>
   // the names of the keys can be read where their values cannot, and say whether a `data` function was written
   & { [Key in Keys]?: unknown }
   & {
@@ -730,7 +756,7 @@ export type RouteNode<Options, Above extends Reads, Returned, Keys extends strin
 */
 type Beside<Read extends Reads> =
   & Partial<Omit<Hooks<Read, unknown>, 'data'>>
-  & RouteExtensions<ViewContextWith<Read>>;
+  & RouteExtensions<Contexts<Read>['view']>;
 type BesideKey = Exclude<keyof Hooks<Reads, unknown>, 'data'> | keyof RouteExtensions<unknown>;
 
 // what `data` gave, for the functions beside it: its type once TypeScript has it, and any key while a
@@ -752,7 +778,7 @@ type Own<Returned, Keys> = [Returned] extends [never] ? ('data' extends Keys ? O
  *
  * @see {@link https://navrouter.dev/api/route-options/ Route options}
  */
-export interface RouteOptions extends RouteExtensions<ViewContextWith> {
+export interface RouteOptions extends RouteExtensions<ViewContext> {
   /**
    * The name `navigate()`, `href()`, `isActive()` and `canAccess()` find the route by. Unique in the router.
    *
@@ -788,19 +814,19 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
    *
    * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
    */
-  view?: ViewOption | null | false;
+  view?: ViewOption<ViewContext> | null | false;
   /**
    * A view that wraps the routes below, and stays mounted while they change.
    *
    * @see {@link https://navrouter.dev/guides/layouts-and-slots/#root-and-nested-layouts Root and nested layouts}
    */
-  layout?: ViewOption;
+  layout?: ViewOption<LayoutContext>;
   /**
    * Views for the named slots of a layout above. `null` or `false` shows the layout's fallback content.
    *
    * @see {@link https://navrouter.dev/guides/layouts-and-slots/#named-slots Named slots}
    */
-  slots?: Record<string, ViewOption | null | false>;
+  slots?: Record<string, ViewOption<ViewContext> | null | false>;
   /**
    * The status views for this route and the routes below: `loading`, `notFound`, `forbidden` and `error`.
    *
@@ -824,13 +850,13 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
    *
    * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
    */
-  title?: string | ((context: TitleContextWith) => string | null | undefined | Promise<string | null | undefined>);
+  title?: string | ((context: TitleContext) => string | null | undefined | Promise<string | null | undefined>);
   /**
    * Loads what the route needs before it renders. The routes below read what it returns.
    *
    * @see {@link https://navrouter.dev/guides/loading-data/#page-data Page data}
    */
-  data?: object | ((context: DataContextWith) => unknown);
+  data?: object | ((context: DataContext) => unknown);
   /**
    * A guard that sends the navigation to another route, before `permission` and `data` run.
    *
@@ -839,13 +865,13 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
   redirect?:
     | string
     | Route
-    | ((context: HookContextWith) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
+    | ((context: HookContext) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
   /**
    * The guard that decides who may enter. `false` redirects to `signInRoute`, or shows the forbidden view.
    *
    * @see {@link https://navrouter.dev/guides/guards/#protecting-routes Protecting routes}
    */
-  permission?: boolean | ((context: HookContextWith) => boolean | Promise<boolean>);
+  permission?: boolean | ((context: HookContext) => boolean | Promise<boolean>);
   /**
    * Whether what the route loaded may be used again without calling `data`. Left out, it is kept
    * while the route stays on the page and nothing its `data` reads has changed. `true` keeps it
@@ -854,25 +880,25 @@ export interface RouteOptions extends RouteExtensions<ViewContextWith> {
    *
    * @see {@link https://navrouter.dev/guides/loading-data/#keeping-data-longer Keeping data longer}
    */
-  cache?: boolean | ((context: CacheContextWith) => boolean);
+  cache?: boolean | ((context: CacheContext) => boolean);
   /**
    * Called after the route enters the page and its views are mounted.
    *
    * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
    */
-  onCreated?: (context: LifecycleContextWith) => void;
+  onCreated?: (context: LifecycleContext) => void;
   /**
    * Called when the route stays on the page and its params, declared query keys, user or data change.
    *
    * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
    */
-  onUpdated?: (context: LifecycleContextWith) => void;
+  onUpdated?: (context: LifecycleContext) => void;
   /**
    * Called just before the route leaves the page, the route furthest from the root first.
    *
    * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
    */
-  onDestroyed?: (context: LifecycleContextWith) => void;
+  onDestroyed?: (context: LifecycleContext) => void;
   /** Any other key is copied onto the `Route`, for a plugin or the app to read. */
   [option: string]: unknown;
 }

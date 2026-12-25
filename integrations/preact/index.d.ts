@@ -63,7 +63,7 @@ export class PreactRouter<Routes = AnyRoutes> extends Router<Routes> {
 /**
  * Creates a router whose views are Preact components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
- * Also exported as `createRouter` and `preactRouter`.
+ * `router`, `createRouter` and `preactRouter` are the same function.
  *
  * @param options - The settings, and the root route's options beside them
  *
