@@ -221,8 +221,8 @@ export class Route {
       rendered.view = this.createOrUpdateView({
         prior: rendered.view,
         view: page.view,
-        placement: { parent: rendered.layout ?? this.parentLayout(), slot: undefined },
-        context: () => this.viewContext(page),
+        placement: { parent: rendered.layout ?? this.parentLayout(), slot: undefined, route: this },
+        context: () => this.viewContext(page, page.unresolvedRoutes?.[0]?.route),
       });
     }
     else if (rendered.view) {
@@ -294,9 +294,10 @@ export class Route {
   }
 
   // what a view sees: the page's params and query, and the data of this route and the routes above it
-  viewContext(page) {
+  // a status view speaks for the route that refused, was not found or failed, which is not the one it is drawn on
+  viewContext(page, route = this) {
     const activeRoutes = (page.activeRoutes ?? []).filter((activeRoute) => inArray(activeRoute.route, this.ancestors));
-    return { ...this.router.contextFor(this, page, { activeRoutes }), page };
+    return { ...this.router.contextFor(this, page, { activeRoutes }), route, page };
   }
 
   timeout(fn, ms) {

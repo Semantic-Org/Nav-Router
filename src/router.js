@@ -1619,7 +1619,7 @@ export class Router {
       this.mountView = this.createView({
         view: page.view,
         placement: { parent: null, slot: undefined },
-        context: this.root.viewContext(page),
+        context: this.root.viewContext(page, page.unresolvedRoutes?.[0]?.route),
       });
     }
   }
