@@ -33,7 +33,7 @@ Append new entries to the bottom of [`package.md`](package.md) (next sequential 
 ```markdown
 ## D6: Plain statement of what the package does (2026-12-24)
 
-2-3 sentences on the tradeoff, failure mode, or measurement that ruled out the alternative. Cite the introducing commit or PR for past decisions, and mark unapproved entries `(Proposed YYYY-MM-DD, waiting for Jack)` with who agreed. Skip signatures already readable in source or API docs.
+2-3 sentences on the tradeoff, failure mode, or measurement that ruled out the alternative. Cite the introducing commit or PR for past decisions, and mark unapproved entries `(Proposed YYYY-MM-DD, awaiting maintainer review)` with who agreed. Skip signatures already readable in source or API docs.
 
 Reopen: observable condition that justifies revisiting this call.
 ```

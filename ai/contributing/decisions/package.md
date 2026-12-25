@@ -18,19 +18,19 @@ Optional features (`@nav-router/plugins/*`) wrap one lifecycle method on `Router
 
 Reopen: apps routinely run multiple routers in one document with conflicting plugin sets that cannot be configured through per-instance options.
 
-## D3: Framework layouts use native slots while DOM and Web Components use <slot> (Proposed 2026-12-24, waiting for Jack)
+## D3: Framework layouts use native slots while DOM and Web Components use <slot> (Proposed 2026-12-24, awaiting maintainer review)
 
 Each framework integration mounts child views and named slots through that framework's own slot/children mechanism so layout context (React Context, Solid Context, Vue provide/inject, Svelte context) crosses into nested views without workarounds. Plain DOM and Web Component views continue to project into `<slot>` and `<slot name="...">` elements.
 
 Reopen: a target framework cannot express named route slots or fallback content cleanly without DOM `<slot>` projection.
 
-## D4: Late view errors report through View.fail() and defer teardown until recovery (Proposed 2026-12-24, waiting for Jack)
+## D4: Late view errors report through View.fail() and defer teardown until recovery (Proposed 2026-12-24, awaiting maintainer review)
 
 `View.fail(error)` records failure once and forwards the view's saved `context` to `router.onError`, leaving the rest of the page standing and treating the failed view as an empty slot so its fallback shows. Calling `destroy()` synchronously inside a framework error handler causes unmount-during-render warnings in React 19 and secondary errors in Vue and Solid, so teardown waits until `updateView()` remakes the view on the next page (while `start()` still destroys immediately on initial mount throws).
 
 Reopen: a framework requires immediate disposal inside its error handler to prevent leaked subscriptions or DOM corruption.
 
-## D5: Commit page writes, view updates, and subscribers in one batch before onRender and scroll (Proposed 2026-12-24, waiting for Jack)
+## D5: Commit page writes, view updates, and subscribers in one batch before onRender and scroll (Proposed 2026-12-24, awaiting maintainer review)
 
 `Router.prototype.commitPage()` runs the page write, view rendering, and `notify()` inside `batch()`, awaits `batch()`, stops if overtaken, and only then runs `onRender` and `restoreScroll`. Running `onRender` or scroll restoration inside `batch()` or before `notify()` caused React `flushSync`, Preact signals, and async-flushing frameworks to read stale DOM and lose scroll positions on traverse.
 
@@ -38,7 +38,7 @@ Reopen: a framework cannot flush subscribers and views inside a single awaited `
 
 ## D6: Core and plugins ship zero runtime dependencies with narrowed `@semantic-ui/utils` helpers (2026-12-24)
 
-Source: Jack's rule (2026-12-24), measured against `@semantic-ui/utils` across core, plugins, and integrations.
+Source: Maintainer direction (2026-12-24), measured against `@semantic-ui/utils` across core, plugins, and integrations.
 
 Depending on `@semantic-ui/utils` added 872 B Brotli to `import { router }` (992 B with plugins) in unused option branches (`isEqual` options, `createCache` strategies, `configured` coercion globals, `each` context/array-likes) and required Node >=24 on install. `src/internal-helpers/utils.js` (shared with lockstep `@nav-router/plugins` via untyped `nav-router/internal/*` with no semver guarantee) and `packages/plugins/src/helpers/timeline.js` keep upstream names, arguments, and meanings while dropping branches `nav-router` never calls; integrations that already depend on `@semantic-ui/utils` (such as `@nav-router/semantic`) override `Router.prototype.coerceValue` to honor boot-time `.config` vocabularies.
 
