@@ -1,7 +1,7 @@
 ---
 title: Reactive state
 lede: This guide covers tracking Solid signals inside route hooks and reading live router state directly in JSX.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Signals inside route hooks
@@ -97,6 +97,12 @@ export function TopBar() {
 ```
 
 No wrapper hook is needed — Solid subscribes only the DOM attribute or `<Show>` branch that reads each router signal.
+
+`app.current` is one signal, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, an effect that reads only `app.current.pathname` included. Read the part through `createMemo()` and the effect runs only when that part changes:
+
+```tsx
+const pathname = createMemo(() => app.current?.pathname);
+```
 
 ## Updating `app.user` reactively
 

@@ -2,7 +2,7 @@
 title: '@nav-router/svelte'
 lede: Renders Svelte 5 components as route views and nested layouts, with router state that templates and effects track.
 import: import { router } from '@nav-router/svelte'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ```bash
@@ -94,6 +94,7 @@ new SvelteRouter(options?)
 [`ReactiveRouter`](/api/reactive-router/) subclass on Svelte 5 runes:
 
 - **Live router state:** `router.page`, `router.pending`, `router.user`, or one key of `router.params`, read in a template, a `$derived` or an `$effect`, is tracked as `$state` would be.
+- **One part of `current`:** `router.current` is one value, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, an `$effect` that reads only `current.pathname` included. Read the part through a `$derived` and the effect runs only when that part changes: `const pathname = $derived(router.current?.pathname)`.
 - **Reactive route options:** `data`, `permission`, and `title` track the state they read and run again when it changes.
 
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.

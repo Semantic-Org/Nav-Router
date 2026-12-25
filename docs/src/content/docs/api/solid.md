@@ -2,7 +2,7 @@
 title: '@nav-router/solid'
 lede: Renders Solid components with fine-grained reactive props and signal-tracked route hooks on nav-router, with a second entry point for Solid 1.
 import: import { router } from '@nav-router/solid'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ```bash
@@ -84,6 +84,7 @@ new SolidRouter(options?)
 [`ReactiveRouter`](/api/reactive-router/) subclass wired to `solid-js` reactivity:
 
 - **Signal-backed router state** — `router.current`, `router.page`, `router.pending`, `router.error`, `router.user`, `router.params`, `router.query`, and `router.canGoBack` are Solid signals. Reading them — or calling [`isActive()`](/api/is-active/) and [`isCurrent()`](/api/is-active/#iscurrent) — inside JSX or `createMemo()` subscribes automatically without a separate hook.
+- **One part of `current`** — `router.current` is one signal, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, an effect that reads only `current.pathname` included. Read the part through `createMemo()` and the effect runs only when that part changes: `const pathname = createMemo(() => router.current?.pathname)`.
 - **Reactive route hooks** — `identity`, `redirect`, `permission`, `data`, and `title` track any Solid signals they read and re-evaluate in place when those signals change.
 
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.

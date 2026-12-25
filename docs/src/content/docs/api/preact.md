@@ -2,7 +2,7 @@
 title: '@nav-router/preact'
 lede: Renders Preact components as route views and nested layouts, with a second entry point for apps that use `@preact/signals`.
 import: import { router, useRouter } from '@nav-router/preact'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ```bash
@@ -185,6 +185,8 @@ new SignalsRouter(options?)
 ```
 
 [`ReactiveRouter`](/api/reactive-router/) subclass on `@preact/signals`. Its state and the props of each view are live, so a component that reads them updates in place without `useRouter()`. `data`, `permission`, and `title` track the signals they read and run again when one changes.
+
+`router.current` is one signal, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, an `effect` that reads only `current.pathname` included. Read the part through a `computed` and the effect runs only when that part changes: `const pathname = computed(() => router.current?.pathname)`.
 
 **Example**
 
