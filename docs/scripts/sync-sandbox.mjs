@@ -9,10 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
-const pub = resolve(here, '../public');
+const docsRoot = resolve(here, '..');
+const pub = resolve(docsRoot, 'public');
 const NAV_ROUTER = [resolve(here, '../..'), resolve(here, '../../../nav-router')]
   .find((dir) => existsSync(resolve(dir, 'src/index.js')));
-const rootRequire = createRequire(resolve(NAV_ROUTER, 'package.json'));
+const nodePaths = [resolve(docsRoot, 'node_modules'), resolve(NAV_ROUTER, 'node_modules')];
+const findPkgDir = (pkg) =>
+  nodePaths.map((base) => resolve(base, pkg)).find((dir) => existsSync(resolve(dir, 'package.json')))
+    ?? resolve(NAV_ROUTER, 'node_modules', pkg);
 
 const copy = async (from, to) => {
   await fs.rm(to, { recursive: true, force: true });
@@ -150,7 +154,7 @@ const buildTypesBundle = async () => {
   await addTypesDir(polyfillPkg.name, polyfillDir);
 
   for (const [name, from] of Object.entries(FRAMEWORK_TYPES)) {
-    const dir = resolve(NAV_ROUTER, 'node_modules', from);
+    const dir = findPkgDir(from);
     const { version, types, typings, exports } = await readJson(resolve(dir, 'package.json'));
     files[`/node_modules/${name}/package.json`] = JSON.stringify({ name, version, types: types ?? typings, exports });
     for (const file of await fs.readdir(dir, { recursive: true })) {
@@ -180,11 +184,12 @@ const buildTypesBundle = async () => {
 
 // bundles @nav-router/svelte (compiling its internal .svelte and .svelte.js rune modules) into public/libs/svelte/index.js
 const buildSvelteIntegration = async () => {
-  const { compile, compileModule } = rootRequire('svelte/compiler');
+  const { compile, compileModule } = require('svelte/compiler');
   const out = resolve(pub, 'libs/svelte');
   await fs.rm(out, { recursive: true, force: true });
   await build({
-    absWorkingDir: NAV_ROUTER,
+    absWorkingDir: docsRoot,
+    nodePaths,
     entryPoints: { index: resolve(NAV_ROUTER, 'integrations/svelte/index.svelte.js') },
     bundle: true,
     format: 'esm',
@@ -215,7 +220,8 @@ const buildVendorRuntimes = async () => {
   await fs.rm(vendor, { recursive: true, force: true });
 
   const common = {
-    absWorkingDir: NAV_ROUTER,
+    absWorkingDir: docsRoot,
+    nodePaths,
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -241,9 +247,9 @@ const buildVendorRuntimes = async () => {
         b.onResolve({ filter: /^cjs-esm:/ }, ({ path }) => ({ path: path.slice(8), namespace: 'cjs-esm' }));
         b.onLoad({ filter: /.*/, namespace: 'cjs-esm' }, ({ path: key }) => {
           const spec = reactEntries[key];
-          const names = Object.keys(rootRequire(spec)).filter((n) => n !== 'default' && /^[A-Za-z_$][\w$]*$/.test(n));
+          const names = Object.keys(require(spec)).filter((n) => n !== 'default' && /^[A-Za-z_$][\w$]*$/.test(n));
           return {
-            resolveDir: NAV_ROUTER,
+            resolveDir: docsRoot,
             loader: 'js',
             contents: `import mod from ${JSON.stringify(spec)};\nexport default mod;\nexport const { ${
               names.join(', ')
@@ -315,9 +321,10 @@ const buildLazyCompilers = async () => {
   await fs.mkdir(out, { recursive: true });
 
   await build({
-    absWorkingDir: NAV_ROUTER,
+    absWorkingDir: docsRoot,
+    nodePaths,
     stdin: {
-      resolveDir: NAV_ROUTER,
+      resolveDir: docsRoot,
       contents: `export { compile, compileModule } from 'svelte/compiler';`,
     },
     bundle: true,
@@ -328,9 +335,10 @@ const buildLazyCompilers = async () => {
   });
 
   await build({
-    absWorkingDir: NAV_ROUTER,
+    absWorkingDir: docsRoot,
+    nodePaths,
     stdin: {
-      resolveDir: NAV_ROUTER,
+      resolveDir: docsRoot,
       contents: `
 import { compileScript, compileStyleAsync, compileTemplate, parse } from 'vue/compiler-sfc';
 
@@ -390,7 +398,7 @@ export const compileVue = async (filename, source) => {
 
   // patch the single is_shared flag byte on Solid 2's WASI compiler memory import so it runs
   // synchronously on a standard WebAssembly.Memory without requiring COOP/COEP SharedArrayBuffer headers
-  const wasmPath = rootRequire.resolve('@solidjs/compiler-wasm32-wasi/compiler.wasm32-wasi.wasm');
+  const wasmPath = require.resolve('@solidjs/compiler-wasm32-wasi/compiler.wasm32-wasi.wasm');
   const rawWasm = Buffer.from(await fs.readFile(wasmPath));
   const needle = Buffer.from([0x03, ...Buffer.from('env'), 0x06, ...Buffer.from('memory'), 0x02, 0x03]);
   const flagIdx = rawWasm.indexOf(needle);
@@ -401,9 +409,10 @@ export const compileVue = async (filename, source) => {
   await fs.writeFile(resolve(out, 'solid.wasm'), rawWasm);
 
   await build({
-    absWorkingDir: NAV_ROUTER,
+    absWorkingDir: docsRoot,
+    nodePaths,
     stdin: {
-      resolveDir: NAV_ROUTER,
+      resolveDir: docsRoot,
       contents: `
 import { createContext } from '@emnapi/runtime';
 import { instantiateNapiModule, WASI } from '@napi-rs/wasm-runtime';
