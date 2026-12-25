@@ -381,11 +381,10 @@ export class Router {
       const spec = leaf.paramSpecs[paramName];
 
       if (segment !== undefined) {
-        const coerced = this.coerceValue(segment, spec);
-        if (coerced === undefined) {
+        params[paramName] = this.readValue(segment, spec);
+        if (params[paramName] === null) {
           return null;
         }
-        params[paramName] = coerced;
         // an allowed set beats a typed or validated param beats a bare one, so siblings on one segment resolve by what they claim
         scores.push(
           spec?.allowed
@@ -439,8 +438,7 @@ export class Router {
       if (key === 'returnTo' && !(rawValue.startsWith('/') && this.sameOrigin(rawValue))) {
         continue;
       }
-      const spec = leaf.querySpecs[key];
-      query[key] = this.coerceValue(rawValue, spec) ?? spec?.default;
+      query[key] = this.readValue(rawValue, leaf.querySpecs[key]) ?? leaf.querySpecs[key]?.default;
     }
 
     return query;
@@ -456,13 +454,21 @@ export class Router {
     }
   }
 
-  // a value of the url as its spec reads it, a String with no spec, or undefined where the spec refuses it
-  coerceValue(rawValue, { type = String, allowed, validator } = {}) {
-    const coerce = type === Boolean ? toBoolean : (type === Number ? toNumber : (type === Date ? toDate : toString));
-    const value = type === Boolean && rawValue === '' ? true : coerce(rawValue);
-    return value === null || (allowed && !inArray(value, allowed)) || (validator && !validator(value))
-      ? undefined
-      : value;
+  // one value of the url as its type, or null when it can't be read as one
+  // an integration with words of its own for true and false overrides this. a spec's rules stand apart from it
+  coerceValue(rawValue, spec) {
+    const type = spec?.type;
+    if (type === Boolean) { return toBoolean(rawValue); }
+    if (type === Number) { return toNumber(rawValue); }
+    if (type === Date) { return toDate(rawValue); }
+    return toString(rawValue);
+  }
+
+  // a param or a query value as its spec reads it, or null where the spec refuses it
+  readValue(rawValue, spec = {}) {
+    const { type, allowed, validator } = spec;
+    const value = type === Boolean && rawValue === '' ? true : this.coerceValue(rawValue, spec);
+    return (allowed && !inArray(value, allowed)) || (validator && value !== null && !validator(value)) ? null : value;
   }
 
   // a route by name, a Route, or a literal path. args is one flat bag: a key the route declares as a
@@ -818,7 +824,7 @@ export class Router {
     }
   }
 
-  begin(matched, event, isQueryOnly, identity = null) {
+  begin(matched, event, isQueryOnly, identity) {
     const entryKey = event.navigationType === 'traverse' ? event.destination.key : null;
     // the visit's result rides its entry: a traverse back shows what was seen for the same user, reload() refreshes it
     const cached = entryKey ? this.entryCache?.get(entryKey) : null;
