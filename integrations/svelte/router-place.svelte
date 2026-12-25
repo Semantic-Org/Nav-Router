@@ -37,9 +37,9 @@
     return view && !view.failed ? view : null;
   });
 
-  // a view that left outside a batch, as with stop(), is in neither, and its error is still told
+  // a view that left outside a batch, as with stop(), or moved to another RouterView is not failed here; its error is still told
   const handleError = (error, reset) => {
-    const view = place.leaving.get('children') ?? place.fills.get('children');
+    const view = place.owner.peek() === self ? (place.leaving.get('children') ?? place.fills.get('children')) : null;
     view ? view.fail(error) : router.onError(error);
     after.push(reset);
   };
