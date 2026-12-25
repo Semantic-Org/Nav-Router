@@ -1,3 +1,4 @@
+import type { Mapped } from './names.js';
 import type { ArgsOf, Copied, Matching } from './paths.js';
 import type { AnyReads, Reads, ReadsOf, RootReads } from './route-options.js';
 
@@ -57,9 +58,7 @@ export type AnyRoutes = Record<string, RouteInfo>;
  * A name comes from `name`, from the key under an object of `routes`, or for an `index` route
  * from the section it belongs to.
  */
-export type RouteMap<Tree> = {
-  [Entry in RouteEntries<Tree, RootReads<Tree>, undefined, Tree> as Entry['name']]: RouteInfo<Entry['route'], Entry['page']>;
-};
+export type RouteMap<Tree> = Mapped<Tree>['routes'];
 
 interface RouteEntry {
   name: string;
@@ -76,8 +75,8 @@ type NameOf<Options, DefaultName> = Options extends unknown
 type Named<Name, Route extends Reads, Page extends Reads> = Name extends string ? { name: Name; route: Route; page: Page }
   : never;
 
-// a route under its own name, an index route under a name of its own, and every route below
-type RouteEntries<Options, Above extends Reads, DefaultName, Tree> = Options extends unknown ? RouteEntriesOfOne<Options, Above, DefaultName, Tree>
+/** A route under its own name, an index route under a name of its own, and every route below. */
+export type RouteEntries<Options, Above extends Reads, DefaultName, Tree> = Options extends unknown ? RouteEntriesOfOne<Options, Above, DefaultName, Tree>
   : never;
 
 // the same for one route, where `Options` is no longer a union
