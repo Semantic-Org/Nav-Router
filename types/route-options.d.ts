@@ -1,4 +1,5 @@
 import type { Lazy } from './helpers/lazy.js';
+import type { Checked, Contexts } from './names.js';
 import type { Copied, Matching, ParamsOf, QueryOf, Shown } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
@@ -509,7 +510,9 @@ export type ViewOption<Context = ViewContextWith> =
  *
  * @see {@link https://navrouter.dev/guides/loading-states/#status-views Status views}
  */
-export type StatusViews = Partial<Record<'loading' | 'notFound' | 'forbidden' | 'error', ViewOption | null | false>>;
+export type StatusViews = Partial<
+  Record<'loading' | 'notFound' | 'forbidden' | 'error', ViewOption<Contexts<AnyReads>['view']> | null | false>
+>;
 
 /*******************************
           Writing a Route
@@ -547,19 +550,6 @@ export type Reading<Options> = { [Key in keyof Options]: Inferred<Options[Key]> 
 */
 type Inferred<Value> = Value extends never ? Value : unknown;
 
-/**
- * A route as it is written in `routes`, `index`, `section()` or `route()`. A function written in
- * place is given the params and query of its own route.
- *
- * `Above` is what the route above reads, and `Tree` the whole of what `router()` was given, for
- * the route names a redirect may lead to.
- *
- * @see {@link https://navrouter.dev/api/route-options/ Route options}
- */
-export type RouteChecked<Options, Above extends Reads, Tree = unknown> =
-  & { [Key in keyof Options]: RouteOption<Key, Options, Above, Tree> }
-  & Described<Options, RouteOptions>;
-
 /*
   The comments. An option is typed from what was written, and what was written has no comments, so
   an editor had nothing to show for `mount` or `permission` in the place where they are written.
@@ -572,10 +562,6 @@ export type RouteChecked<Options, Above extends Reads, Tree = unknown> =
  * @internal `router()` names it, for the settings.
  */
 export type Described<Written, Documented> = Pick<{ [Key in keyof Documented]?: unknown }, keyof Written & keyof Documented>;
-
-type RoutesChecked<Children, Above extends Reads, Tree> = {
-  [Child in keyof Children]: RouteChecked<Children[Child], Above, Tree>;
-};
 
 type SpecsChecked<Specs> = { [Name in keyof Specs]: SpecChecked<Specs[Name]> };
 type QuerySpecsChecked<Specs> = { [Name in keyof Specs]: QuerySpecChecked<Specs[Name]> };
@@ -597,8 +583,8 @@ export type RouteOption<Key extends keyof Options, Options, Above extends Reads,
   : Key extends 'params' ? SpecsChecked<Options[Key]>
   : Key extends 'query' ? QuerySpecsChecked<Options[Key]>
   : Key extends 'index'
-    ? IfRead<Options[Key], RouteChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>, IndexHooks<Options, Above, Tree>>
-  : Key extends 'routes' ? RoutesChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>
+    ? IfRead<Options[Key], Checked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>['route'], IndexHooks<Options, Above, Tree>>
+  : Key extends 'routes' ? Checked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>['routes']
   : Key extends 'slots' ? IfRead<
       Options[Key],
       { [Slot in keyof Options[Key]]: AsWritten<Options[Key][Slot], SlotView<Options, Above, Tree>> },
@@ -689,19 +675,19 @@ type IsDataObject<Value> = unknown extends Value ? false
   : false;
 
 interface Hooks<Read extends Reads, Tree> {
-  data: DataObject | ((context: DataContextWith<Read>) => DataResult | Promise<DataResult>);
-  permission: boolean | ((context: HookContextWith<Read>) => boolean | Promise<boolean>);
+  data: DataObject | ((context: Contexts<Read>['data']) => DataResult | Promise<DataResult>);
+  permission: boolean | ((context: Contexts<Read>['hook']) => boolean | Promise<boolean>);
   redirect:
     | Target<Tree>
-    | ((context: HookContextWith<Read>) => Target<Tree> | null | undefined | Promise<Target<Tree> | null | undefined>);
-  title: string | ((context: TitleContextWith<Read>) => string | null | undefined | Promise<string | null | undefined>);
-  view: ViewOption<ViewContextWith<Read>> | null | false;
-  layout: ViewOption<LayoutContextWith<Read>>;
-  onCreated: (context: LifecycleContextWith<Read>) => void;
-  onUpdated: (context: LifecycleContextWith<Read>) => void;
+    | ((context: Contexts<Read>['hook']) => Target<Tree> | null | undefined | Promise<Target<Tree> | null | undefined>);
+  title: string | ((context: Contexts<Read>['title']) => string | null | undefined | Promise<string | null | undefined>);
+  view: ViewOption<Contexts<Read>['view']> | null | false;
+  layout: ViewOption<Contexts<Read>['layout']>;
+  onCreated: (context: Contexts<Read>['lifecycle']) => void;
+  onUpdated: (context: Contexts<Read>['lifecycle']) => void;
   // the page ahead is another route's, or none when the router stops, so nothing of this route's is promised
-  onDestroyed: (context: LifecycleContextWith) => void;
-  cache: boolean | ((context: CacheContextWith<Read>) => boolean);
+  onDestroyed: (context: Contexts<AnyReads>['lifecycle']) => void;
+  cache: boolean | ((context: Contexts<Read>['cache']) => boolean);
 }
 
 /**
@@ -729,7 +715,7 @@ export type RouteNode<Options, Above extends Reads, Returned, Keys extends strin
       | NoInfer<Options extends { data: infer Data } ? (IsDataObject<Data> extends true ? Data : DataObject) : DataObject>
       // `| DataResult` is for a view written before `data`: by then `Returned` is settled as nothing, and
       // what the function returns still has to be taken
-      | ((context: NoInfer<DataContextWith<ReadsOf<Options, Above>>>) => Returned | DataResult);
+      | ((context: NoInfer<Contexts<ReadsOf<Options, Above>>['data']>) => Returned | DataResult);
   };
 
 /*
@@ -766,51 +752,125 @@ type Own<Returned, Keys> = [Returned] extends [never] ? ('data' extends Keys ? O
  * @see {@link https://navrouter.dev/api/route-options/ Route options}
  */
 export interface RouteOptions extends RouteExtensions<ViewContextWith> {
-  /** The name `navigate()`, `href()`, `isActive()` and `canAccess()` find the route by. Unique in the router. */
+  /**
+   * The name `navigate()`, `href()`, `isActive()` and `canAccess()` find the route by. Unique in the router.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#identity-and-matching Identity and matching}
+   */
   name?: string;
-  /** The route's identifier. `name` when left out, or `path` when there is no name. */
+  /**
+   * The route's identifier. `name` when left out, or `path` when there is no name.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#identity-and-matching Identity and matching}
+   */
   id?: string;
-  /** The full path, starting with `'/'`: `:name` segments, optional `:name?` segments, and a trailing `*` catch-all segment. */
+  /**
+   * The full path, starting with `'/'`: `:name` segments, optional `:name?` segments, and a trailing `*` catch-all segment.
+   *
+   * @see {@link https://navrouter.dev/guides/routes-and-params/#path-patterns Path patterns}
+   */
   path?: string;
-  /** A spec for each `:name` in the path: its type, default and allowed values. Routes below inherit them. */
+  /**
+   * A spec for each `:name` in the path: its type, default and allowed values. Routes below inherit them.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#parameter-and-query-specs Parameter and query specs}
+   */
   params?: Record<string, unknown>;
-  /** A spec for each query key the route reads. Changing a declared key re-runs the route's `data`. */
+  /**
+   * A spec for each query key the route reads. Changing a declared key re-runs the route's `data`.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#parameter-and-query-specs Parameter and query specs}
+   */
   query?: Record<string, unknown>;
-  /** What the route shows when the URL ends at it, or `null` to show nothing. */
+  /**
+   * What the route shows when the URL ends at it, or `null` to show nothing.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
+   */
   view?: ViewOption | null | false;
-  /** A view that wraps the routes below, and stays mounted while they change. */
+  /**
+   * A view that wraps the routes below, and stays mounted while they change.
+   *
+   * @see {@link https://navrouter.dev/guides/layouts-and-slots/#root-and-nested-layouts Root and nested layouts}
+   */
   layout?: ViewOption;
-  /** Views for the named slots of a layout above. `null` or `false` shows the layout's fallback content. */
+  /**
+   * Views for the named slots of a layout above. `null` or `false` shows the layout's fallback content.
+   *
+   * @see {@link https://navrouter.dev/guides/layouts-and-slots/#named-slots Named slots}
+   */
   slots?: Record<string, ViewOption | null | false>;
-  /** The status views for this route and the routes below: `loading`, `notFound`, `forbidden` and `error`. */
+  /**
+   * The status views for this route and the routes below: `loading`, `notFound`, `forbidden` and `error`.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-states/#status-views Status views}
+   */
   statusViews?: StatusViews;
-  /** The index route: the page shown at this route's own path. */
+  /**
+   * The index route: the page shown at this route's own path.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
+   */
   index?: RouteOptions;
-  /** The routes below this one, as a list, or by name. */
+  /**
+   * The routes below this one, as a list, or by name.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
+   */
   routes?: readonly RouteOptions[] | Record<string, RouteOptions>;
-  /** The page's title, or a function that gives it once `data` has loaded. */
+  /**
+   * The page's title, or a function that gives it once `data` has loaded.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#rendering-and-nesting Rendering and nesting}
+   */
   title?: string | ((context: TitleContextWith) => string | null | undefined | Promise<string | null | undefined>);
-  /** Loads what the route needs before it renders. The routes below read what it returns. */
+  /**
+   * Loads what the route needs before it renders. The routes below read what it returns.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#page-data Page data}
+   */
   data?: object | ((context: DataContextWith) => unknown);
-  /** A guard that sends the navigation to another route, before `permission` and `data` run. */
+  /**
+   * A guard that sends the navigation to another route, before `permission` and `data` run.
+   *
+   * @see {@link https://navrouter.dev/guides/guards/#redirecting-routes Redirecting routes}
+   */
   redirect?:
     | string
     | Route
     | ((context: HookContextWith) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
-  /** The guard that decides who may enter. `false` redirects to `signInRoute`, or shows the forbidden view. */
+  /**
+   * The guard that decides who may enter. `false` redirects to `signInRoute`, or shows the forbidden view.
+   *
+   * @see {@link https://navrouter.dev/guides/guards/#protecting-routes Protecting routes}
+   */
   permission?: boolean | ((context: HookContextWith) => boolean | Promise<boolean>);
   /**
    * Whether what the route loaded may be used again without calling `data`. Left out, it is kept
    * while the route stays on the page and nothing its `data` reads has changed. `true` keeps it
    * across Back, Forward and a later visit too, `false` never, and a function decides each time.
    * The routes below take it from the nearest route above that says.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-data/#keeping-data-longer Keeping data longer}
    */
   cache?: boolean | ((context: CacheContextWith) => boolean);
-  /** Called after the route enters the page and its views are mounted. */
+  /**
+   * Called after the route enters the page and its views are mounted.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
+   */
   onCreated?: (context: LifecycleContextWith) => void;
-  /** Called when the route stays on the page and its params, declared query keys, user or data change. */
+  /**
+   * Called when the route stays on the page and its params, declared query keys, user or data change.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
+   */
   onUpdated?: (context: LifecycleContextWith) => void;
-  /** Called just before the route leaves the page, the route furthest from the root first. */
+  /**
+   * Called just before the route leaves the page, the route furthest from the root first.
+   *
+   * @see {@link https://navrouter.dev/api/route-options/#lifecycle-callbacks Lifecycle callbacks}
+   */
   onDestroyed?: (context: LifecycleContextWith) => void;
   /** Any other key is copied onto the `Route`, for a plugin or the app to read. */
   [option: string]: unknown;

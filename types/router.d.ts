@@ -1,4 +1,5 @@
 import { IS_ROUTER } from './internal-helpers/identity.js';
+import type { Added, Mapped } from './names.js';
 import type { Navigator } from './navigator.js';
 import type { ArgsOf, Copied } from './paths.js';
 import type { RegisteredUser } from './register.js';
@@ -10,7 +11,6 @@ import type {
   IfRead,
   LifecycleContextWith,
   Reading,
-  ReadsOf,
   RootReads,
   RouteNode,
   RouteOption,
@@ -178,37 +178,85 @@ export interface RenderEvent {
  * @see {@link https://navrouter.dev/api/router/#settings Settings}
  */
 export interface RouterSettings {
-  /** The base path, for an app that is not served at `'/'`: `'/docs'`. */
+  /**
+   * The base path, for an app that is not served at `'/'`: `'/docs'`.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   base?: string;
-  /** Where the app renders: a selector, an element, or `false` when rendered by a framework `RouterView` or server. `'body'` when left out. */
+  /**
+   * Where the app renders: a selector, an element, or `false` when rendered by a framework `RouterView` or server. `'body'` when left out.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   mount?: string | Element | false;
-  /** The route a signed-out user is redirected to, with `?returnTo=`, when a `permission` guard says no. */
+  /**
+   * The route a signed-out user is redirected to, with `?returnTo=`, when a `permission` guard says no.
+   *
+   * @see {@link https://navrouter.dev/guides/guards/#protecting-routes Protecting routes}
+   */
   signInRoute?: string | Route | null;
   /**
    * The user, or a function that resolves the user before the guards run. What it gives is `router.user`.
    * The function is not called again when only the query changes.
+   *
+   * @see {@link https://navrouter.dev/guides/guards/#resolving-the-current-user Resolving the current user}
    */
   identity?: Identity;
-  /** The first value of `router.user`. */
+  /**
+   * The first value of `router.user`.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   user?: NonNullable<RegisteredUser> | null;
   /**
    * How long after the click the loading view shows, when the page is not ready by then. The URL changes with
    * whichever comes first. `'200ms'` when left out.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-states/#the-navigation-timeline The navigation timeline}
    */
   loadingDelay?: string | number;
-  /** The shortest time the loading view stays once shown, so that it does not flicker. `'100ms'` when left out. */
+  /**
+   * The shortest time the loading view stays once shown, so that it does not flicker. `'100ms'` when left out.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-states/#the-navigation-timeline The navigation timeline}
+   */
   loadingMin?: string | number;
-  /** A selector, or a list of them, for the scroll containers to restore on Back and Forward. The window's own scroll needs none. */
+  /**
+   * A selector, or a list of them, for the scroll containers to restore on Back and Forward. The window's own scroll needs none.
+   *
+   * @see {@link https://navrouter.dev/guides/navigation/#scroll-and-focus Scroll and focus}
+   */
   restoreScroll?: string | string[] | null;
-  /** The name the started router has on `window`. `'router'` when left out, and `false` for none. */
+  /**
+   * The name the started router has on `window`. `'router'` when left out, and `false` for none.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   attachGlobal?: string | false;
-  /** Called after each page or loading view renders. `event` is `null` when no navigation is behind the render. */
+  /**
+   * Called after each page or loading view renders. `event` is `null` when no navigation is behind the render.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   onRender?: ((page: Page, event: RenderEvent | null) => void | Promise<void>) | null;
-  /** Called whenever the router's state changes. */
+  /**
+   * Called whenever the router's state changes.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   onChange?: ((router: Router<any>) => void) | null;
-  /** Called with each error nothing else caught, and the context of the route it came from when there is one. `console.error` when left out. */
+  /**
+   * Called with each error nothing else caught, and the context of the route it came from when there is one. `console.error` when left out.
+   *
+   * @see {@link https://navrouter.dev/guides/loading-states/#handling-uncaught-errors Handling uncaught errors}
+   */
   onError?: (error: unknown, context?: HookContextWith) => void;
-  /** Says whether `user`, or `data` that ran again outside a navigation, has changed. A deep comparison when left out. */
+  /**
+   * Says whether `user`, or `data` that ran again outside a navigation, has changed. A deep comparison when left out.
+   *
+   * @see {@link https://navrouter.dev/api/router/#settings Settings}
+   */
   dataChanged?: (previous: unknown, next: unknown) => boolean;
 }
 
@@ -643,7 +691,7 @@ export class Router<Routes = AnyRoutes> {
    */
   index<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, RootReads, Returned, Keys>,
-  ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
+  ): Route<Added<Options, RootReads, Returned>['reads']>;
   /**
    * Adds a section to the root: routes that share a path, a layout, a guard or `data`. Its route
    * can be passed to `href()` in place of a name.
@@ -660,7 +708,7 @@ export class Router<Routes = AnyRoutes> {
    */
   section<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, RootReads, Returned, Keys>,
-  ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
+  ): Route<Added<Options, RootReads, Returned>['reads']>;
   /**
    * Adds a route to the root. Its route can be passed to `href()` in place of a name.
    *
@@ -670,7 +718,7 @@ export class Router<Routes = AnyRoutes> {
    */
   route<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, RootReads, Returned, Keys>,
-  ): Route<ReadsOf<Options, RootReads, unknown, Returned>>;
+  ): Route<Added<Options, RootReads, Returned>['reads']>;
 
   /**
    * Matches a URL against the routes without navigating.
@@ -830,9 +878,9 @@ export function router<const Tree, const Written>(options?: RouterOptions<Tree, 
  */
 export type RoutesOf<Tree, Written = Tree> = NamedRoutes<unknown extends Written ? Tree : Written>;
 
-type NamedRoutes<Tree> = Tree extends unknown ? (Copied<Tree> extends { index: unknown } ? RouteMap<Tree>
+type NamedRoutes<Tree> = Tree extends unknown ? (Copied<Tree> extends { index: unknown } ? Mapped<Tree>['routes']
     : Copied<Tree> extends { routes: infer Children }
-      ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : RouteMap<Tree>
+      ? [keyof Children] extends [never] ? AnyRoutes : Children extends readonly [] ? AnyRoutes : Mapped<Tree>['routes']
     : AnyRoutes)
   : never;
 

@@ -1,5 +1,6 @@
 import { IS_ROUTE } from './internal-helpers/identity.js';
-import type { AnyReads, Reads, ReadsOf, RouteNode, RouteOptions } from './route-options.js';
+import type { Added } from './names.js';
+import type { AnyReads, Reads, RouteNode, RouteOptions } from './route-options.js';
 import type { Router } from './router.js';
 
 declare const READS: unique symbol;
@@ -85,7 +86,7 @@ export class Route<Read extends Reads = AnyReads> {
    */
   index<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, Read, Returned, Keys>,
-  ): Route<ReadsOf<Options, Read, unknown, Returned>>;
+  ): Route<Added<Options, Read, Returned>['reads']>;
 
   /**
    * Adds a section below this route. Its guards, `data` function and views read this route's data
@@ -97,7 +98,7 @@ export class Route<Read extends Reads = AnyReads> {
    */
   section<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, Read, Returned, Keys>,
-  ): Route<ReadsOf<Options, Read, unknown, Returned>>;
+  ): Route<Added<Options, Read, Returned>['reads']>;
 
   /**
    * Adds a route below this one. Its guards, `data` function and views read this route's data
@@ -114,7 +115,7 @@ export class Route<Read extends Reads = AnyReads> {
    */
   route<const Options, Returned = never, Keys extends string = never>(
     options?: RouteNode<Options, Read, Returned, Keys>,
-  ): Route<ReadsOf<Options, Read, unknown, Returned>>;
+  ): Route<Added<Options, Read, Returned>['reads']>;
 
   /**
    * `setTimeout`, cleared if the route leaves the page first.

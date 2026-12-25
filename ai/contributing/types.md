@@ -42,6 +42,7 @@ src/                           types/
                                  route-options.d.ts   types only
                                  paths.d.ts           types only
                                  specs.d.ts           types only
+                                 names.ts             types only, the one .ts
                                  loose/               for TypeScript before 5.9
 
 packages/plugins/src/head.js   packages/plugins/types/head.d.ts
@@ -69,7 +70,7 @@ Every module in `src/` that an app can import has a `.d.ts` of the same name in 
 
 Relative imports in a `.d.ts` always carry the `.js` extension, like the source they describe. Without it they fail to resolve under `--moduleResolution nodenext`.
 
-Five files in `types/` have no source beside them:
+Six files in `types/` have no source beside them:
 
 | File | What it holds |
 |---|---|
@@ -78,6 +79,7 @@ Five files in `types/` have no source beside them:
 | `route-options.d.ts` | What a route may be written with, and what each of its functions is called with |
 | `paths.d.ts` | A path's params, read from the path as text |
 | `specs.d.ts` | Param and query specs, and the type each coerces to |
+| `names.ts` | The short names an editor prints for the types worked out from a route tree |
 
 An integration has no `src/` folder, so its one declaration file sits beside `index.js`. Preact has a second, `signals.d.ts`, for its second entry. `@nav-router/core` is an alias, and its declaration is one line: `export * from 'nav-router';`.
 
@@ -164,6 +166,17 @@ A consumer reads these comments in an editor's hover, so they are written for so
 Put an option's comment on its property in the interface. An editor then shows it where the option is written, inside `router({ ... })` as well.
 
 What a package declares into `nav-router` is described on the member it adds, since that is where an editor shows it.
+
+### The type above the comment
+
+An editor prints the type first and the comment under it, and TypeScript prints a generic type with everything in its brackets. A context worked out from the whole route tree came to forty lines, and nobody saw the comment. So wherever a type is built from the routes that were written, the declarations name it in `types/names.ts` and hand on that name:
+
+```ts
+title: string | ((context: Contexts<Read>['title']) => string);   // shown as `(context: TitleContext) => string`
+title: string | ((context: TitleContextWith<Read>) => string);    // shown with every route in it
+```
+
+That file is a `.ts` because only a class or a function with a body can hold such a name. Its first comment says how it works. After a change to the route types, hover `title`, `index`, `routes`, `data` and the router itself in an app with two levels of routes, and read what you see.
 
 ---
 

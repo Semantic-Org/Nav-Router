@@ -131,7 +131,8 @@ const buildTypesBundle = async () => {
   const addTypesDir = async (pkgName, dir, prefix = '') => {
     const entries = (await fs.readdir(dir, { recursive: true }))
       .map((entry) => entry.split(sep).join('/'))
-      .filter((entry) => entry.endsWith('.d.ts') && !entry.startsWith('loose/'))
+      // .ts and not .d.ts, since the router's types/names.ts is one of the declarations
+      .filter((entry) => entry.endsWith('.ts') && !entry.startsWith('loose/'))
       .sort();
     for (const entry of entries) {
       const virtualPath = prefix ? `/node_modules/${pkgName}/${prefix}/${entry}` : `/node_modules/${pkgName}/${entry}`;
