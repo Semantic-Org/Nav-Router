@@ -165,7 +165,8 @@ export const resolvePage = (url, createApp, { View: CustomView, prepare, render 
         renderFailed = true;
         failActiveView(router, error);
       }
-      if (router.failing) {
+      // a render that waits for something ends after the error view is made, so the views are asked as well
+      if (router.failing || hasViewError(router)) {
         renderFailed = true;
         await router.failing;
         try {
