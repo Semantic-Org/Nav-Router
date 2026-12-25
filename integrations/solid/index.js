@@ -1,4 +1,4 @@
-import { insert, registerDelegatedRoot, unregisterDelegatedRoot } from '@solidjs/web';
+import { insert, isServer, registerDelegatedRoot, unregisterDelegatedRoot } from '@solidjs/web';
 import { getRouter, setRouter, View } from 'nav-router';
 import { createDeferred } from 'nav-router/internal/deferred';
 import { isPromise, noop } from 'nav-router/internal/utils';
@@ -14,6 +14,7 @@ import {
   flush,
   getObserver,
   getOwner,
+  isHydrating,
   NotReadyError,
   onCleanup,
   onSettled,
@@ -24,6 +25,11 @@ import {
 
 // a component reads what is on the screen, and the router what it wrote last
 const createCell = (value, equals = Object.is) => {
+  // nothing renders again on a server, and solid doesn't let a signal be written there
+  if (isServer) {
+    const get = () => value;
+    return { get, set: (next) => (value = next), peek: get };
+  }
   // wrapped in an object, since solid would call a value that is a function
   const [read, write] = createSignal({ value }, { ownedWrite: true });
   return {
@@ -42,6 +48,7 @@ const createCell = (value, equals = Object.is) => {
 // read, so it gets the context there, and disposes it when another takes its place
 class Slot {
   view = createCell(null);
+  isHidden = createCell(false);
 
   fill(view) {
     view.container = this;
@@ -54,8 +61,28 @@ class Slot {
     }
   }
 
+  // hidden, it is an empty text: solid keeps hold of the server's html for a node that isn't in the page, and
+  // lets go of it for null
   render() {
-    return this.view.get()?.render();
+    return this.isHidden.get() ? document.createTextNode('') : this.view.get()?.render();
+  }
+
+  // the page a server drew, or was asked to draw. by now it can be another one, or somebody else's
+  take(router) {
+    if (this.page !== router.page || this.user !== router.user) {
+      this.redraw();
+    }
+    return createMemo(() => this.render());
+  }
+
+  // solid doesn't compare the html it takes over with the page, so where the two differ what is there is
+  // dropped, and the page rendered new
+  redraw() {
+    const { isHidden } = this;
+    // a signal of its own, since one written now still reads as it was in a render that comes first
+    this.isHidden = createCell(true);
+    isHidden.set(true);
+    onSettled(() => this.isHidden.set(false));
   }
 }
 
@@ -103,10 +130,23 @@ export class SolidView extends View {
       get: (props, key) => (key in props || typeof key === 'symbol' ? props[key] : this.getSlot(key).render()),
     });
     this.tell = update;
+    // `mount: false` and no RouterView: the router is asked for its state alone
+    if (target === router) {
+      return;
+    }
     let container = target;
     if (!(target instanceof Slot)) {
       container = new ElementSlot(target);
-      container.open(router.screen);
+      const { hydrating } = router;
+      // a server's html is taken over at the end of the batch, once every view is in its slot
+      if (this.parent || !hydrating?.dom) {
+        container.open(router.screen);
+      }
+      // html solid can't take over: core's hydrate() was called, or the page was compiled without ssr
+      else if (!hydrating.takeOver || !target.querySelector('[_hk]')) {
+        target.replaceChildren();
+        container.open(router.screen);
+      }
     }
     // the mount keeps its root across pages, so a page stays up until the next is ready
     if (!this.parent) {
@@ -134,8 +174,13 @@ export class SolidView extends View {
   // an onError that throws is rethrown to the window, for the same reason
   render() {
     return createErrorBoundary(() => createComponent(this.view, this.props), (error) => {
+      const isTakenOver = isHydrating();
       onSettled(() => {
         this.destroy();
+        // what the server drew for this view is still there
+        if (isTakenOver) {
+          this.router.screen.top.redraw();
+        }
         try {
           this.fail(error());
         }
@@ -160,6 +205,19 @@ const nameNotReady = (fn, name) => (context) => {
         : error;
     })
     : answer;
+};
+
+// solid's resolve() isn't there on a server, so a hook that read a loading memo is asked again once it has loaded
+const askAgain = (ask) => {
+  try {
+    return ask();
+  }
+  catch (error) {
+    if (!(error instanceof NotReadyError)) {
+      throw error;
+    }
+    return Promise.resolve(error.source).then(() => askAgain(ask));
+  }
 };
 
 // the router state solid has on screen, which trails what the router last wrote
@@ -191,6 +249,12 @@ class Screen {
         fn();
         return end;
       }));
+  }
+
+  // a slot for the page of a router that starts before its RouterView is there
+  hold() {
+    this.top = new Slot();
+    this.top.isWaiting = true;
   }
 
   // resolves once what was written is on screen. solid holds a whole update back while something it shows is
@@ -308,6 +372,9 @@ export class SolidRouter extends ReactiveRouter {
     const question = { route };
     signal?.addEventListener('abort', () => question.waiting?.reject(signal.reason), { once: true });
     return (context) => {
+      if (isServer) {
+        return askAgain(() => fn(context));
+      }
       // a navigation calls identity outside any reaction, so solid's resolve() waits for the memo instead
       if (!running) {
         question.asking = context.signal;
@@ -347,10 +414,25 @@ export class SolidRouter extends ReactiveRouter {
     return untrack(fn);
   }
 
+  // solid's server build keeps no signal going, so a test under plain node would wait or fail without a word
+  // renderPage() has made a place for the page by now
+  async start(options) {
+    if (isServer && !this.screen.top) {
+      throw new Error(
+        "start: this is Solid's server build. In a test, run node with `--conditions=browser`. On a server, call renderPage() from '@nav-router/solid/server'",
+      );
+    }
+    return super.start(options);
+  }
+
   batch(fn) {
     const result = fn();
+    if (isServer) {
+      return result;
+    }
     const shown = this.screen.whenShown();
     this.flush();
+    this.hydrating?.takeOver?.(this.screen.top);
     return shown.then(() => result);
   }
 
@@ -397,9 +479,29 @@ const leave = (router, slot) => {
 // what a RouterView shows. it starts the router as it mounts, and stops it as it is taken away
 const showPages = (router) => {
   const { screen } = router;
+  // hydrate() or renderPage() has started it, and its page waits here
+  if (screen.top?.isWaiting && (isServer || router.navigator.attached)) {
+    const { top } = screen;
+    // a server may render it again, once what is around it has loaded
+    top.isWaiting = isServer;
+    // a server's render ends before the router's page has been read
+    if (!isServer) {
+      onCleanup(() => leave(router, top));
+    }
+    return top.take(router);
+  }
+
   const slot = new Slot();
+  // a server's page and no hydrate(): nobody can say whose it is
+  if (isHydrating()) {
+    slot.redraw();
+  }
   // before the app's own effects, so one that navigates finds the router started
   createRenderEffect(noop, () => {
+    // solid runs this on a server too
+    if (isServer) {
+      return;
+    }
     const { top } = screen;
     if (!router.navigator.attached) {
       screen.top = slot;

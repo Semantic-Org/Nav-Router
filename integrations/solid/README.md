@@ -79,7 +79,6 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 - **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
 - **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app. Have it answer not found: `notFound: { path: '/*', data: ({ notFound }) => notFound() }`, with the page to show in `statusViews: { notFound: NotFound }` on the router. The rest of the path is `params['*']`.
-- **No server rendering yet.** It renders in the browser only for now.
 - **Props.** Every component is handed `params`, `query`, `data`, `user`, `page`, `route` and `router`, and they are live. Read them where you use them, as `props.params.id`, and don't destructure them. `({ data }) => ...` keeps the data it first had, and a layout written `({ children }) => ...` never shows the next page.
 - **Layouts.** The view is `props.children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it. Read it in JSX: read in an event handler, or copied there with `{ ...props }`, it is made once more with nothing to dispose of it, and Solid says `NO_OWNER_BOUNDARY`.
@@ -142,6 +141,79 @@ render(
 - **Starting and stopping.** It starts the router before the `onSettled` of any component beside it, and stops it when it is removed. Put back, it shows the page of the address then.
 - **A header beside it** can use `href()`, `navigate()` and `isActive()` from its first render. `app.page` is `null` until the first page is ready.
 
+## Rendering on a server
+
+Every request needs a router of its own, so put yours in a function that both sides import, and compile with `solid({ ssr: true })` in your Vite config:
+
+```jsx
+// app.jsx
+import { createRouter } from '@nav-router/solid';
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({ mount: '#app', identity: user, layout: Layout, index, routes });
+```
+
+`renderPage()` answers with the HTML, the data it was made from, and what belongs in the `<head>`:
+
+```js
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/solid/server';
+import { createApp } from './app.jsx';
+import { readSession } from './session.js';
+
+const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const { status, location, title, head, html, data } = await renderPage(request.url, () => createApp({ user }));
+  if (location) {
+    response.writeHead(status, { location }).end();
+    return;
+  }
+  // a < in the data could end the script it is in
+  const page = JSON.stringify({ data, user }).replaceAll('<', '\\u003c');
+  // the page and its data are this person's, so no cache may hand them to another
+  response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' });
+  response.end(`<!doctype html>
+<head>${head}<title>${escape(title)}</title></head>
+<body>
+<div id="app">${html}</div>
+<script type="application/json" id="page">${page}</script>
+<script type="module" src="/client.js"></script>
+</body>`);
+}).listen(3000);
+```
+
+In the browser `hydrate()` takes the place of `start()`. Solid keeps the HTML, and the data isn't loaded again:
+
+```js
+// client.js
+import { hydrate } from '@nav-router/solid/hydrate';
+import { createApp } from './app.jsx';
+
+const { data, user } = JSON.parse(document.getElementById('page').textContent);
+await hydrate(createApp({ user }), { data });
+```
+
+- **Inside a Solid app of your own.** Leave `mount` out of the router and give the server the app around it: `renderPage(url, createApp, { shell: (app) => <Shell app={app} /> })`. In the browser, start the router first, and then Solid:
+
+```jsx
+import { hydrate as hydrateRoot } from '@solidjs/web';
+
+const app = createApp({ user });
+await hydrate(app, { data, mount: false });
+hydrateRoot(() => <Shell app={app} />, document.getElementById('app'));
+```
+
+- **`head`** goes in every page, before the HTML. It is Solid's hydration script, and any tag a page wrote with `useHead()`.
+- **Async memos.** The server waits for what a page reads, under a `<Loading>` or not, and the browser is handed the value and doesn't ask again.
+- **Solid's own `lazy()`** inside a page needs Solid's asset manifest: `import manifest from 'virtual:solid-manifest'`, and `renderPage(url, createApp, { manifest })`. A route's view with the router's `lazy()` needs nothing.
+- **Give both sides the same user**, as above. Solid doesn't compare a page with the HTML it takes over. If the browser finds nobody signed in, a page with a `permission` or a `redirect` is replaced by the right one. A page with no guard keeps what the server drew, `<Show when={props.user}>` and `Hello {props.user.name}` alike.
+- **Errors.** A view that throws goes to `onError` whole, and Solid takes the message out of what it sends. `status` is `500`, the error view is in the HTML, and the browser renders the page new. Solid 2.0.4 and before say nothing of an error under a `<Loading>`, and `status` stays `200`.
+- **Hooks.** `onCreated`, `onUpdated`, `onDestroyed` and `onRender` wait for the browser, and so does `onSettled`. A component's own body runs on both sides.
+- **Data goes through JSON.** A `Date` that `data()` returns is a string in the browser. A signal read only in `data()` isn't followed until that route loads in the browser.
+
 ## Solid 1
 
 Import from `@nav-router/solid/1`, on Solid 1.8.6 or later. Routes, layouts, slots and links are written as above.
@@ -179,6 +251,7 @@ const Member = (props) => {
 What differs from Solid 2:
 
 - **`RouterView`** comes from `@nav-router/solid/1` too, `render` from `solid-js/web`, and it starts the router before any `onMount`.
+- **On a server** it needs Solid 1.9.16 or later, and `renderPage()` stops with an error on an older one. Import from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`, and `hydrate` for a root of your own from `solid-js/web`. Put every resource under a `<Suspense>`. Solid 1 doesn't wait for one that has none, and leaves its place empty in the browser too. An error's message is in what it sends when a resource fails.
 - **The build.** JSX is compiled by `vite-plugin-solid`. If the build stops with an error about `@solidjs/web`, an import is missing its `/1`.
 - **A resource that is still loading** reads as `undefined`. A guard or a `data` function that reads one runs with `undefined` first, and again once it has loaded. For a session, return its promise from `identity`: `identity: () => fetchSession()`. Every guard waits for it.
 - **A view's own data.** The new page shows at once, with `undefined` where the resource goes. Put a `<Suspense>` around it to show a fallback.
