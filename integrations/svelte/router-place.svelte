@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import Outlet from './outlet.svelte';
-  import { after, places } from './state.js';
+  import { after, places, shells } from './state.js';
 
   let { router } = $props();
 
@@ -70,8 +70,20 @@
           queueMicrotask(() =>
             untrack(() => {
               if (places.get(ownedRouter) === owned && owned.owner.peek() === self) {
-                ownedRouter.stop();
-                places.set(ownedRouter, null);
+                // a hidden RouterView stops the router without unmounting an outer shell owned by hydrate({ shell })
+                const shellApp = shells.get(ownedRouter);
+                if (shellApp) {
+                  shells.delete(ownedRouter);
+                }
+                try {
+                  ownedRouter.stop();
+                }
+                finally {
+                  if (shellApp) {
+                    shells.set(ownedRouter, shellApp);
+                  }
+                  places.set(ownedRouter, null);
+                }
               }
             })
           );
