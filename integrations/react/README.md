@@ -184,5 +184,6 @@ hydrateRoot(document.getElementById('app'), <App router={app} />);
 - **Status.** `page.status` is 200, 302 with a `location`, 403, 404 or 500, from your guards, `notFound()` and what fails. The not-found, forbidden and error views are in `page.html`.
 - **Data.** The `data` functions of the page the server sent don't run again in the browser. What they return is sent as JSON, so a `Date` arrives as a string.
 - **Private pages need a guard.** The browser takes a page over as the server drew it. When a guard answers differently there, because a session has ended, the server's page is cleared and the browser's own is drawn.
+- **"Hydration failed", naming `<router-view>`.** In an app with a `<RouterView>`, this is how the server's page is cleared when the browser's is another one. There is nothing to fix. Without `<router-view>` in the message it is a real mismatch in your views. In production both are React's error #418.
 - **Suspense.** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error.
 - **Behind a proxy** `request.url` can have another host than the one people see. `page.url` in your views is the URL you pass.
