@@ -1,15 +1,9 @@
-import {
-  each,
-  extend,
-  inArray,
-  isBoolean,
-  isDate,
-  isNumber,
-  isPlainObject,
-  isString,
-} from './internal-helpers/utils.js';
+import { each, extend, inArray, isPlainObject, isString } from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
+
+// what a param or query key is coerced to, by the name a spec may use for it
+const TYPES = { string: String, number: Number, boolean: Boolean, date: Date };
 
 export class Route {
   // brand route
@@ -125,30 +119,19 @@ export class Route {
   }
 
   normalizeSpec(spec) {
-    if (spec === String || spec === Number || spec === Boolean || spec === Date) {
-      return { type: spec, default: undefined, allowed: undefined };
-    }
-    if (isPlainObject(spec)) {
-      const sample = spec.default !== undefined ? spec.default : spec.allowed?.[0];
-      return {
-        type: spec.type ?? this.inferType(sample),
-        default: spec.default,
-        allowed: spec.allowed,
-        validator: spec.validator,
-      };
-    }
+    const options = isPlainObject(spec) ? spec : { [inArray(spec, Object.values(TYPES)) ? 'type' : 'default']: spec };
+    const { type, default: value, allowed, validator } = options;
     return {
-      type: this.inferType(spec),
-      default: spec,
-      allowed: undefined,
+      type: TYPES[type] ?? type ?? this.inferType(value !== undefined ? value : allowed?.[0]),
+      default: value,
+      allowed,
+      validator,
     };
   }
 
   inferType(value) {
-    if (isBoolean(value)) { return Boolean; }
-    if (isNumber(value)) { return Number; }
-    if (isDate(value)) { return Date; }
-    return String;
+    const type = value?.constructor;
+    return inArray(type, Object.values(TYPES)) ? type : String;
   }
 
   isSectionConfig(config) {

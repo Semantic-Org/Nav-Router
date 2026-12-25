@@ -378,10 +378,7 @@ export class Router {
 
       if (segment !== undefined) {
         const coerced = this.coerceValue(segment, spec);
-        if (
-          coerced === null || (spec?.allowed && !inArray(coerced, spec.allowed))
-          || (spec?.validator && !spec.validator(coerced))
-        ) {
+        if (coerced === undefined) {
           return null;
         }
         params[paramName] = coerced;
@@ -389,7 +386,7 @@ export class Router {
         scores.push(
           spec?.allowed
             ? 4
-            : (spec?.validator || (spec?.type && spec.type !== String && spec.type !== 'string') ? 3 : 2),
+            : (spec?.validator || (spec && spec.type !== String) ? 3 : 2),
         );
       }
       else if (spec?.default !== undefined) {
@@ -439,16 +436,7 @@ export class Router {
         continue;
       }
       const spec = leaf.querySpecs[key];
-      if (!spec) {
-        query[key] = toString(rawValue);
-        continue;
-      }
-      const isFlag = (spec.type === Boolean || spec.type === 'boolean') && rawValue === '';
-      const coerced = isFlag ? true : this.coerceValue(rawValue, spec);
-      query[key] = (coerced === null || (spec.allowed && !inArray(coerced, spec.allowed))
-          || (spec.validator && !spec.validator(coerced)))
-        ? spec.default
-        : coerced;
+      query[key] = this.coerceValue(rawValue, spec) ?? spec?.default;
     }
 
     return query;
@@ -464,12 +452,13 @@ export class Router {
     }
   }
 
-  coerceValue(rawValue, spec) {
-    const type = spec?.type ?? String;
-    if (type === Boolean || type === 'boolean') { return toBoolean(rawValue); }
-    if (type === Number || type === 'number') { return toNumber(rawValue); }
-    if (type === Date || type === 'date') { return toDate(rawValue); }
-    return toString(rawValue);
+  // a value of the url as its spec reads it, a String with no spec, or undefined where the spec refuses it
+  coerceValue(rawValue, { type = String, allowed, validator } = {}) {
+    const coerce = type === Boolean ? toBoolean : (type === Number ? toNumber : (type === Date ? toDate : toString));
+    const value = type === Boolean && rawValue === '' ? true : coerce(rawValue);
+    return value === null || (allowed && !inArray(value, allowed)) || (validator && !validator(value))
+      ? undefined
+      : value;
   }
 
   // a route by name, a Route, or a literal path. args is one flat bag: a key the route declares as a
@@ -537,7 +526,7 @@ export class Router {
       if (value === undefined || value === null || isEqual(value, spec?.default)) {
         return;
       }
-      const bare = value === true && (spec?.type === Boolean || spec?.type === 'boolean');
+      const bare = value === true && spec?.type === Boolean;
       pairs.push(
         bare
           ? encodeURIComponent(key)
