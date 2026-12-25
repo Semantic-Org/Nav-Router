@@ -43,13 +43,16 @@ interface Context {
 }
 
 export interface HookContext<Name extends string = string> extends Context {
+  url: string;
   data: {};
 }
 export interface DataContext<Name extends string = string> extends Context {
+  url: string;
   data: any;
   notFound(): NotFound;
 }
 export interface TitleContext<Name extends string = string> extends Context {
+  url: string;
   data: any;
   titles: string[];
 }
