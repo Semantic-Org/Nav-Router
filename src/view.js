@@ -51,13 +51,22 @@ export class View {
     return this;
   }
 
-  // reports to onError once and shows the slot's fallback. called from an integration's error handler
-  // the view is destroyed when the next page re-creates it, never inside that handler
+  // true for a failed view or the error view standing in for one, so the next page re-creates it
+  // the error view cannot set failed itself, since layouts hide any slot whose view has failed
+  get retry() {
+    return Boolean(this.failed || this.error);
+  }
+
+  // reports to onError once, shows the slot's fallback, and replaces a non-slot view with the nearest error view
+  // called from an integration's error handler; destroyed outside that handler or when the next page re-creates it
   fail(error) {
     if (!this.failed) {
       this.failed = true;
       this.showFallback();
       this.router.onError(error, this.context);
+      if (!this.ended && !this.slot && this.target && !['error', 'loading'].includes(this.context?.page?.status)) {
+        this.router.showErrorView(this, error);
+      }
     }
   }
 
@@ -71,6 +80,10 @@ export class View {
 
   // a kind ends what it made, then calls this, which takes the view's nodes and place away
   destroy() {
+    if (this.destroyed) {
+      return;
+    }
+    this.destroyed = true;
     for (const node of [...this.nodes, this.startAnchor, this.endAnchor]) {
       node?.remove();
     }

@@ -1216,7 +1216,7 @@ export class Router {
   // the view a status shows at a route: the route's own, or the nearest above that names one, the
   // root's last. null or false on a route is an answer too, and no route above is asked
   getStatusView(route, status) {
-    return route.ancestors.findLast((above) => above.statusViews?.[status] !== undefined)?.statusViews[status];
+    return route?.ancestors.findLast((above) => above.statusViews?.[status] !== undefined)?.statusViews[status];
   }
 
   resolveStatusView(route, status) {
@@ -1381,14 +1381,14 @@ export class Router {
         this.onRouteUpdated(route, this.lifecycleContext(route, page, previous));
       }
       else {
-        // a route that stays re-renders only a failed layout, a failed slot, or a slot taken or given back below it
+        // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
         // the page's own route also updates on any query change, so its slots and layout match its view
-        const { layout, slots } = route.rendered;
+        const { layout, slots, view } = route.rendered;
         const changedSlots = Object.keys(route.slots).filter((slot) =>
           slots[slot]?.failed || route.hasSlotBelow(previous, slot) !== route.hasSlotBelow(page, slot)
         );
         const queryMoved = route === page.route && !isEqual(previous.query, page.query);
-        if (layout?.failed || queryMoved) {
+        if (layout?.retry || view?.retry || queryMoved) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1619,6 +1619,8 @@ export class Router {
   // readers have rendered before onRender and scroll restore. awaited for renderers that commit later
   // returns null when a newer navigation took over mid-commit
   async commitPage(write, event = null) {
+    // an error view still on its way belongs to the page this one replaces
+    delete this.failing;
     let page;
     await this.batch(() => {
       page = write();
@@ -1626,6 +1628,10 @@ export class Router {
       this.notify();
       return rendering;
     });
+    // a framework renders at the end of batch, so a view that threw there queues its error view for right after
+    while (this.failing) {
+      await this.failing;
+    }
     const isStale = () => this.isAborted(event?.signal) || (page.status !== 'loading' && this.page !== page);
     if (isStale()) {
       return null;
@@ -1663,10 +1669,10 @@ export class Router {
   }
 
   // a view that was updated is the same view, unless it answers with the one that took its place.
-  // one that failed to render is made again
+  // one that failed to render, or the error view standing in for it, is made again
   updateView({ rendered, view, placement, context }) {
-    if (rendered.failed) {
-      rendered.destroy();
+    if (rendered.retry) {
+      this.destroyView({ rendered });
       return this.createView({ view, placement, context });
     }
     rendered.context = context;
@@ -1674,7 +1680,51 @@ export class Router {
   }
 
   destroyView({ rendered }) {
+    rendered.ended = true;
     rendered.destroy();
+  }
+
+  // a view that threw gives its place on its route to the nearest error view, outside the handler that caught it
+  showErrorView(failed, error) {
+    if (!this.getStatusView(failed.route, 'error')) {
+      return;
+    }
+    const tracked = Promise.all([this.failing, this.resolveStatusView(failed.route, 'error')])
+      .then(
+        ([, view]) =>
+          view && !failed.ended && this.batch(() => {
+            const rendered = failed.route.rendered;
+            const key = rendered?.view === failed ? 'view' : (rendered?.layout === failed ? 'layout' : null);
+            if (failed.ended || (!key && this.mountView !== failed)) {
+              return;
+            }
+            failed.destroy();
+            const replacement = this.createView({
+              view,
+              placement: failed.placement,
+              context: {
+                ...failed.context,
+                page: { ...failed.context.page, status: 'error', error },
+              },
+            });
+            if (replacement) {
+              replacement.error = error;
+            }
+            if (key) {
+              rendered[key] = replacement;
+            }
+            else {
+              this.mountView = replacement;
+            }
+          }),
+        (cause) => this.onError(cause, failed.context),
+      )
+      .finally(() => {
+        if (this.failing === tracked) {
+          delete this.failing;
+        }
+      });
+    this.failing = tracked;
   }
 
   subscribe(listener) {
