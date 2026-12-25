@@ -165,11 +165,12 @@ export class View {
   // one of them, which projects the host's children by their slot attribute
   findSlotElement() {
     const { ancestors, slot } = this;
-    const selector = slot ? `slot[name="${CSS.escape(slot)}"]` : 'slot:not([name])';
     // a layout that overrides findSlot places its own slots, so a <slot> in its output is ignored
     const layouts = (slot ? ancestors : ancestors.slice(0, 1))
       .filter((layout) => layout.findSlot === View.prototype.findSlot);
     for (const layout of layouts) {
+      // asked for only where a layout has elements, since a server has no CSS
+      const selector = slot ? `slot[name="${CSS.escape(slot)}"]` : 'slot:not([name])';
       for (const node of layout.nodes) {
         const inShadow = !!node.shadowRoot?.querySelector(selector);
         const found = inShadow || node.matches?.(selector) ? node : node.querySelector?.(selector);

@@ -109,11 +109,11 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
 
 const hasViewError = (router) =>
   Boolean(
-    router.mountView?.error
+    router.mountView?.retry
       || router.page?.activeRoutes?.some(({ route }) =>
-        route.rendered?.view?.error
-        || route.rendered?.layout?.error
-        || Object.values(route.rendered?.slots ?? {}).some((slotView) => slotView?.error)
+        route.rendered?.view?.retry
+        || route.rendered?.layout?.retry
+        || Object.values(route.rendered?.slots ?? {}).some((slotView) => slotView?.retry)
       ),
   );
 

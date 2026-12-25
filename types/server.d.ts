@@ -85,7 +85,7 @@ export function prepareServerRouter<AppRouter extends Router<any> = Router<any>>
  * and stopping the router before returning.
  *
  * @param url - Request URL or path to render
- * @param createApp - Per-request router instance or factory returning one
+ * @param createApp - Creates the router for this request. A router in its place is refused
  * @param options - Optional integration hooks (`View`, `prepare`, `render`)
  *
  * @see {@link https://navrouter.dev/api/router/#lifecycle Lifecycle}
