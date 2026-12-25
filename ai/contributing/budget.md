@@ -1,9 +1,9 @@
 ---
 title: Size Budget
 description: The Brotli ceiling on nav-router, the sizes a pull request is read at, and the bundle size rules for this package.
-# lowered from 13,000 B after D6 narrowed @semantic-ui/utils (-872 B), then raised to 12,500 B for 1.0
-ceiling: 12500
-fullCeiling: 13500
+# lowered from 13,000 B after D6 narrowed @semantic-ui/utils (-872 B), raised to 12,500 B for 1.0, and restored to 13,000 B in P3
+ceiling: 13000
+fullCeiling: 13800
 sizes:
   bug sized: 50
   small feature sized: 100
@@ -28,14 +28,14 @@ prose:
 
 ## Package-Specific Thresholds
 
-- **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **12,500 B** (lowered from 13,000 B after D6 narrowed `@semantic-ui/utils`, with headroom for route error views and `location.assign()`/`replace()` document loads).
-- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`) cannot drift ungated. Set to **13,500 B** (raised from 13,000 B in P2 while holding `import { router }` at **12,500 B**).
+- **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **13,000 B** (restored from 12,500 B in P3 strictly for the 1.0 core parallel `data()` cascade with `parent()`, array query specs, cascading `cache` and `invalidate()`, query scroll/focus reset, middle optional segments, kept-layout `page` and `query` updates if in core, `user` reactivity, and navigation timer adjustments; tightens downward at `1.0` tag freeze if `main` settles 100 B or more below 13,000 B).
+- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`, `invalidate`) cannot drift ungated. Set to **13,800 B** (raised from 13,500 B in P3 alongside `ceiling` after moving plugin helper re-exports to `@nav-router/plugins/*`).
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
 
 ## Raising the Ceiling
 
-The 12,500 B ceiling is not permanent, and raising it requires a recorded decision:
+The 13,000 B ceiling is not permanent, and raising it requires a recorded decision:
 
 1. Append a dated entry to [`decisions/project.md`](decisions/project.md) (or [`decisions/package.md`](decisions/package.md) if tied to an API/architecture ruling) with:
    - The measured Brotli breakdown and why the bytes cannot live in an opt-in plugin.
