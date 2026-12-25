@@ -113,6 +113,27 @@ export function LoadingBadge() {
 `useRouter(read)` compares snapshots with `Object.is`. Return a primitive or an existing object reference like `r.pending` rather than building a fresh `{ ... }` literal inside the selector.
 :::
 
+### Bind a search field to the query
+
+React puts a controlled field back to its `value` after every event. The `query` prop belongs to the page on screen and changes once `data` has loaded, so a field bound to it loses the letters typed until then. Bind the field to the address the router is on its way to, and write it with [`update()`](/api/update/):
+
+```jsx title="Search.jsx"
+import { update, useRouter } from '@nav-router/react';
+
+export function Search() {
+  const q = useRouter((r) => (r.pending ?? r.current)?.query.q) ?? '';
+  return (
+    <input
+      type="search"
+      value={q}
+      onChange={(event) => update({ q: event.target.value || undefined })}
+    />
+  );
+}
+```
+
+`r.pending` is there from the letter until its `data` has loaded, and `r.current` is the address the browser shows. `r.current` alone isn't enough, since the URL can wait for `data` too. With `defaultValue={query.q}` no letter is lost either, but a link that clears the filter leaves the old text in the field.
+
 ## Per-view error isolation
 
 In a plain React tree, an uncaught error during render unmounts the entire root. `@nav-router/react` wraps every rendered view and layout in its own error boundary:
