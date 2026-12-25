@@ -4,7 +4,7 @@ kind: class
 lede: Matches URLs against your routes and renders the active page.
 import: import { router, Router } from 'nav-router'
 size: core
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 :::entry
@@ -65,11 +65,11 @@ await app.start();
 ```tsx for="solid" label="app.tsx"
 import { router } from '@nav-router/solid';
 
-function AppLayout() {
+function AppLayout(props) {
   return (
     <>
       <nav><a href="/">Home</a></nav>
-      <main><slot /></main>
+      <main>{props.children}</main>
     </>
   );
 }

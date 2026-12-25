@@ -4,7 +4,7 @@ kind: plugin
 lede: "Prompts before leaving a page with unsaved edits across in-app navigation and tab close."
 import: import '@nav-router/plugins/confirm-leave'
 size: confirm-leave
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Usage
@@ -30,7 +30,12 @@ const app = router({
           { signal: abortSignal },
         );
       },
-      view: () => '<form><textarea name="body"></textarea></form>',
+      view: () => {
+        const form = document.createElement('form');
+        form.innerHTML = '<textarea name="body"></textarea>';
+        form.addEventListener('input', () => { dirty = true; });
+        return form;
+      },
     },
   ],
 });
@@ -97,6 +102,8 @@ Guards receive `from`, `destination`, `navigationType`, `event`, and `router` (p
 - **A non-empty string** — pass the message to [`confirm`](#settings) (`window.confirm` by default) and cancel if declined.
 - **`false`** — block navigation silently (or trigger the browser's prompt on tab close).
 - **A `Promise`** resolving to any of the above — pauses link and history navigation until resolved.
+
+`confirm` has to answer yes for the navigation to go ahead, and any other answer keeps the page. On a link click or Back/Forward, a guard or a `confirm` that throws keeps the page too, and the error goes to `onError` once.
 
 :::note[Closing or reloading the tab]
 Browsers require `beforeunload` checks to run synchronously and display their own dialog text. Return a string or `false` synchronously when work is unsaved, and use [`confirm`](#settings) if you want an async custom modal for in-app navigation.

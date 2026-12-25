@@ -1,7 +1,7 @@
 ---
 title: Guards and redirects
 lede: This guide covers how to redirect routes before they commit and protect pages with user permissions.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Redirecting routes
@@ -41,16 +41,17 @@ Route guards and `data` functions read the active user from `router.user` and pa
 ```js title="app.js"
 import { router } from 'nav-router';
 
+const session = fetch('/api/session').then((res) => (res.ok ? res.json() : null));
+
 const app = router({
   mount: '#app',
   signInRoute: 'sign-in',
-  async identity({ signal }) {
-    const res = await fetch('/api/session', { signal });
-    return res.ok ? res.json() : null;
-  },
+  identity: () => session,
   routes,
 });
 ```
+
+`identity` is called on every navigation, including each change [`update()`](/api/update/) makes to the URL. Return a value you have kept, as `session` is here, and not a new request.
 
 When you manage sessions client-side without `identity`, assign `app.user` directly after signing in or out and navigate where the user should go next:
 
@@ -64,8 +65,12 @@ app.user = null;
 app.navigate('sign-in');
 ```
 
-:::for[solid]
-In `@nav-router/solid`, `app.user` is a reactive signal. Setting `app.user = null` re-runs active `permission` guards on the current page immediately, redirecting or showing `statusViews.forbidden` in place.
+:::for[core react preact]
+Assigning `app.user` changes nothing on screen by itself. To apply it where the user already is, call [`reload()`](/api/router/#reload) in place of `navigate()`.
+:::
+
+:::for[solid vue svelte preact]
+In the Solid, Vue, and Svelte packages, and in Preact with signals, `app.user` is reactive. Setting `app.user = null` re-runs active `permission` guards on the current page immediately, redirecting or showing `statusViews.forbidden` in place.
 :::
 
 ## Protecting routes with `permission`
@@ -176,6 +181,8 @@ const app = router({
 });
 ```
 
+Inside `router({ ... })`, a guard or a redirect reads the user and the router from its argument, as these do. In TypeScript, reading `app` there is an error, because `app` is still being typed.
+
 When a `permission` check returns a falsy value, the outcome depends on whether the user is signed in:
 
 - **Signed out (`!router.user`) with `signInRoute` set** — redirects before commit to `signInRoute` with `?returnTo=` carrying the requested URL (such as `/sign-in?returnTo=%2Fbilling`).
@@ -200,6 +207,6 @@ if (canAccess('billing', { org: 'acme' })) {
 `canAccess()` checks `permission` on the target route and every ancestor section above it:
 
 - **Synchronous guards** return a `boolean` immediately, so you can call `canAccess()` directly inside templates and JSX conditionals.
-- **Async guards** return a `Promise<boolean>` when any `permission` function in the chain returns a promise.
+- **Async guards** return a `Promise<boolean>` when any `permission` function in the chain returns a promise. A promise is truthy, so an `if` takes it for a yes. Await it, or keep the guards behind menu links synchronous.
 
 Try switching roles and testing `returnTo` redirects in the live [Guards and sign-in example](/examples/guards/).

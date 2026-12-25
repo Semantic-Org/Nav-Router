@@ -1,7 +1,7 @@
 ---
 title: Installation
 lede: This guide covers how to install `nav-router` with a package manager or load it in the browser with an import map.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Install packages
@@ -25,11 +25,11 @@ Plain DOM rendering (`DomView`) is built into `nav-router` — no extra adapter 
 :::
 
 :::for[react]
-`@nav-router/react` requires `react` and `react-dom` `19` or later as peer dependencies. Import `router` and `useRouter` from `@nav-router/react`; it also re-exports every helper from `nav-router`.
+`@nav-router/react` requires `react` and `react-dom` `18` or later as peer dependencies. Import `router` and `useRouter` from `@nav-router/react`; it also re-exports every helper from `nav-router`.
 :::
 
 :::for[solid]
-`@nav-router/solid` requires `solid-js` `1.9` or later as a peer dependency. Import `router` from `@nav-router/solid`; it also re-exports every helper from `nav-router`.
+`@nav-router/solid` requires `solid-js` and `@solidjs/web` `2.0` or later as peer dependencies. Import `router` from `@nav-router/solid`; it also re-exports every helper from `nav-router`.
 :::
 
 ## Optional plugins
@@ -66,13 +66,34 @@ To run directly in the browser without a build step, map `nav-router` in a `<scr
 <script type="module" src="./app.js"></script>
 ```
 
+## TypeScript
+
+Types ship with the packages. Tell them which router is yours, and `href()`, `navigate()`, and `isActive()` accept only the route names that exist, with the right params:
+
+```ts title="app.ts"
+import { router } from 'nav-router';
+
+export const app = router({
+  mount: '#app',
+  routes,
+});
+
+declare module 'nav-router' {
+  interface Register {
+    router: typeof app;
+  }
+}
+```
+
+The module to declare is always `'nav-router'`, whichever package you import `router` from. The full types need TypeScript 6.0 or later.
+
 ## Browser support
 
 `nav-router` builds on the web platform's [Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API) (`window.navigation`), which is baseline across modern browsers:
 
-- **Chrome and Edge** — 102+
+- **Chrome and Edge** — 105+
 - **Firefox** — 147+
-- **Safari** — 26+
+- **Safari and iOS** — 26.4+
 
 In older browsers without `window.navigation`, `app.start()` still matches and renders the initial URL, while `<a href>` clicks and `navigate()` fall back to standard full-page browser loads. To gate client-side navigation features explicitly, check `'navigation' in window`:
 

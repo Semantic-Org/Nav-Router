@@ -1,15 +1,15 @@
 ---
 title: '@nav-router/react'
-lede: Renders React 19 components as route views and nested layouts with synchronous navigation commits.
+lede: Renders React 18 and 19 components as route views and nested layouts with synchronous navigation commits.
 import: import { router, useRouter } from '@nav-router/react'
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ```bash
 npm install nav-router @nav-router/react
 ```
 
-Requires `nav-router` (`^0.1.0`), `react` (`>=19`), and `react-dom` (`>=19`) as peer dependencies.
+Requires the same version of `nav-router`, and `react` (`>=18`) and `react-dom` (`>=18`), as peer dependencies.
 
 `@nav-router/react` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` with `reactRouter`.
 
@@ -46,6 +46,7 @@ function TeamPage({ data, params }) {
 const app = router({
   mount: '#app',
   layout: AppLayout,
+  slots: { sidebar: null },
   routes: [
     {
       name: 'team',
@@ -85,7 +86,7 @@ Inherits all [`Router`](/api/router/) properties and methods.
 useRouter(read)
 ```
 
-Subscribes a component to the active router via `useSyncExternalStore` and re-renders whenever the value returned by `read(router)` changes (`Object.is`).
+Subscribes a component to the active router via `useSyncExternalStore` and re-renders whenever the value returned by `read(router)` changes.
 
 Use `useRouter()` inside persistent layouts or standalone components (such as nav links or loading bars) that subscribe to URL or `pending` state without re-rendering parent layouts.
 
@@ -126,8 +127,8 @@ export function LoadingBar() {
 ```
 :::
 
-:::warning[Return stable selector values]
-`useSyncExternalStore` compares snapshots with `Object.is`. Return a primitive (`Boolean(r.pending)`, `isActive('team')`) or an existing router reference (`r.user`, `r.page`) rather than a fresh `{ ... }` object or `[...]` array literal on every call, which triggers an infinite re-render loop.
+:::tip[Returning an object or array]
+`read` can return a new `{ ... }` object or `[...]` array on every call. One whose keys hold the same values as the last (`Object.is`) doesn't re-render the component. The comparison is one level deep, so a new object nested inside counts as a change.
 :::
 
 ## View adapter
@@ -144,4 +145,5 @@ class ReactView extends View
 - **Component props** — Passes `params`, `query`, `data`, `user`, `page`, `route`, `router`, `signal`, and `activeRoutes` as props.
 - **Children and named slots** — Passes child views to parent layouts as `children`, or as named props matching `route.slots` (such as `sidebar`). React Context providers in a layout wrap every nested view below it, and navigating between child pages only re-renders the changed slot.
 - **Error boundaries** — Isolates render errors per view, forwarding them to `router.onError(error, context)` while keeping parent layouts mounted.
+- **Suspense** — A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
 :::

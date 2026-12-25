@@ -1,7 +1,7 @@
 ---
 title: Your first router
 lede: This guide walks through mounting a router, sharing a layout, linking to named routes, and reading URL parameters.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Build a two-route app
@@ -72,7 +72,7 @@ We will build the team directory from the [Your first router](/examples/first-ro
    ```tsx for="solid" label="routes.tsx"
    import { href } from '@nav-router/solid';
 
-   function Layout() {
+   function Layout(props) {
      return (
        <>
          <header>
@@ -80,7 +80,7 @@ We will build the team directory from the [Your first router](/examples/first-ro
            <a href={href('member', { userId: 'ada' })}>Ada</a>
            <a href={href('member', { userId: 'mo' })}>Mo</a>
          </header>
-         <main><slot /></main>
+         <main>{props.children}</main>
        </>
      );
    }

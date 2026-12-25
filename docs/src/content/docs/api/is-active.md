@@ -3,7 +3,7 @@ title: isActive()
 kind: function
 lede: Checks whether a route matches the committed URL or one of its active parent sections.
 import: import { isActive, isCurrent } from 'nav-router'
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 :::entry
@@ -127,7 +127,7 @@ export function TeamNav(props: { org: string }) {
     <nav>
       <a
         href={href('team', { org: props.org })}
-        classList={{ active: isActive('team', { org: props.org }) }}
+        class={{ active: isActive('team', { org: props.org }) }}
         aria-current={isCurrent('team', { org: props.org }) ? 'page' : undefined}
       >
         Overview

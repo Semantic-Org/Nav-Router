@@ -13,7 +13,7 @@ import { PLUGINS } from './plugins.js';
 // the shape is a sketch until the integrations settle
 const FRAMEWORK_GUIDES = {
   core: [['Views and slots', 'dom-views'], ['Web components', 'web-components']],
-  react: [['Quickstart', 'quickstart'], ['Components and hooks', 'components']],
+  react: [['Quickstart', 'quickstart'], ['Components and hooks', 'components'], ['Testing', 'testing']],
   preact: [['Quickstart', 'quickstart'], ['Components and hooks', 'components']],
   solid: [['Quickstart', 'quickstart'], ['Views and props', 'views'], ['Reactive state', 'state']],
   vue: [['Quickstart', 'quickstart'], ['Components and composables', 'components']],
@@ -28,7 +28,14 @@ const FRAMEWORK_API = {
     '#reactview',
     true,
   ]],
+  preact: [['PreactRouter', '#preactrouter', true], ['useRouter()', '#userouter', true], [
+    'PreactView',
+    '#preactview',
+    true,
+  ], ['SignalsRouter', '#signalsrouter', true]],
   solid: [['SolidRouter', '#solidrouter', true], ['SolidView', '#solidview', true]],
+  vue: [['VueRouter', '#vuerouter', true], ['VueView', '#vueview', true]],
+  svelte: [['SvelteRouter', '#svelterouter', true], ['SvelteView', '#svelteview', true]],
 };
 
 // a section's or group's name is one of the interface's words (nav.… in content/strings.json): name

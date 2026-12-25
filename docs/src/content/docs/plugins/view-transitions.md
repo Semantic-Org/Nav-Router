@@ -4,7 +4,7 @@ kind: plugin
 lede: "Wraps settled page renders in `document.startViewTransition()` so outgoing and incoming views animate with CSS."
 import: import '@nav-router/plugins/view-transitions'
 size: view-transitions
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Usage
@@ -59,11 +59,11 @@ await app.start();
 import '@nav-router/plugins/view-transitions';
 import { router } from '@nav-router/solid';
 
-function Layout() {
+function Layout(props) {
   return (
     <>
       <header class="site-header"><a href="/projects">Projects</a></header>
-      <main><slot /></main>
+      <main>{props.children}</main>
     </>
   );
 }
