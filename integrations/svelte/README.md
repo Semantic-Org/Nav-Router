@@ -106,7 +106,7 @@ const app = createApp();
 await hydrate(app, { data: window.__NAV_DATA__ });
 ```
 
-With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ shell: App }` to `renderPage()` on the server, and on the client call `await hydrate(app, { data, mount: false })` before `svelteHydrate(App, { target })`. What `data()` returns must survive JSON serialization; external signals read only inside `data()` start tracking on the next navigation or `reload()`.
+With an outer `App.svelte` shell containing `<RouterView {router} />`, pass `{ shell: App }` to `renderPage()` on the server, and on the client call `await hydrate(app, { data, mount: false })` before `svelteHydrate(App, { target })`. What `data()` returns must survive JSON serialization; external signals read only inside `data()` start tracking when that route next loads, or on `reload()`.
 
 ## TypeScript
 
