@@ -548,7 +548,8 @@ export class Router {
     const { searchParams } = new URL(url);
     const whole = {};
     each(query, (value, key) => {
-      whole[key] = route.querySpecs[key] ? value : searchParams.getAll(key);
+      const values = searchParams.getAll(key);
+      whole[key] = values.length > 1 && !route.querySpecs[key] ? values : value;
     });
     return whole;
   }
@@ -825,7 +826,7 @@ export class Router {
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
     // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
-    // before the answer came, as a reload() after signing out can be
+    // before the answer came, as a reload() after signing out can be. it waits for an answer on its way
     if (!isQueryOnly) {
       unanswered.add(this);
     }
@@ -833,7 +834,8 @@ export class Router {
       matched,
       settled: false,
       redirected: null,
-      identity: identity ?? (unanswered.has(this) ? this.resolveIdentity(navigation) : Promise.resolve()),
+      identity: identity
+        ?? (unanswered.has(this) || this.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
     };
     work.guards = work.identity.then(() => {
       if (!this.isAborted(navigation.signal)) {
@@ -1630,7 +1632,7 @@ export class Router {
       this.mountView = this.createView({
         view: page.view,
         placement: { parent: null, slot: undefined },
-        context: this.root.viewContext(page, page.unresolvedRoutes?.[0]?.route),
+        context: this.root.viewContext(page),
       });
     }
   }
