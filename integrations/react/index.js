@@ -17,6 +17,7 @@ const rootViews = new Set();
 let endedViews = null;
 
 // what a router's top view goes in while a RouterView shows it, in an app that has its own react root
+// null once the RouterView was taken away
 const places = new WeakMap();
 
 // the top view's component. its layout effect fires once the root's render is on screen
@@ -186,14 +187,17 @@ export class ReactView extends View {
 }
 
 // commits a page in one flushSync however many views changed, and waits until it is on screen
-// the views that ended with it leave their slots after
+// the views that ended with it leave their slots after. without flushSync a page with no layout
+// would leave the screen before the next one is drawn, and a test's act() would wait for a commit
+// that waits for act()
 export class ReactRouter extends Router {
   static View = ReactView;
 
   // the helpers read this router before it starts, for a header that renders beside its RouterView
   constructor(options) {
     super(options);
-    if (!getRouter()?.navigator?.attached) {
+    const current = getRouter();
+    if (!current || places.get(current) === null) {
       setRouter(this);
     }
   }
@@ -203,6 +207,29 @@ export class ReactRouter extends Router {
     if (getRouter() === this) {
       tellReaders();
     }
+  }
+
+  // a header beside a RouterView is still there, so the helpers go on reading the router it had
+  stop() {
+    super.stop();
+    if (places.get(this)) {
+      setRouter(getRouter() ?? this);
+      tellReaders();
+    }
+  }
+
+  // a navigation that is overtaken while its loading view is up gives the standing page back, and the
+  // browser reports it inside the call to navigate(). react can't flush if that call is in an effect
+  // or a render, so the page goes back a microtask later, unless the router has stopped or moved on
+  async commitPage(write, event) {
+    const { page } = this;
+    if (page && !event) {
+      await null;
+      if (this.page !== page) {
+        return null;
+      }
+    }
+    return super.commitPage(write, event);
   }
 
   async batch(fn) {
@@ -232,7 +259,7 @@ const leavePlace = (router) => {
   const place = places.get(router);
   if (place) {
     router.stop();
-    places.delete(router);
+    places.set(router, null);
     rootViews.delete(place);
     // a page still suspended is waited for no longer
     place.shown();
@@ -254,7 +281,7 @@ export const RouterView = ({ router }) => {
     if (isPlace()) {
       return;
     }
-    if (router.navigator.attached && !places.has(router)) {
+    if (router.navigator.attached && !places.get(router)) {
       throw new Error('RouterView: it starts the router itself, so remove the call to start()');
     }
     // the same router in another RouterView moves here
@@ -275,9 +302,6 @@ export const RouterView = ({ router }) => {
       Promise.resolve().then(() => {
         if (mounted.current !== router && isPlace()) {
           leavePlace(router);
-          // a header that is still there goes on using the helpers
-          setRouter(getRouter() ?? router);
-          tellReaders();
         }
       });
     };
