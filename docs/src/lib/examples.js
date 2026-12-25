@@ -8,12 +8,6 @@ const SANDBOX = `import { Router } from 'nav-router';
 
 Router.defaults.base = new URL('.', import.meta.url).pathname.replace(/\\/$/, '');
 
-// the preview's address bar knows the first page by its slash, which a link to it leaves out
-const { prependBase } = Router.prototype;
-Router.prototype.prependBase = function(path) {
-  return path === '/' ? \`\${this.config.base}/\` : prependBase.call(this, path);
-};
-
 // an error the router caught is told under the preview as well, and not in the console alone
 Router.defaults.onError = (error) => reportError(error);
 `;
