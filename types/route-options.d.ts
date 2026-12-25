@@ -34,6 +34,8 @@ export interface Reads {
   data: unknown;
   /** The data of the routes above it alone, which is what `parent()` gives its own `data` function. */
   dataAbove: unknown;
+  /** The data of the route alone, which is what its `cache` function is shown of the last load. */
+  dataOwn: unknown;
   /** The names of the slots the route gives a view of its own. A framework's layout is handed each filled slot as a prop. */
   slots: PropertyKey;
   /** Every named route of the router. */
@@ -50,6 +52,7 @@ export interface AnyReads extends Reads {
   query: Record<string, any>;
   data: any;
   dataAbove: any;
+  dataOwn: any;
   slots: never;
   routes: any;
 }
@@ -65,6 +68,7 @@ export interface RootReads<Tree = unknown> extends Reads {
   query: {};
   data: {};
   dataAbove: {};
+  dataOwn: {};
   slots: never;
   routes: RoutesOf<Tree>;
 }
@@ -81,6 +85,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   query: QueryOf<MatchingOf<Options, Above['matching']>>;
   data: Shown<Above['data'] & DataOf<Options, Returned>>;
   dataAbove: Above['data'];
+  dataOwn: DataOf<Options, Returned>;
   slots: Options extends { slots: infer Slots } ? keyof Slots : never;
   routes: RoutesOf<Tree>;
 }
@@ -434,8 +439,8 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
     params: Read['params'];
     /** The query it was loaded for. */
     query: Read['query'];
-    /** What its `data` function returned. */
-    data: Record<string, any>;
+    /** What its own `data` function returned, with its promises settled. The data of the routes above is not in it. */
+    data: Read['dataOwn'];
     /** The user it was loaded for. */
     user: RegisteredUser;
     /** The whole URL it was loaded for. */

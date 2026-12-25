@@ -198,6 +198,7 @@ interface NamedReads<Name extends RouteName> extends Reads {
   query: 0 extends 1 & Name ? Record<string, any> : Query<Name>;
   data: 0 extends 1 & Name ? any : Data<Name>;
   dataAbove: 0 extends 1 & Name ? any : Info<Name, 'dataAbove'>;
+  dataOwn: 0 extends 1 & Name ? any : Info<Name, 'dataOwn'>;
   slots: 0 extends 1 & Name ? never : Info<Name, 'slots'> & PropertyKey;
   routes: RegisteredRoutes;
 }
