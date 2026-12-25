@@ -233,11 +233,7 @@ export const toNumber = (value) => {
   }
   if (isString(value)) {
     const trimmed = value.trim();
-    if (trimmed === '') {
-      return null;
-    }
-    const asNumber = Number(trimmed);
-    return Number.isFinite(asNumber) ? normalizeZero(asNumber) : null;
+    return trimmed ? toNumber(Number(trimmed)) : null;
   }
   return null;
 };
@@ -245,11 +241,8 @@ export const toNumber = (value) => {
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
 export const toDate = (value) => {
-  if (isDate(value)) {
-    return Number.isNaN(value.getTime()) ? null : value;
-  }
-  if (isNumber(value) && !Number.isNaN(value)) {
-    const date = new Date(value);
+  if (isDate(value) || isNumber(value)) {
+    const date = isDate(value) ? value : new Date(value);
     return Number.isNaN(date.getTime()) ? null : date;
   }
   if (isString(value)) {
@@ -293,7 +286,7 @@ const DURATION_UNITS = {
 
 export const toDuration = (value) => {
   if (isNumber(value)) {
-    return Number.isFinite(value) ? normalizeZero(value) : null;
+    return toNumber(value);
   }
   if (isString(value)) {
     const match = QUANTITY_RE.exec(value.trim());

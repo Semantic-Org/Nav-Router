@@ -4,6 +4,35 @@ import { IS_ROUTE } from './internal-helpers/identity.js';
 
 // what a param or query key is coerced to, by the name a spec may use for it
 const TYPES = { string: String, number: Number, boolean: Boolean, date: Date };
+const TYPE_LIST = Object.values(TYPES);
+
+const inferType = (value) => (inArray(value?.constructor, TYPE_LIST) ? value.constructor : String);
+
+// a list is a type or a default in brackets, [String] or ['a', 'b'], and what its spec says is said of each item
+const normalizeSpec = (spec) => {
+  const isType = inArray(isArray(spec) ? spec[0] : spec, TYPE_LIST);
+  const options = isPlainObject(spec) ? spec : { [isType ? 'type' : 'default']: spec };
+  const { type: rawType, default: value, allowed, validator, load } = options;
+  const isList = isArray(rawType) || isArray(value);
+  const [type] = [rawType].flat();
+  const [example] = [value ?? [], allowed ?? []].flat();
+  return {
+    type: TYPES[type] ?? type ?? inferType(example),
+    isList,
+    default: isList ? (value ?? []) : value,
+    allowed,
+    validator,
+    load,
+  };
+};
+
+const isSectionConfig = (config) =>
+  Boolean(config.index || config.routes || (config.layout && !config.view && !config.redirect));
+
+const arm = (signal, id, clear) => {
+  signal?.addEventListener('abort', () => clear(id), { once: true });
+  return id;
+};
 
 export class Route {
   // brand route
@@ -65,7 +94,7 @@ export class Route {
         const namedOptions = isString(key) && !childOptions.name
           ? { name: key, ...childOptions }
           : childOptions;
-        if (this.isSectionConfig(namedOptions)) {
+        if (isSectionConfig(namedOptions)) {
           this.section(namedOptions);
         }
         else {
@@ -112,41 +141,10 @@ export class Route {
     const specs = {};
     each(this.ancestors, (ancestor) => {
       each(ancestor[field], (rawSpec, key) => {
-        specs[key] = this.normalizeSpec(rawSpec);
+        specs[key] = normalizeSpec(rawSpec);
       });
     });
     return specs;
-  }
-
-  // a list is a type or a default in brackets, [String] or ['a', 'b'], and what its spec says is said of each item
-  normalizeSpec(spec) {
-    const isType = inArray(isArray(spec) ? spec[0] : spec, Object.values(TYPES));
-    const options = isPlainObject(spec) ? spec : { [isType ? 'type' : 'default']: spec };
-    const { type: rawType, default: value, allowed, validator, load } = options;
-    const isList = isArray(rawType) || isArray(value);
-    const [type] = [rawType].flat();
-    const [example] = [value ?? [], allowed ?? []].flat();
-    return {
-      type: TYPES[type] ?? type ?? this.inferType(example),
-      isList,
-      default: isList ? (value ?? []) : value,
-      allowed,
-      validator,
-      load,
-    };
-  }
-
-  inferType(value) {
-    const type = value?.constructor;
-    return inArray(type, Object.values(TYPES)) ? type : String;
-  }
-
-  isSectionConfig(config) {
-    return Boolean(
-      config.index
-        || config.routes
-        || (config.layout && !config.view && !config.redirect),
-    );
   }
 
   /*******************************
@@ -310,15 +308,11 @@ export class Route {
   }
 
   timeout(fn, ms) {
-    const id = setTimeout(fn, ms);
-    this.abortSignal?.addEventListener('abort', () => clearTimeout(id), { once: true });
-    return id;
+    return arm(this.abortSignal, setTimeout(fn, ms), clearTimeout);
   }
 
   interval(fn, ms) {
-    const id = setInterval(fn, ms);
-    this.abortSignal?.addEventListener('abort', () => clearInterval(id), { once: true });
-    return id;
+    return arm(this.abortSignal, setInterval(fn, ms), clearInterval);
   }
 
   /*******************************
