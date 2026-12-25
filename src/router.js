@@ -85,7 +85,7 @@ export class Router {
     // every error the router meets, a navigation that fails or a view that fails to render, with
     // the context of the route it was met at when there is one. logged, unless the app says otherwise
     onError: (error) => console.error(error),
-    // whether data recomputed outside a navigation moved: a deep compare, since a render costs more
+    // whether data recomputed outside a navigation changed: a deep compare, since a render costs more
     // than the walk. plain data asks it of the whole entry, and a reactive entry asks its cells instead
     dataChanged: (previous, next) => !isEqual(next, previous),
   };
@@ -732,7 +732,7 @@ export class Router {
   }
 
   entryChanged(entry, event) {
-    // a state-only change, such as scroll memory, moves no route and says nothing
+    // a state-only change, such as scroll memory, changes no route and says nothing
     if (event?.navigationType === null) {
       return;
     }
@@ -1009,7 +1009,7 @@ export class Router {
   *******************************/
 
   // the door a hook rides, with what to do should its answer change. nothing here, since plain
-  // data never moves on its own; the reactive scaffold runs the hook again when what it read moves
+  // data never changes on its own; the reactive scaffold runs the hook again when what it read changes
   // and hands each later answer to changed. kind is guard or data: a guard runs every navigation,
   // data only when its route does. a plugin's own hook rides the same door
   evaluateHook(route, fn, context, { kind, changed }) {
@@ -1123,7 +1123,7 @@ export class Router {
       return null;
     }
     const activeRoute = previous.activeRoutes?.find((item) => item.route === route);
-    return activeRoute && !this.keysMoved(route, previous, matched) ? activeRoute : null;
+    return activeRoute && !this.keysChanged(route, previous, matched) ? activeRoute : null;
   }
 
   async runData(matched, navigation) {
@@ -1217,7 +1217,7 @@ export class Router {
   }
 
   // the url as this route sees it: every param and query key in its specs, ancestors' included
-  keysMoved(route, previous, matched) {
+  keysChanged(route, previous, matched) {
     return Object.keys(route.paramSpecs).some((key) => !isEqual(previous.params?.[key], matched.params[key]))
       || Object.keys(route.querySpecs).some((key) => !isEqual(previous.query?.[key], matched.query[key]));
   }
@@ -1426,8 +1426,8 @@ export class Router {
         const changedSlots = Object.keys(route.slots).filter((slot) =>
           slots[slot]?.failed || route.hasSlotBelow(previous, slot) !== route.hasSlotBelow(page, slot)
         );
-        const queryMoved = route === page.route && !isEqual(previous.query, page.query);
-        if (layout?.retry || view?.retry || queryMoved) {
+        const queryChanged = route === page.route && !isEqual(previous.query, page.query);
+        if (layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1474,7 +1474,7 @@ export class Router {
     return route.onDestroyed?.(context);
   }
 
-  // what a moved hook does to the standing page, each the same landing as at navigation
+  // what a hook's later answer does to the standing page, each the same landing as at navigation
 
   async redirectChanged(route, target) {
     const resolved = await target;
@@ -1527,7 +1527,7 @@ export class Router {
     }
     const version = activeRoute.titleVersion = (activeRoute.titleVersion ?? 0) + 1;
     const title = this.titleText(await value);
-    // a navigation settled meanwhile, a newer run landed first, or nothing moved
+    // a navigation settled meanwhile, a newer run landed first, or nothing changed
     if (
       this.page?.activeRoutes !== activeRoutes || activeRoute.titleVersion !== version || title === activeRoute.title
     ) {
@@ -1541,7 +1541,7 @@ export class Router {
   // renders, and anything that read the entry follows on its own. notFound() lands as it does at
   // navigation: the not-found view in place, and the route's entry leaves with it, as the route
   // that returned not-found never has one. so data arriving for a route with no entry enters it as
-  // a fresh navigation would, while an ancestor's data moving on a not-found page only keeps it current
+  // a fresh navigation would, while an ancestor's data changing on a not-found page only keeps it current
   async updateData(route, value) {
     const page = this.page;
     const activeRoutes = page?.activeRoutes;
@@ -1549,7 +1549,7 @@ export class Router {
     if (!activeRoute) {
       // on a not-found page the route that returned it is the first unresolved, and its data arriving is the reload
       const returnedNotFound = page?.status === 'notFound' && page.unresolvedRoutes?.[0]?.route === route;
-      // the standing page is known by its routes: a parent's data moving in the same tick re-reads the
+      // the standing page is known by its routes: a parent's data changing in the same tick re-reads the
       // page from its active routes, which keeps them, while a navigation brings a new one
       if (
         returnedNotFound && (await value) !== NOT_FOUND && this.page?.activeRoutes === activeRoutes
@@ -1560,7 +1560,7 @@ export class Router {
       return;
     }
     const version = activeRoute.version = (activeRoute.version ?? 0) + 1;
-    // the entry left the page, a navigation moved it, or a newer run landed first: checked after every await
+    // the entry left the page, a navigation changed it, or a newer run landed first: checked after every await
     const stale = () => !inArray(activeRoute, this.page?.activeRoutes ?? []) || activeRoute.version !== version;
     const resolved = await value;
     if (stale()) {
@@ -1580,7 +1580,7 @@ export class Router {
     }
   }
 
-  // sets the entry and says whether it moved, one dataChanged compare. the reactive scaffold
+  // sets the entry and says whether it changed, one dataChanged compare. the reactive scaffold
   // writes each key through its cell and lets the cell's equality say
   setRouteData(activeRoute, data) {
     if (!this.config.dataChanged(activeRoute.data, data)) {
@@ -1591,7 +1591,7 @@ export class Router {
   }
 
   // the page re-read from its active routes, which several updates in one tick share, so none of them
-  // writes over another's. data moving tells the moved route and the routes below it at the render
+  // writes over another's. new data tells its route and the routes below it at the render
   // moment, since data flows down. a status landing at the route, a refusal or a not-found, brings
   // its view: the route and those below are no longer on the page, and settle ends them
   async updatePage(route, changes) {
@@ -1619,7 +1619,7 @@ export class Router {
         this.settleRoutes(previous, this.page, { inPlace: true });
       }
       else {
-        each(activeRoutes.slice(index), (moved) => moved.route.update(this.page));
+        each(activeRoutes.slice(index), (activeRoute) => activeRoute.route.update(this.page));
       }
       return this.page;
     });

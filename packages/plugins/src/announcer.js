@@ -7,7 +7,7 @@ const STATUS_WORDS = { forbidden: 'Access denied', notFound: 'Not found', error:
 
 // announces each page through a live region, covering webkit's silence on intercepted navigations.
 // a render during a navigation is announced once it settles, a render of the standing page at once:
-// a guard refusing in place, an error page, or a title that moved on a data re-run, on purpose. the
+// a guard refusing in place, an error page, or a title that changed on a data re-run, on purpose. the
 // initial load, hash jumps and same-title query keystrokes stay quiet
 const defaults = {
   politeness: 'polite',
@@ -71,7 +71,7 @@ proto.commitPage = async function(write, event = null) {
   }
   const announcer = this.ensureAnnouncer();
   const { lastPage } = announcer;
-  const moved = !lastPage || lastPage.route !== page.route || !isEqual(lastPage.params, page.params)
+  const isNewPage = !lastPage || lastPage.route !== page.route || !isEqual(lastPage.params, page.params)
     || event?.navigationType === 'reload';
   announcer.lastPage = { route: page.route, params: page.params };
   const text = String(getSettings(this).format(page) ?? '');
@@ -80,7 +80,7 @@ proto.commitPage = async function(write, event = null) {
     announcer.lastText = text;
     return page;
   }
-  if (!text || (!moved && text === announcer.lastText)) {
+  if (!text || (!isNewPage && text === announcer.lastText)) {
     return page;
   }
   if (this.pending) {

@@ -149,7 +149,7 @@ export class Route {
   // a route's active life is its signal: whatever it stores while active hangs on it, and
   // onDestroyed is where that is released. what it shows lives with it too: its layout, its named
   // slot content and, as the leaf route, the page's view go through the router's seams when it
-  // activates, are told when it or the data above it moves, and are destroyed when it deactivates.
+  // activates, are told when it or the data above it changes, and are destroyed when it deactivates.
   // rendered mirrors those three declarations with what the seams returned, a rendered element or
   // component, and the page they were rendered for
 

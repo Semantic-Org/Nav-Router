@@ -5,7 +5,7 @@ const PROPERTY_PREFIX = /^(og|article|profile|book|fb):/;
 
 // cascades route.meta across the active routes into document.head and formats document.title.
 // meta is a hook on the router's door: evaluated when its route is created or updated, and on a
-// reactive router again when what it read moves, so the tags follow live data. the merge and the
+// reactive router again when what it read changes, so the tags follow live data. the merge and the
 // writes are synchronous at render, off the swap path, and an async answer lands when it resolves.
 // existing static tags are updated in place and restored when a later route clears them
 Router.defaults.formatTitle ??= null;

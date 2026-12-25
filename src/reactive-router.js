@@ -5,11 +5,11 @@ import { Router } from './router.js';
 
 // the scaffolding every reactive provider would otherwise repeat. each hook runs inside the
 // provider's reaction, learning its dependencies on the cascade's first pass without computing
-// twice. when something it read moves, a later run lands the way that hook lands at navigation:
+// twice. when something it read changes, a later run lands the way that hook lands at navigation:
 // a redirect moves the page, a refused permission redirects or shows forbidden, data updates its
 // entry, and a title updates its title. an active route's data is a store with a cell per key, and merged data
-// reads each key through its cell, so a key that moved wakes only the functions that read it, the
-// cell's own equality deciding what moved. a route holds its runs, and a run made while its
+// reads each key through its cell, so a key that changed wakes only the functions that read it, the
+// cell's own equality deciding what changed. a route holds its runs, and a run made while its
 // navigation is in flight belongs to that navigation until it is attached to the route at settle: it ends
 // with the navigation's signal before, and with the route's after. a provider supplies the four
 // primitives below; the fifth, the per-key store, is built from signals unless the provider has a
@@ -103,7 +103,7 @@ export class ReactiveRouter extends Router {
               Moments
   *******************************/
 
-  // identity as a function runs for the router's life, so the user moves on the standing page as it
+  // identity as a function runs for the router's life, so the user changes on the standing page as it
   // does at a navigation, and a guard that read it lands where the navigation's own read would
   async start(options) {
     if (isFunction(this.config.identity)) {
@@ -128,7 +128,7 @@ export class ReactiveRouter extends Router {
   }
 
   // a navigation waits for the read the reaction has in flight, and starts its own when there is none, so
-  // an identity reading nothing reactive, a cookie or a fetch, still moves with the page
+  // an identity reading nothing reactive, a cookie or a fetch, still changes with the page
   // reload() always starts one. in place of the reaction's, it keeps the router's signal, so cancelling
   // the reload doesnt lose the change of user that read was for
   async resolveIdentity(navigation) {
@@ -186,7 +186,7 @@ export class ReactiveRouter extends Router {
     pending.resolve();
   }
 
-  // signing out moves the guard and the identity both, and the app often goes elsewhere as it does.
+  // signing out changes the guard and the identity both, and the app often goes elsewhere as it does.
   // a refusal asks who the user is now, to choose between sign-in and forbidden, and is only for a
   // page that still stands, so it waits for the identity and for a navigation already under way
   permissionChanged(route, allowed) {
@@ -212,7 +212,7 @@ export class ReactiveRouter extends Router {
     throw new Error('ReactiveRouter: a provider supplies `createSignal(value, { equals })`');
   }
 
-  // runs fn(isFirst) now and again whenever what it read moves; returns the dispose
+  // runs fn(isFirst) now and again whenever what it read changes; returns the dispose
   createReaction(fn) {
     throw new Error('ReactiveRouter: a provider supplies `createReaction(fn)`');
   }
@@ -248,7 +248,7 @@ export class ReactiveRouter extends Router {
 
   // the view's context made live, for an integration to render with. params, query, user and page
   // are the router's own cells, so a kept layout's reads stay current without the route being told;
-  // data reads through the active routes' own cells, so one key moving wakes its reader alone; the active routes are
+  // data reads through the active routes' own cells, so one key changing wakes its reader alone; the active routes are
   // the one cell per view, and update is its write, for an integration to hang where its rendered
   // view is told. what it hands the view, props or anything else, is its own word
   liveContext(context) {
@@ -338,20 +338,20 @@ export class ReactiveRouter extends Router {
   }
 
   // every key is written through its cell, whose own equality is the one compare, and what the cell
-  // holds afterwards says whether it moved. the plain mirror is written first so a synchronous
+  // holds afterwards says whether it changed. the plain mirror is written first so a synchronous
   // reaction reads the new value through either door
   setRouteData(activeRoute, data) {
     const previous = activeRoute.data;
-    let moved = false;
+    let changed = false;
     activeRoute.data = data;
     this.batch(() => {
       each({ ...previous, ...data }, (_, key) => {
         const before = activeRoute.store.peek(key);
         activeRoute.store.set(key, data[key]);
-        moved ||= !Object.is(activeRoute.store.peek(key), before);
+        changed ||= !Object.is(activeRoute.store.peek(key), before);
       });
     });
-    return moved;
+    return changed;
   }
 
   /*******************************
@@ -369,7 +369,7 @@ export class ReactiveRouter extends Router {
     const { signal, activeRoutes } = context;
     let first;
     // what the hook sees of the user is live, a getter on its own context, so a guard that read it
-    // runs again when the user moves and a hook that did not read it is left alone
+    // runs again when the user changes and a hook that did not read it is left alone
     const createHookContext = (extra) => {
       const hookContext = { ...context, data: this.getLiveData(activeRoutes), ...extra };
       Object.defineProperty(hookContext, 'user', { get: () => this.user, enumerable: true });
@@ -394,7 +394,7 @@ export class ReactiveRouter extends Router {
       // attached. a later run that throws is a rejected promise, applied as one
       let value;
       try {
-        // on the standing page the address may have moved since the hook last ran, by a key it does not declare
+        // on the standing page the address may have changed since the hook last ran, by a key it does not declare
         value = fn(createHookContext(
           run.attached
             ? { ...this.untrack(() => this.pageFor(this.page)), route, signal: this.getSignal(route) }
