@@ -4,7 +4,7 @@ kind: plugin
 lede: "Adds `sitemap()` to list every route in your router tree for crawlers and static generators."
 import: import '@nav-router/plugins/sitemap'
 size: sitemap
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Usage
@@ -37,7 +37,7 @@ router.sitemap()
 sitemap()
 ```
 
-Walks the route tree in depth-first order and returns an entry object for each node. Also exported directly from `nav-router` (as well as `@nav-router/react` and `@nav-router/solid`) to read the active router.
+Walks the route tree in depth-first order and returns an entry object for each node. Import `sitemap` from `@nav-router/plugins/sitemap` to read the active router.
 
 **Returns**
 

@@ -4,7 +4,7 @@ kind: plugin
 lede: "Preloads lazy route views on pointer or keyboard link intent and adds `preload()`."
 import: import '@nav-router/plugins/preload-intent'
 size: preload-intent
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Usage
@@ -44,7 +44,7 @@ await router.preload(target, args?)
 await preload(target, args?)
 ```
 
-Loads any `lazy()` views or layouts on the matched route chain without navigating. Also exported directly from `nav-router` (as well as `@nav-router/react` and `@nav-router/solid`).
+Loads any `lazy()` views or layouts on the matched route chain without navigating. Import `preload` from `@nav-router/plugins/preload-intent` to call it on the active router. That import turns on preloading on hover and focus too. From the `@nav-router/plugins` barrel, `preload()` warms a route by hand and nothing more.
 
 **Parameters**
 
@@ -62,7 +62,7 @@ Loads any `lazy()` views or layouts on the matched route chain without navigatin
 **Example**
 
 ```js title="dashboard.js"
-import { preload } from 'nav-router';
+import { preload } from '@nav-router/plugins/preload-intent';
 
 // Warm the editor chunk while the user reads the overview
 preload('project-editor', { org: 'acme', id: 42 });
