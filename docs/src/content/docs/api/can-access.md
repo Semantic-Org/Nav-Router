@@ -28,7 +28,7 @@ Runs every `permission` guard from the root route down to `target` against the c
 - name: args
   type: object
   default: "{}"
-  description: Path parameters and query values passed to each `permission` guard (merged over any parameter `default` values on the route). The guard's `url` is the one `href()` gives for them.
+  description: Path parameters and query values passed to each `permission` guard (merged over any parameter `default` values on the route). The guard's `url` is the one `href()` gives for them, and a parameter left out stays as the path writes it, `/teams/:org/billing`.
 ```
 
 **Returns**

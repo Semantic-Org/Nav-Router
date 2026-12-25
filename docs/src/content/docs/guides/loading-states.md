@@ -164,7 +164,7 @@ const app = router({
 - **`forbidden`:** renders when a signed-in user is denied by `permission`. See [Guards and redirects](/guides/guards/).
 - **`error`:** renders when a route's `data` function or lazy import throws, with the thrown value on `page.error`.
 
-A `notFound`, `forbidden`, or `error` view speaks for one route, and is given it as `route`: the one that returned `notFound()`, refused, or failed. `page.route` is the page the user asked for. One view on the root can serve the whole app:
+A `notFound`, `forbidden`, or `error` view speaks for one route, and is given it as `route`: the one whose `permission` said no, whose `data` returned `notFound()`, or that failed. At a URL no route matches it is the root. `page.route` is the page the user asked for. One view on the root can serve the whole app:
 
 ```js title="app.js"
 import { router } from 'nav-router';

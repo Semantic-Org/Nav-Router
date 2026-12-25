@@ -190,7 +190,10 @@ interface Context<Read extends Reads> {
  * @see {@link https://navrouter.dev/api/route-options/#data-and-guards Data and guards}
  */
 export interface HookContextWith<Read extends Reads = AnyReads> extends Context<Read> {
-  /** The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the reader is going. */
+  /**
+   * The whole URL this is being decided for, with its origin and any base path. `new URL(url).hash` is where the
+   * reader is going. When `canAccess()` is called without a param the path needs, that param stays as `:org`.
+   */
   url: UrlTarget;
   /** Empty: a guard runs before any `data` function. */
   data: {};
@@ -286,7 +289,10 @@ export interface ViewContextWith<Read extends Reads = AnyReads> extends Context<
   data: Read['data'];
   /** The rendered page: its URL, status, title and every active route. */
   page: Page;
-  /** The route the view is written on. A status view is given the one that refused, was not found or failed. */
+  /**
+   * The route the view is written on. A status view is given the route that stopped the navigation: the
+   * one whose guard said no, whose data said not found, or that failed, and the root when no route matched.
+   */
   route: Route;
 }
 
