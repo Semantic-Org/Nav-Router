@@ -90,6 +90,40 @@ new SolidRouter(options?)
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.
 :::
 
+:::entry
+### `RouterView` :kind[component]
+
+```jsx signature
+<RouterView router={app} />
+```
+
+Shows a router's pages inside an app that has its own Solid root, in place of `mount`. It starts the router as it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components, without `mount`, and export it.
+
+**Example**
+
+```jsx title="main.jsx"
+import { render } from '@solidjs/web';
+import { RouterView } from '@nav-router/solid';
+import { app } from './app.jsx';
+import { Header } from './header.jsx';
+import { Theme } from './theme.jsx';
+
+render(
+  () => (
+    <Theme value='dark'>
+      <Header />
+      <RouterView router={app} />
+    </Theme>
+  ),
+  document.getElementById('app'),
+);
+```
+
+- **Context:** Context you provide around it reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
+- **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `isActive()` from its first render. `router.page` is `null` until the first page is ready.
+- **One place for each router:** A second `<RouterView>` with the same router takes the page over, and the first shows nothing.
+:::
+
 ## View adapter
 
 :::entry
@@ -107,7 +141,7 @@ class SolidView extends View
 
 ## Solid 1
 
-Import from `@nav-router/solid/1` on `solid-js` `1.8.6` or later. It exports the same names, `router()`, [`SolidRouter`](#solidrouter), and [`SolidView`](#solidview) among them, and routes, layouts, and slots are written the same way.
+Import from `@nav-router/solid/1` on `solid-js` `1.8.6` or later. It exports the same names, `router()`, [`RouterView`](#routerview), [`SolidRouter`](#solidrouter), and [`SolidView`](#solidview) among them, and routes, layouts, and slots are written the same way.
 
 ```bash
 npm install nav-router @nav-router/solid solid-js@1

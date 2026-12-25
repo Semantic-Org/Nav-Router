@@ -80,7 +80,7 @@ app.start();
 - **No server rendering yet.** It renders in the browser only for now.
 - **Props.** Every component is handed `params`, `query`, `data`, `user`, `page`, `route` and `router`, and they are live. Read them where you use them, as `props.params.id`, and don't destructure them. `({ data }) => ...` keeps the data it first had, and a layout written `({ children }) => ...` never shows the next page.
 - **Layouts.** The view is `props.children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
-- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it. Read it in JSX: read in an event handler, or copied there with `{ ...props }`, it is made once more with nothing to dispose of it, and Solid says `NO_OWNER_BOUNDARY`.
 - **Signals.** `data`, `permission`, `redirect`, `title` and `identity` can read signals, and run again when one changes.
 - **Async memos.** To wait for a memo that is still loading, read it in a plain function and pass its value to the async one: `data: ({ params }) => loadTeam(params.id, session())`. Solid can run a plain function again once the memo has loaded, and can't do that for an async one, so `data: async () => loadTeam(session())` is an error while `session` loads.
 - **A view's own data.** A view that reads an async memo with no `<Loading>` around it leaves the previous page on screen until the memo has loaded.
@@ -112,6 +112,33 @@ const TeamLayout: (props: LayoutContext<'team'>) => JSX.Element = (props) => { .
   A guard or a redirect written inside `router({...})` reads the router from its argument: `redirect: ({ router }) => router.href('home')`. Reading `app` itself there asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
 
 - **The `loading` view on a first visit** is drawn before the layout, so it can't read a context the layout provides.
+
+## Inside a Solid app of your own
+
+`<RouterView router={app} />` shows the router's pages in your app. Take `mount` and the call to `start()` out of `app.jsx`, and render:
+
+```jsx
+// main.jsx
+import { render } from '@solidjs/web';
+import { RouterView } from '@nav-router/solid';
+import { app } from './app.jsx';
+import { Header } from './header.jsx';
+import { Theme } from './theme.jsx';
+
+render(
+  () => (
+    <Theme value='dark'>
+      <Header />
+      <RouterView router={app} />
+    </Theme>
+  ),
+  document.getElementById('app'),
+);
+```
+
+- **Context** you provide around it reaches every layout, slot and page.
+- **Starting and stopping.** It starts the router before the `onSettled` of any component beside it, and stops it when it is removed. Put back, it shows the page of the address then.
+- **A header beside it** can use `href()`, `navigate()` and `isActive()` from its first render. `app.page` is `null` until the first page is ready.
 
 ## Solid 1
 
@@ -149,6 +176,7 @@ const Member = (props) => {
 
 What differs from Solid 2:
 
+- **`RouterView`** comes from `@nav-router/solid/1` too, `render` from `solid-js/web`, and it starts the router before any `onMount`.
 - **The build.** JSX is compiled by `vite-plugin-solid`. If the build stops with an error about `@solidjs/web`, an import is missing its `/1`.
 - **A resource that is still loading** reads as `undefined`. A guard or a `data` function that reads one runs with `undefined` first, and again once it has loaded. For a session, return its promise from `identity`: `identity: () => fetchSession()`. Every guard waits for it.
 - **A view's own data.** The new page shows at once, with `undefined` where the resource goes. Put a `<Suspense>` around it to show a fallback.
