@@ -19,7 +19,7 @@ const warnOnce = (message) => {
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
 const { documentLoad } = Navigator.prototype;
-const { evaluateData, getData, href, resolveView, routeAdded, updateData } = Router.prototype;
+const { commitPage, evaluateData, getData, href, resolveView, routeAdded, updateData } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
 const { findSlot, start: startView } = View.prototype;
 
@@ -166,6 +166,48 @@ View.prototype.findSlot = function() {
     }
     throw error;
   }
+};
+
+/*******************************
+             Mount
+*******************************/
+
+// what the page had in <body> before the app
+// * a script has already run, and the announcer plugin puts its own element back, so losing those is no loss
+const NOT_CONTENT = 'script, noscript, [data-router-announcer]';
+const contentOf = (body) =>
+  [...(body?.childNodes ?? [])].filter((node) =>
+    node.matches ? !node.matches(NOT_CONTENT) : node.nodeType === Node.TEXT_NODE && node.data.trim()
+  );
+
+const contentByRouter = new WeakMap();
+
+// most frameworks remove what is in the element they mount in, some only when the next page replaces the first.
+// `mount` is <body> by default, so that can be the page's own header
+// * looks as soon as the page has rendered, before onRender, where an app may remove its own splash screen
+Router.prototype.commitPage = function(write, event) {
+  if (this.config.mount !== 'body') {
+    return commitPage.call(this, write, event);
+  }
+  const content = (contentByRouter.get(this) ?? contentOf(globalThis.document?.body)).filter((node) =>
+    node.isConnected
+  );
+  const committed = commitPage.call(this, write, event);
+  const removed = content.filter((node) => !node.isConnected);
+  // said once for a router, though react leaves a <style> for the next page to remove
+  contentByRouter.set(this, removed.length ? [] : content);
+  if (removed.length) {
+    const names = removed.slice(0, 3).map(({ localName, id }) =>
+      localName ? `\`<${localName}${id ? ` id="${id}"` : ''}>\`` : 'text'
+    );
+    const more = removed.length > 3 ? ` and ${removed.length - 3} more` : '';
+    warnOnce(
+      `the app is mounted in \`<body>\`, the default for \`mount\`, and rendering there removed ${
+        names.join(', ')
+      }${more}. Set \`mount\` to an element of its own, as in \`mount: '#app'\``,
+    );
+  }
+  return committed;
 };
 
 /*******************************
