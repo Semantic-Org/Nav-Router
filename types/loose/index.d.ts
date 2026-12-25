@@ -138,7 +138,7 @@ export interface RenderEvent {
 }
 export interface RouterSettings {
   base?: string;
-  mount?: string | Element;
+  mount?: string | Element | false;
   signInRoute?: string | Route | null;
   identity?: {} | null | ((navigation: IdentityContext) => unknown);
   user?: unknown;
@@ -174,6 +174,10 @@ export interface NavigateOptions extends HrefOptions {
 export interface NavigationResult {
   committed: Promise<unknown>;
   finished: Promise<unknown>;
+}
+
+export interface StartOptions {
+  url?: string | URL;
 }
 
 export interface ActiveRoute {
@@ -270,7 +274,7 @@ export class Router<Routes = any> {
   readonly entries: unknown[];
   readonly activation: unknown;
   readonly transition: { navigationType: string; from: unknown; destination: unknown; url: string } | null;
-  start(): Promise<this>;
+  start(options?: StartOptions): Promise<this>;
   stop(): void;
   subscribe(listener: (router: this) => void): () => void;
   batch<Result>(fn: () => Result): Result;
@@ -351,6 +355,7 @@ export class DomView extends View {}
 
 export function getRouter(): Router;
 export function setRouter(instance: Router | null): void;
+export function setRouterScope(find: (() => { router: Router | null } | null | undefined) | null): void;
 export function href(target: Target, args?: Bag, options?: HrefOptions): string;
 export function match(url: string | URL | null | undefined): Match | null;
 export function navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;

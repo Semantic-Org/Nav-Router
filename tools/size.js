@@ -114,6 +114,11 @@ export const rowsFrom = (plugins, integrations = []) => [
     entry: `import { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
   },
   {
+    label: 'nav-router/hydrate',
+    part: 'diagnostic',
+    entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
+  },
+  {
     label: 'nav-router (full)',
     part: 'diagnostic',
     entry: `import * as core from 'nav-router'; console.log(core);`,

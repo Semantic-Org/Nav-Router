@@ -21,6 +21,7 @@ export {
   reload,
   replace,
   setRouter,
+  setRouterScope,
   sitemap,
   traverseTo,
 } from './helpers/router.js';
@@ -48,7 +49,7 @@ export type {
 
 // what a data function may hand back, a route built in code, and what the router's state and verbs are made of
 export type { NotFound, RouteOptions } from './route-options.js';
-export type { ActiveRoute, NavigateOptions, NavigationResult, Page } from './router.js';
+export type { ActiveRoute, NavigateOptions, NavigationResult, Page, StartOptions } from './router.js';
 
 // for a plugin or an integration to declare into, and to type a router() of its own
 export type { RegisteredRouter } from './register.js';

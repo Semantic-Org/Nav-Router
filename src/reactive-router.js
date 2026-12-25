@@ -105,14 +105,14 @@ export class ReactiveRouter extends Router {
 
   // identity as a function runs for the router's life, so the user moves on the standing page as it
   // does at a navigation, and a guard that read it lands where the navigation's own read would
-  async start() {
+  async start(options) {
     if (isFunction(this.config.identity)) {
       this.abortController = new AbortController();
       this.stopIdentity = this.createReaction(() => {
         this.readIdentity({ signal: this.abortController.signal, reload: false, previous: null });
       });
     }
-    return super.start();
+    return super.start(options);
   }
 
   stop() {

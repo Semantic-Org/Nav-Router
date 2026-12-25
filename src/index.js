@@ -21,6 +21,7 @@ export {
   reload,
   replace,
   setRouter,
+  setRouterScope,
   sitemap,
   traverseTo,
 } from './helpers/router.js';
