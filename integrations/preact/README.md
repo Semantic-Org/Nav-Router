@@ -169,7 +169,7 @@ const data = JSON.parse(document.querySelector('#data').textContent);
 await hydrate(createAppRouter(), { data });
 ```
 
-- **Inside an app of your own.** Leave `mount` out of the router, pass `{ shell: (app) => <Shell app={app} /> }` to `renderPage()`, and in the browser call `await hydrate(app, { data, mount: false })` before `preact.hydrate(<Shell app={app} />, document.getElementById('app'))`. Put `<RouterView router={app} />` in an element of its own, such as `<main><RouterView router={app} /></main>`, when your shell renders elements after it: Preact matches hydrated siblings by tag name, so an element after an unwrapped `RouterView` could otherwise keep attributes from a server page that a guard replaced.
+- **Inside an app of your own.** Give the same `shell` function, `(app) => <Shell app={app} />`, to `renderPage()` and `hydrate()`. `hydrate(createAppRouter(), { data, shell })` mounts the shell at the router's `mount`, and `router.stop()` unmounts it.
 - **Code splitting and data.** `renderPage()` renders in one pass with `renderToString`, where a component that suspends is an error. Load a page's code with the route's `lazy()` and its data with `data()`.
 - **Private content needs a guard.** Somebody can be signed in on the server and signed out when the browser takes over. A page with a `permission` or a `redirect` is replaced then. What only a signed-in person may see belongs on a page with a guard.
 - **Data goes through JSON.** A `Date` that `data()` returns is a string in the browser.
