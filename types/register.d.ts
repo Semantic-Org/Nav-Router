@@ -9,7 +9,8 @@ import type {
   TitleContextWith,
   ViewContextWith,
 } from './route-options.js';
-import type { Router } from './router.js';
+import type { Route } from './route.js';
+import type { Router, TargetArgs, UrlTarget } from './router.js';
 
 /**
  * Tells the helpers you import, `href()`, `navigate()`, `isActive()` and the rest, which router
@@ -110,8 +111,9 @@ export type Params<Name extends RouteName> = Info<Name, 'params'>;
  */
 export type Query<Name extends RouteName> = Info<Name, 'query'>;
 /**
- * What `href()` and `navigate()` take as `args` for a route: its params and query values in one
- * object. For a section with an index route, the index route's.
+ * What `href()`, `navigate()` and `preload()` take as `args` for a target: a route's params and
+ * query values in one object, by the route's name or its `Route`. For a section with an index
+ * route, the index route's.
  *
  * @example
  * ```ts
@@ -121,7 +123,7 @@ export type Query<Name extends RouteName> = Info<Name, 'query'>;
  *
  * @see {@link https://navrouter.dev/api/router/#href href}
  */
-export type Args<Name extends RouteName> = Info<Name, 'args'>;
+export type Args<To extends RouteName | Route<any> | UrlTarget> = TargetArgs<RegisteredRoutes, To>;
 /**
  * The data a route's view reads: its own, and that of the routes above it.
  *

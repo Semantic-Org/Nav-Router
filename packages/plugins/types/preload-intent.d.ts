@@ -1,5 +1,7 @@
 import type {} from 'nav-router';
 
+export { preload } from './helpers/preload.js';
+
 declare module 'nav-router' {
   interface Router<Routes> {
     /**
@@ -20,5 +22,3 @@ declare module 'nav-router' {
     preload(target: Parameters<Router<Routes>['href']>[0], args?: Record<string, unknown>): Promise<void>;
   }
 }
-
-export {};
