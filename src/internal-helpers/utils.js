@@ -74,20 +74,13 @@ export const extend = (obj, ...sources) => {
     }
     for (const prop in source) {
       const desc = Object.getOwnPropertyDescriptor(source, prop);
-      if (desc?.get || desc?.set) {
-        Object.defineProperty(obj, prop, desc);
-      }
-      else if (prop in obj) {
-        Object.defineProperty(obj, prop, {
-          value: source[prop],
-          writable: true,
-          enumerable: true,
-          configurable: true,
-        });
-      }
-      else {
-        obj[prop] = source[prop];
-      }
+      Object.defineProperty(
+        obj,
+        prop,
+        desc?.get || desc?.set
+          ? desc
+          : { value: source[prop], writable: true, enumerable: true, configurable: true },
+      );
     }
   }
   return obj;
@@ -121,7 +114,7 @@ export const isEqual = (a, b) => {
     return false;
   }
 
-  if (isArray(a)) {
+  if (isArray(a) || ArrayBuffer.isView(a)) {
     if (a.length !== b.length) {
       return false;
     }
@@ -163,18 +156,6 @@ export const isEqual = (a, b) => {
 
   if (hasTag(a, '[object RegExp]')) {
     return a.source === b.source && a.flags === b.flags;
-  }
-
-  if (ArrayBuffer.isView(a)) {
-    if (a.length !== b.length) {
-      return false;
-    }
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) {
-        return false;
-      }
-    }
-    return true;
   }
 
   if (proto !== objProto && proto !== null && isFunction(a.equals) && isFunction(b.equals)) {
@@ -290,39 +271,24 @@ export const toDate = (value) => {
 };
 
 const QUANTITY_RE = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*([a-z]*)$/i;
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
-
 const DURATION_UNITS = {
   ms: 1,
   msec: 1,
-  msecs: 1,
   millisecond: 1,
-  milliseconds: 1,
-  s: SECOND,
-  sec: SECOND,
-  secs: SECOND,
-  second: SECOND,
-  seconds: SECOND,
-  m: MINUTE,
-  min: MINUTE,
-  mins: MINUTE,
-  minute: MINUTE,
-  minutes: MINUTE,
-  h: HOUR,
-  hr: HOUR,
-  hrs: HOUR,
-  hour: HOUR,
-  hours: HOUR,
-  d: DAY,
-  day: DAY,
-  days: DAY,
-  w: WEEK,
-  week: WEEK,
-  weeks: WEEK,
+  s: 1e3,
+  sec: 1e3,
+  second: 1e3,
+  m: 6e4,
+  min: 6e4,
+  minute: 6e4,
+  h: 36e5,
+  hr: 36e5,
+  hrs: 36e5,
+  hour: 36e5,
+  d: 864e5,
+  day: 864e5,
+  w: 6048e5,
+  week: 6048e5,
 };
 
 export const toDuration = (value) => {
@@ -332,12 +298,10 @@ export const toDuration = (value) => {
   if (isString(value)) {
     const match = QUANTITY_RE.exec(value.trim());
     if (match) {
-      const unit = match[2].toLowerCase() || 'ms';
+      const raw = match[2].toLowerCase() || 'ms';
+      const unit = raw.length > 3 && raw.endsWith('s') ? raw.slice(0, -1) : raw;
       if (Object.hasOwn(DURATION_UNITS, unit)) {
-        const milliseconds = Number(match[1]) * DURATION_UNITS[unit];
-        if (Number.isFinite(milliseconds)) {
-          return normalizeZero(milliseconds);
-        }
+        return toNumber(Number(match[1]) * DURATION_UNITS[unit]);
       }
     }
   }
