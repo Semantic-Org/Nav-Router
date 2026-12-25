@@ -764,7 +764,8 @@ export class Router {
         routes: matched.routes,
         navigationType,
         signal,
-        loading: false,
+        // a redirect goes on under the loading view it found
+        loading: Boolean(this.pending?.loading),
         committed: false,
       }
       : null;
@@ -817,13 +818,24 @@ export class Router {
     this.checkUser(pending);
     // a superseded, cancelled or refused navigation is not an error to show
     if (error?.name === 'AbortError') {
-      // the loading view it showed leaves, the standing page's own view comes back
-      if (pending?.loading && this.page) {
-        this.commitPage(() => this.page).catch(noop);
+      // a loading view it showed stays up for whoever goes on to another page, until that one takes its place. the
+      // page behind it comes back when it is the one they go to, or when they go nowhere
+      const { page } = this;
+      if (pending?.loading && page) {
+        // the next navigation begins a moment after this one has ended
+        await wait(0);
+        const next = this.pending ?? page;
+        // that one has landed already, or the router has stopped
+        if (this.page !== page) {
+          return;
+        }
+        if (next.route === page.route && isEqual(next.params, page.params)) {
+          this.commitPage(() => page).catch(noop);
+          return;
+        }
+        this.pending = { ...next, loading: true };
       }
-      else {
-        this.notify();
-      }
+      this.notify();
       return;
     }
     this.error = {
@@ -1006,27 +1018,22 @@ export class Router {
         const loadingView = active.isSamePage && isEqual(this.page.user, this.user) && this.page.status === 'ok'
           ? null
           : await this.resolveStatusView(matched.route, 'loading');
-        if (loadingView) {
-          if (!active.settled && !this.isAborted(event.signal)) {
-            stay = wait(toDuration(loadingMin), { abortController: event.signal });
-            // page stays the settled page: a loading view is rendered over it by its last active
-            // route, and pending.loading says so. on a cold boot no route is active, so the render
-            // shows it at the mount, where the page that lands replaces it
-            const loading = {
-              ...this.pageFor(matched),
-              views: this.page?.views ?? [],
-              activeRoutes: this.page?.activeRoutes ?? [],
-              data: this.page?.data ?? {},
-              view: loadingView,
-              status: 'loading',
-            };
-            await this.commitPage(() => loading, event);
-          }
+        if (loadingView && !active.settled && !this.isAborted(event.signal)) {
+          stay = wait(toDuration(loadingMin), { abortController: event.signal });
+          // page stays the settled page: a loading view is rendered over it by its last active
+          // route, and pending.loading says so. on a cold boot no route is active, so the render
+          // shows it at the mount, where the page that lands replaces it
+          const loading = {
+            ...this.pageFor(matched),
+            views: this.page?.views ?? [],
+            activeRoutes: this.page?.activeRoutes ?? [],
+            data: this.page?.data ?? {},
+            view: loadingView,
+            status: 'loading',
+          };
+          await this.commitPage(() => loading, event);
         }
         else {
-          if (!this.isAborted(event.signal) && this.mountPage?.status === 'loading') {
-            this.clearMountView();
-          }
           this.notify();
         }
       }
