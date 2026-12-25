@@ -137,7 +137,7 @@ new VueRouter(options?)
 - **Live router state:** `router.page`, `router.pending`, `router.user`, or one key of `router.params`, read in a template, a `computed` or a `watch`, is tracked as a ref would be.
 - **One part of `current`:** `router.current` is one value, set again on every navigation. A filter or a tab that writes the query wakes whatever reads `current`, a `watchEffect` that reads only `current.pathname` included. Read the part through a `computed` and the effect runs only when that part changes: `const pathname = computed(() => router.current?.pathname)`.
 - **Reactive route options:** `data`, `permission`, and `title` track the refs they read and run again when one changes.
-- **`router.app`:** The Vue app the router made at the mount, from the first page until the router stops. It stays `null` with a [`RouterView`](#routerview), where the app is yours.
+- **`router.app`:** The Vue app at the mount, from the first page until the router stops: the one the router made, or the `shell` given to [`hydrate()`](#hydrate). It stays `null` where you mount an app with a [`RouterView`](#routerview) yourself.
 - **`setupApp`:** A router setting, called with the Vue app before it mounts. Use it for what every view shares: plugins, global components, and `provide`. A layout that is plain DOM gets a Vue app for each of its slots, and `setupApp` is called with each.
 
 Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.
@@ -196,7 +196,7 @@ Starts the router in the browser on a page that [`renderPage()`](#renderpage) ma
 **Options**
 
 - **`data`:** The `data` that `renderPage()` returned.
-- **`mount`:** `false` when a [`RouterView`](#routerview) shows the page. Mount the app around it once `hydrate()` is done.
+- **`shell`:** The function you give [`renderPage()`](#renderpage), from the router to a Vue app with a [`RouterView`](#routerview) in it. `hydrate()` mounts that app at the router's `mount`, and `router.stop()` unmounts it.
 
 **Example**
 
@@ -209,9 +209,11 @@ await hydrate(createAppRouter(), { data });
 ```
 
 ```js title="client.js, with an app of your own"
-const router = createAppRouter();
-await hydrate(router, { data, mount: false });
-createSSRApp(Shell, { router }).mount('#app');
+import { createSSRApp } from 'vue';
+import Shell from './shell.vue';
+
+const shell = (router) => createSSRApp(Shell, { router }).use(createPinia());
+await hydrate(createAppRouter(), { data, shell });
 ```
 
 - **A different answer in the browser:** When a guard refuses here, or a page that failed on the server loads, the browser's own page takes the place of the server's.

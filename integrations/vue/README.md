@@ -96,7 +96,7 @@ const data = JSON.parse(document.querySelector('#data').textContent);
 await hydrate(createAppRouter(), { data });
 ```
 
-- **Inside a Vue app of your own.** Make that app in a function too, `createShell = (router) => createSSRApp(Shell, { router })`, and leave `mount` out of the router. The server passes it as `renderPage(url, createAppRouter, { shell: createShell })`. The browser calls `await hydrate(router, { data, mount: false })`, then `createShell(router).mount('#app')`.
+- **Inside a Vue app of your own.** Make that app in a function too, `shell = (router) => createSSRApp(Shell, { router })`, with a `RouterView` in it, and give it to both sides: `renderPage(url, createAppRouter, { shell })` on the server, `hydrate(createAppRouter(), { data, shell })` in the browser. It's mounted at the router's `mount`.
 - **Private content needs a guard.** Somebody can be signed in on the server and signed out when the browser takes over. A page with a `permission` or a `redirect` is replaced then. A `v-if="user"` isn't enough: in production Vue doesn't compare fixed text with the HTML it takes over.
 - **Data goes through JSON.** A `Date` that `data()` returns is a string in the browser.
 - **Hooks.** `onCreated`, `onUpdated`, `onDestroyed` and `onRender` wait for the browser. `setup()` runs on both sides, as in any Vue app, so code that needs `window` belongs in `onMounted`.

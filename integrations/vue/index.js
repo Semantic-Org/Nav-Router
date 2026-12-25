@@ -244,8 +244,13 @@ export class VueRouter extends ReactiveRouter {
 
   stop() {
     super.stop();
-    this.app?.unmount();
-    this.app = null;
+    const { app } = this;
+    if (app) {
+      // let go of both first: a RouterView in the app stops the router again as it goes
+      this.app = null;
+      places.delete(this);
+      app.unmount();
+    }
     // a header beside a RouterView is still up, and goes on using the helpers
     if (places.get(this)) {
       setRouter(getRouter() ?? this);
@@ -334,6 +339,14 @@ export class VueRouter extends ReactiveRouter {
   }
 }
 
+// stops a router whose RouterView goes, and not the app that RouterView stands in, as router.stop() would
+const stopAlone = (router) => {
+  const { app } = router;
+  router.app = null;
+  router.stop();
+  router.app = app;
+};
+
 // starts its router as it mounts, and stops it as it is taken away
 const Place = {
   props: ['router'],
@@ -357,7 +370,7 @@ const Place = {
           throw new Error('RouterView: it starts the router itself, so remove the call to start()');
         }
         // it went on in a newer place while a KeepAlive held this one
-        router.stop();
+        stopAlone(router);
       }
       places.set(router, place);
       router.start();
@@ -373,7 +386,7 @@ const Place = {
     onBeforeUnmount(() => {
       queuePostFlushCb(() => {
         if (places.get(router) === place && owner.value === me) {
-          router.stop();
+          stopAlone(router);
           places.set(router, null);
         }
       });
