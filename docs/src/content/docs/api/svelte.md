@@ -112,6 +112,7 @@ Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-route
 Renders a [`SvelteRouter`](#svelterouter) inside an existing Svelte 5 app instead of passing `mount` and calling `app.start()`.
 
 - **Lifecycle:** Starts the router before sibling `onMount` / `$effect` hooks run, and stops it when unmounted. Throws if `router` is omitted or if `app.start()` was already called.
+- **One place for each router:** A second `<RouterView>` with the same router takes the page over without stopping the router or re-running `data()`, and the first shows nothing. Component-local `$state` starts fresh in the new place.
 - **Context:** `setContext()` values from components above `<RouterView>` reach every layout, named slot, page, and status view.
 - **Layouts:** Inside route layouts, render `{@render children?.()}` rather than `<RouterView />`.
 - **Unmount cleanup errors:** A page whose cleanup throws as the app unmounts `<RouterView>` reaches the app instead of `onError`, matching plain Svelte.

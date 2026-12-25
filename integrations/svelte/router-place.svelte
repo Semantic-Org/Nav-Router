@@ -12,14 +12,27 @@
     );
   }
 
-  // adopt a place filled by renderPage() or hydrate({ mount: false }), else make a fresh one
-  const waiting = places.get(router)?.isWaiting ? places.get(router) : null;
-  const place = waiting || { fills: new SvelteMap(), leaving: new SvelteMap() };
+  const self = {};
+  const existing = places.get(router);
+  // adopt a place filled by renderPage() or hydrate({ mount: false }), or reuse the live place of a router moving here
+  const waiting = existing?.isWaiting ? existing : null;
+  const moving = !waiting && existing && router.navigator.attached ? existing : null;
+  let place = $state.raw(
+    waiting || moving || {
+      fills: new SvelteMap(),
+      leaving: new SvelteMap(),
+      owner: router.createSignal(null, { equals: Object.is }),
+    },
+  );
   let isReady = $state(waiting?.isServed?.() ?? true);
   $effect(() => {
     isReady = true;
   });
   const shown = $derived.by(() => {
+    const owner = place.owner.get();
+    if (owner && owner !== self) {
+      return null;
+    }
     const view = isReady && !place.leaving.has('children') && place.fills.get('children');
     return view && !view.failed ? view : null;
   });
@@ -35,26 +48,37 @@
   // effects dont run on a server, so nothing starts there
   $effect.pre(() =>
     untrack(() => {
+      // a sibling RouterView in the same initial render may have just started the router
+      const current = places.get(router);
+      if (current && current !== place && router.navigator.attached) {
+        place = current;
+      }
       // stopped before it was shown, it starts again here
-      const isStarted = waiting && router.navigator.attached;
+      const isStarted = (waiting || current === place) && router.navigator.attached;
       place.isWaiting = false;
+      place.owner.set(self);
       if (!isStarted) {
         if (router.navigator.attached) {
-          if (!places.get(router)) {
-            throw new Error('RouterView: it starts the router itself, so remove the call to start()');
-          }
-          // the same router in another RouterView moves here
-          router.stop();
+          throw new Error(
+            'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() { mount: false }',
+          );
         }
         places.set(router, place);
         router.start();
       }
+      const owned = place;
+      const ownedRouter = router;
       return () =>
         untrack(() => {
-          if (places.get(router) === place) {
-            router.stop();
-            places.set(router, null);
-          }
+          // a moment later, since another RouterView may be about to show it, as when one shell takes the place of another
+          queueMicrotask(() =>
+            untrack(() => {
+              if (places.get(ownedRouter) === owned && owned.owner.peek() === self) {
+                ownedRouter.stop();
+                places.set(ownedRouter, null);
+              }
+            })
+          );
         });
     })
   );
