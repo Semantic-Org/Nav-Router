@@ -10,6 +10,34 @@ The server renders the one document a person arrives at, by a link or a reload. 
 `@nav-router/react` has the same pair, at `@nav-router/react/server` and `@nav-router/react/hydrate`. The page is rendered with React's own `renderToString`, and taken over with its `hydrateRoot`.
 :::
 
+:::for[svelte]
+`@nav-router/svelte` has the same pair, at `@nav-router/svelte/server` and `@nav-router/svelte/hydrate`. The page is rendered with Svelte's own `render`, and taken over with its `hydrate`. Each view is a component in a file of its own:
+
+```svelte
+<!-- member.svelte -->
+<script>
+  let { data } = $props();
+</script>
+
+<h1>{data.member.name}</h1>
+```
+:::
+
+:::for[vue]
+`@nav-router/vue` has the same pair, at `@nav-router/vue/server` and `@nav-router/vue/hydrate`. The page is rendered with Vue's own `renderToString`, and taken over as an app made with `createSSRApp` takes one over. Each view is a component in a file of its own:
+
+```vue
+<!-- member.vue -->
+<script setup>
+defineProps(['data']);
+</script>
+
+<template>
+  <h1>{{ data.member.name }}</h1>
+</template>
+```
+:::
+
 ## One router for each request
 
 A server answers many people at once, so wrap your routes in a function that makes a new router each time it is called. The browser calls the same function once:
@@ -102,6 +130,80 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
+```js for="svelte" label="Svelte"
+// app.js
+import { createRouter } from '@nav-router/svelte';
+import Account from './account.svelte';
+import Forbidden from './forbidden.svelte';
+import Home from './home.svelte';
+import Layout from './layout.svelte';
+import Member from './member.svelte';
+import { loadMember } from './members.js';
+import NotFound from './not-found.svelte';
+import Problem from './problem.svelte';
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: { notFound: NotFound, forbidden: Forbidden, error: Problem },
+    index: { name: 'home', view: Home },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: Member,
+      },
+      account: { path: '/account', permission: ({ user }) => Boolean(user), view: Account },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
+```js for="vue" label="Vue"
+// app.js
+import { createRouter } from '@nav-router/vue';
+import Account from './account.vue';
+import Forbidden from './forbidden.vue';
+import Home from './home.vue';
+import Layout from './layout.vue';
+import Member from './member.vue';
+import { loadMember } from './members.js';
+import NotFound from './not-found.vue';
+import Problem from './problem.vue';
+
+export const createApp = ({ user = null } = {}) =>
+  createRouter({
+    mount: '#app',
+    identity: user,
+    title: 'Team',
+    layout: Layout,
+    statusViews: { notFound: NotFound, forbidden: Forbidden, error: Problem },
+    index: { name: 'home', view: Home },
+    routes: {
+      member: {
+        path: '/members/:id',
+        params: { id: Number },
+        async data({ params, notFound }) {
+          const member = await loadMember(params.id);
+          return member ? { member } : notFound();
+        },
+        title: ({ data }) => data.member.name,
+        view: Member,
+      },
+      account: { path: '/account', permission: ({ user }) => Boolean(user), view: Account },
+      people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
+    },
+  });
+```
+
 ## Render a page on the server
 
 `renderPage(url, createApp)` runs the guards and `data` functions for `url`, and returns the page as a string with what the response needs beside it:
@@ -172,6 +274,75 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
+```js for="svelte" label="Svelte"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/svelte/server';
+import { createApp } from './app.js';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, head, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+  ${head}
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, { 'content-type': 'text/html; charset=utf-8' }).end(document(page, user));
+}).listen(3000);
+```
+
+```js for="vue" label="Vue"
+// server.js
+import { createServer } from 'node:http';
+import { renderPage } from '@nav-router/vue/server';
+import { createApp } from './app.js';
+import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const document = ({ title, html, data }, user) =>
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>${text(title)}</title>
+</head>
+<body>
+  <div id="app">${html}</div>
+  <script type="application/json" id="page">${JSON.stringify({ data, user }).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>`;
+
+createServer(async (request, response) => {
+  const user = readSession(request);
+  const page = await renderPage(request.url, () => createApp({ user }));
+  if (page.status === 302) {
+    response.writeHead(302, { location: page.location }).end();
+    return;
+  }
+  response.writeHead(page.status, { 'content-type': 'text/html; charset=utf-8' }).end(document(page, user));
+}).listen(3000);
+```
+
 | Returned | What it holds |
 | --- | --- |
 | `status` | `200` for a page. `302` where a `redirect` sent the reader on, or a guard sent them to `signInRoute`. `403` where a guard refused and a `forbidden` view is shown. `404` for an address no route matches, or a `data` that returned `notFound()`. `500` where `data` or a view threw. |
@@ -181,6 +352,10 @@ createServer(async (request, response) => {
 | `data` | What each route's `data` returned, for `hydrate()` to use in the browser. |
 
 `renderPage()` takes a function and calls it once for the request. Hand it a router made once for everybody and it refuses.
+
+:::for[svelte]
+Svelte's `renderPage()` also returns `head`: what your components put in `<svelte:head>`, to go inside the document's `<head>`.
+:::
 
 The data goes into the page as JSON, and a `<` in it has to be escaped as above. A member whose name holds `</script>` would otherwise end the tag, and whatever follows the name would run.
 
@@ -208,6 +383,26 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
+```js for="svelte" label="Svelte"
+// client.js
+import { hydrate } from '@nav-router/svelte/hydrate';
+import { createApp } from './app.js';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
+```js for="vue" label="Vue"
+// client.js
+import { hydrate } from '@nav-router/vue/hydrate';
+import { createApp } from './app.js';
+
+const { data, user } = JSON.parse(document.querySelector('#page').textContent);
+
+await hydrate(createApp({ user }), { data });
+```
+
 Call `hydrate()` in place of `start()`.
 
 :::for[react]
@@ -224,6 +419,8 @@ const app = createApp({ user });
 await hydrate(app, { data, mount: false });
 hydrateRoot(document.querySelector('#app'), <App router={app} />);
 ```
+
+Where the browser's page isn't the server's, as when a session has ended, React reports a hydration error that names `<router-view>`, or error #418 in production. That is how the server's page is cleared in an app with a root of its own, and there is nothing to fix. Without `<router-view>` in it, the error is a real mismatch in your views.
 :::
 
 ## What to know before you ship
@@ -231,5 +428,9 @@ hydrateRoot(document.querySelector('#app'), <App router={app} />);
 - **What `data` returns has to survive JSON.** It crosses to the browser as text. A `Date` arrives as a string, a `Map` as an empty object, and a class instance as a plain one. Return plain values, and build the richer ones in the view.
 - **A page is taken over as the server drew it, for whoever the server read.** What only a signed-in person may see belongs on a page with a guard. A view with no guard that shows more to somebody signed in is not drawn again when the browser has nobody: the routes are the same on both sides, so the server's HTML stays. Give the browser the same user the server read, as `client.js` does above, and the guards answer the same way on both sides.
 - **Where the two sides disagree, the browser wins.** If a guard lets the reader in on the server and refuses in the browser, or a load that failed on the server works in the browser, the server's HTML is cleared and the page is drawn as `start()` would draw it.
-- **A signal read only inside `data` isn't followed until the next navigation.** In the packages with signals, a `data` function runs again when a signal it read changes. For the first page `data` didn't run in the browser, so a signal it reads starts to be followed at the next navigation or `reload()`. Signals read in a view, a guard or a `title` are followed from the start.
+- **A signal read only inside `data` isn't followed until `data` runs in the browser.** In the packages with signals, a `data` function runs again when a signal it read changes. For the first page `data` ran on the server only, so the browser follows none of its signals yet. It starts when that route next loads, for another member say, or on `reload()`. A navigation that keeps the route as it is doesn't run `data`, and the signal still moves nothing. Signals read in a view, a guard or a `title` are followed from the start.
 - **A string view writes out whatever it is given.** That is as true on the server as in the browser. Escape text from `data` and from the address, as `text()` does above.
+
+:::for[vue]
+In Vue a `v-if="user"` around private text isn't a guard. In a production build Vue doesn't compare fixed text with the HTML it takes over, so that text stays on the screen when the browser has nobody signed in. Put it on a page with a `permission` or a `redirect`.
+:::
