@@ -69,6 +69,7 @@ export function discoverPackages(dir = root) {
     { name: 'nav-router', dir: '.', scoped: false },
     { name: '@nav-router/core', dir: 'packages/core', scoped: true, exactCoreDep: true },
     { name: '@nav-router/plugins', dir: 'packages/plugins', scoped: true, exactCorePeer: true },
+    { name: '@nav-router/polyfill', dir: 'packages/polyfill', scoped: true },
   ];
   const integrationsDir = resolve(dir, 'integrations');
   if (existsSync(integrationsDir)) {

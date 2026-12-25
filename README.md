@@ -59,6 +59,7 @@ router.start();
 | [@nav-router/solid](integrations/solid) | Nav Router for Solid 2 |
 | [@nav-router/preact](integrations/preact) | Nav Router for Preact 10.28.4+ (with `@nav-router/preact/signals`) |
 | [@nav-router/plugins](packages/plugins) | Optional plugins (`announcer`, `chunk-reload`, `confirm-leave`, `head`, `preload-intent`, `sitemap`, `timeline`, `view-transitions`) |
+| [@nav-router/polyfill](packages/polyfill) | The Navigation API for a browser that doesn't have it, loaded only there (with `@nav-router/polyfill/sync` for tests) |
 | [@nav-router/core](packages/core) | The router under its scoped name, a thin re-export |
 
 ## Examples

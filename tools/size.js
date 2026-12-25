@@ -137,6 +137,11 @@ export const rowsFrom = (plugins, integrations = []) => [
     external,
   })),
   {
+    label: '@nav-router/polyfill/sync',
+    part: 'diagnostic',
+    entry: `import * as polyfill from '@nav-router/polyfill/sync'; console.log(polyfill);`,
+  },
+  {
     label: 'dev-mode overhead (development vs production)',
     part: 'overhead',
     entry: routerEntryWith(plugins),

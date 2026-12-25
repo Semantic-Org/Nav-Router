@@ -1,0 +1,57 @@
+{
+  "name": "@nav-router/polyfill",
+  "version": "0.1.0",
+  "title": "Nav Router Polyfill",
+  "description": "Lazy Navigation API polyfill over the History API, downloaded only when globalThis.navigation is missing",
+  "author": "Jack Lukic",
+  "license": "ISC",
+  "homepage": "https://navrouter.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Semantic-Org/Nav-Router.git",
+    "directory": "packages/polyfill"
+  },
+  "bugs": {
+    "url": "https://github.com/Semantic-Org/Nav-Router/issues"
+  },
+  "keywords": [
+    "navigation-api",
+    "polyfill",
+    "history-api",
+    "nav-router",
+    "router",
+    "jsdom"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./index.js",
+    "./sync.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./sync": {
+      "types": "./sync.d.ts",
+      "default": "./sync.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "sync.js",
+    "navigation.js",
+    "index.d.ts",
+    "sync.d.ts",
+    "README.md",
+    "LICENSE"
+  ]
+}
