@@ -121,7 +121,7 @@ export function NavLink(props) {
 
 In TypeScript, give the component `LinkTo` as the type of its two props. `to` and `args` are then checked together against your routes, so a name that isn't a route, or a route's missing param, is an error where the link is written:
 
-```tsx for="react" label="nav-link.tsx"
+```tsx for="react" label="React"
 import { href, isActive, type LinkTo, useRouter } from '@nav-router/react';
 import type { ReactNode } from 'react';
 
@@ -135,7 +135,7 @@ export function NavLink({ to, args, children }: LinkTo & { children?: ReactNode 
 }
 ```
 
-```tsx for="solid" label="nav-link.tsx"
+```tsx for="solid" label="Solid"
 import { href, isActive, type LinkTo } from '@nav-router/solid';
 import type { JSX } from '@solidjs/web';
 
