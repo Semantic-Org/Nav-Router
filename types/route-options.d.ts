@@ -595,6 +595,8 @@ interface Hooks<Read extends Reads, Tree> {
  *
  * One call makes one route, so TypeScript can do here what it cannot inside a nested object: read
  * what the route's `data` function returns, as `Returned`, after it has given the function its context.
+ * The functions written after `data` in the same call are given it with its type. One written
+ * before `data` is given any key, since nothing is known yet.
  *
  * `Keys` is the names of the keys that were written. They can be read where their values cannot, in
  * a route written with nothing but functions, and they say whether a `data` function is among them.
@@ -603,17 +605,36 @@ interface Hooks<Read extends Reads, Tree> {
  */
 export type RouteNode<Options, Above extends Reads, Returned, Keys extends string = never> =
   & Reading<Options>
-  & NoInfer<{ [Key in keyof Options]: Key extends 'data' ? unknown : RouteOption<Key, Options, Above, unknown> }>
-  // with nothing read, the type above has no keys: `index({ view: ({ data }) => ... })`. this one names them
-  & NoInfer<IfRead<Options, unknown, Omit<HooksUnread<Above, unknown, 'data' extends Keys ? OpenData : never>, 'data'>>>
+  & NoInfer<{ [Key in keyof Options]: Key extends 'data' | BesideKey ? unknown : RouteOption<Key, Options, Above, unknown> }>
+  & Beside<NoInfer<ReadsOf<Options, Above, unknown, Own<Returned, Keys>>>>
   & NoInfer<Described<Options, RouteOptions>>
   // the names of the keys can be read where their values cannot, and say whether a `data` function was written
   & { [Key in Keys]?: unknown }
   & {
     data?:
       | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>
-      | ((context: NoInfer<DataContextWith<ReadsOf<Options, Above>>>) => Returned);
+      // `| DataResult` is for a view written before `data`: by then `Returned` is settled as nothing, and
+      // what the function returns still has to be taken
+      | ((context: NoInfer<DataContextWith<ReadsOf<Options, Above>>>) => Returned | DataResult);
   };
+
+/*
+  The functions written beside `data` in one call, each with its context: the view, the layout, the
+  title, the guards, the lifecycle callbacks and what a plugin adds.
+
+  They are plain types, and not conditional ones, on purpose. TypeScript fills a conditional type
+  in before it has counted what a function earlier in the same object returned, and a plain one
+  after. So a view written after `data` is given what `data` returned, with its type. It also means
+  each of these is compared with what the route expects, wherever it was written.
+*/
+type Beside<Read extends Reads> =
+  & Partial<Omit<Hooks<Read, unknown>, 'data'>>
+  & RouteExtensions<ViewContextWith<Read>>;
+type BesideKey = Exclude<keyof Hooks<Reads, unknown>, 'data'> | keyof RouteExtensions<unknown>;
+
+// what `data` gave, for the functions beside it: its type once TypeScript has it, and any key while a
+// `data` key is written whose function has not been read yet, as when the view comes first
+type Own<Returned, Keys> = [Returned] extends [never] ? ('data' extends Keys ? OpenData : never) : Returned;
 
 /**
  * A route written without its types being read: for a list of routes built in code, or a plugin
