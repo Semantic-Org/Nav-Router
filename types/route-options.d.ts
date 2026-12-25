@@ -106,14 +106,22 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
  * route a call, and can say what it returned as `Returned`. Inside one nested object nothing
  * can, and the data is `Unread`.
  *
+ * A route written with nothing but functions is not read at all, and `Options` is `unknown`. It
+ * may have a `data` function, so its data is open: any key, beside those of the routes above.
+ *
  * @internal The declarations work out a route's data with it. An app writes `Data<'member'>`.
  */
-export type DataOf<Options, Returned = never> = Options extends { data: infer Data }
-  ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
-  : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
-  : Data extends object ? Data
-  : {}
+export type DataOf<Options, Returned = never> = unknown extends Options
+  ? ([Returned] extends [never] ? OpenData : DataReturned<Awaited<Returned>>)
+  : Options extends { data: infer Data }
+    ? unknown extends Data ? ([Returned] extends [never] ? Unread : DataReturned<Awaited<Returned>>)
+    : Data extends (...args: never[]) => infer Result ? DataReturned<Awaited<Result>>
+    : Data extends object ? Data
+    : {}
   : {};
+
+// data nobody has read: any key. the keys of the routes above keep their types beside it
+type OpenData = { [key: string]: Unread };
 
 /**
  * Data that is there when the app runs and that TypeScript had not read yet. It is `any`: a function
@@ -491,14 +499,29 @@ export type RouteOption<Key extends keyof Options, Options, Above extends Reads,
   An object in which every value is a function awaiting its context gives TypeScript nothing to
   read, and it comes out as `unknown`: `index: { view: ({ data }) => ... }` is the common one.
   Its functions are then given their context from what the key means alone.
-*/
-type IfRead<Value, Read, Otherwise> = unknown extends Value ? Otherwise : Read;
 
-// an index page written with hooks alone has no path or specs of its own, so it reads what its section
-// reads. the options a plugin adds are among them: `index: { meta: ({ data }) => ..., view }`
-type IndexHooks<Options, Above extends Reads, Tree> =
-  & Partial<Hooks<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>, Tree>>
-  & RouteExtensions<ViewContextWith<ReadsOf<{}, ReadsOf<Options, Above, Tree>, Tree>>>;
+  It happens wherever a route can be written: under `index`, in what `index()`, `section()` and
+  `route()` are handed, and at the root, `router({ layout: ({ children }) => ... })`.
+*/
+/**
+ * One type where the options were read, and another where there was nothing to read.
+ *
+ * @internal `router()` names it, for a root route written with nothing but functions.
+ */
+export type IfRead<Value, Read, Otherwise> = unknown extends Value ? Otherwise : Read;
+
+/**
+ * The functions of a route written with nothing else, each with its context. The route has no
+ * path or specs that anybody read, so it reads what the route above reads, and its own data is
+ * open. The options a plugin adds are among them: `index: { meta: ({ data }) => ..., view }`.
+ *
+ * @internal `router()` names it, for a root route written with nothing but functions.
+ */
+export type HooksUnread<Above extends Reads, Tree, Returned = never> =
+  & Partial<Hooks<ReadsOf<unknown, Above, Tree, Returned>, Tree>>
+  & RouteExtensions<ViewContextWith<ReadsOf<unknown, Above, Tree, Returned>>>;
+
+type IndexHooks<Options, Above extends Reads, Tree> = HooksUnread<ReadsOf<Options, Above, Tree>, Tree>;
 
 type SlotView<Options, Above extends Reads, Tree> = Hooks<ReadsOf<Options, Above, Tree>, Tree>['view'] | null | false;
 
@@ -549,6 +572,8 @@ interface Hooks<Read extends Reads, Tree> {
 export type RouteNode<Options, Above extends Reads, Returned> =
   & Reading<Options>
   & NoInfer<{ [Key in keyof Options]: Key extends 'data' ? unknown : RouteOption<Key, Options, Above, unknown> }>
+  // with nothing read, the type above has no keys: `index({ view: ({ data }) => ... })`. this one names them
+  & NoInfer<IfRead<Options, unknown, Omit<HooksUnread<Above, unknown, Returned>, 'data'>>>
   & {
     data?:
       | NoInfer<Options extends { data: infer Data extends DataObject } ? Data : DataObject>

@@ -3,7 +3,17 @@ import type { Navigator } from './navigator.js';
 import type { ArgsOf } from './paths.js';
 import type { RegisteredUser } from './register.js';
 import type { AnyRoutes, RouteMap } from './route-map.js';
-import type { HookContextWith, LifecycleContextWith, Reading, ReadsOf, RootReads, RouteNode, RouteOption } from './route-options.js';
+import type {
+  HookContextWith,
+  HooksUnread,
+  IfRead,
+  LifecycleContextWith,
+  Reading,
+  ReadsOf,
+  RootReads,
+  RouteNode,
+  RouteOption,
+} from './route-options.js';
 import type { Route } from './route.js';
 import type { View } from './view.js';
 
@@ -230,13 +240,24 @@ export interface RouterSettings {
  *
  * @see {@link https://navrouter.dev/guides/writing-an-integration/#package-exports Package exports}
  */
-export type RouterOptions<Tree, Written = Tree> = Reading<Tree> & NoInfer<RouterChecked<Tree>> & Whole<Written>;
+export type RouterOptions<Tree, Written = Tree> =
+  & Reading<Tree>
+  & NoInfer<RouterChecked<Tree>>
+  & NoInfer<RouterUnread<Tree>>
+  & Whole<Written>;
 
 /*
   `Written` itself while TypeScript infers, and `unknown` once it has. Left in place it would be
   compared with every option, and a wrong title would be told it is not assignable to `never`.
 */
 type Whole<Written> = Written extends never ? Written : unknown;
+
+/*
+  A router written with nothing but functions awaiting their context gives TypeScript nothing to
+  read: `router({ layout: ({ children }) => ... })`. `Tree` is `unknown`, the type below has no keys,
+  and every option was told it does not exist. This names them. It says nothing once `Tree` is read.
+*/
+type RouterUnread<Tree> = IfRead<Tree, unknown, RouterSettings & HooksUnread<RootReads<Tree>, Tree>>;
 
 type RouterChecked<Tree> = {
   [Key in keyof Tree]: Key extends 'signInRoute' ? (keyof RouteMap<Tree> & string) | UrlTarget | Route | null
