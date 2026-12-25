@@ -5,22 +5,46 @@ import { PreactView } from './index.js';
 
 export * from './index.js';
 
-/** A view that renders a Preact component with live signal-backed context props. */
+/**
+ * The view that renders Preact components with reactive props: each one is backed by a signal,
+ * so a component that reads `params.org` updates when that one value changes.
+ *
+ * @see {@link https://navrouter.dev/api/preact/#signals Signals}
+ */
 export class SignalsView extends PreactView {}
 
 /**
- * The router for a Preact app using `@preact/signals`. Its state and route data are live, so
- * components, signals and effects reading them update in place without `useRouter`.
+ * The router for a Preact app that uses `@preact/signals`. Its state and each view's props are
+ * reactive, so a component, a `computed` or an `effect` that reads them updates in place without
+ * `useRouter()`. `data`, `permission` and `title` re-run when a signal they read changes.
  *
- * @see {@link https://navrouter.dev/api/preact/ Preact Documentation}
+ * @see {@link https://navrouter.dev/api/preact/#signalsrouter SignalsRouter}
  */
 export class SignalsRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 
 /**
- * Creates a signal-backed router whose views are Preact components. The routes are read as they
- * are written, so `href()` and `navigate()` take only names that exist, with the right args.
+ * Creates a reactive router whose views are Preact components. The routes are read as they are
+ * written, so `href()` and `navigate()` take only names that exist, with the right args.
+ * Also exported as `signalsRouter`.
  *
- * @see {@link https://navrouter.dev/api/preact/ Preact Documentation}
+ * @param options - The settings, and the root route's options beside them
+ *
+ * @example
+ * ```tsx
+ * import { signal } from '@preact/signals';
+ * import { router } from '@nav-router/preact/signals';
+ *
+ * const user = signal<User | null>(null);
+ *
+ * const app = router({
+ *   mount: '#app',
+ *   routes: {
+ *     billing: { path: '/billing', permission: () => user.value?.role === 'admin', view: BillingPage },
+ *   },
+ * });
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/preact/#signals Signals}
  */
 export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,

@@ -5,45 +5,74 @@ import type { Component, ReactNode } from 'react';
 export * from 'nav-router';
 
 declare module 'nav-router' {
-  /** A React component is a view. It is rendered with the view's context as its props. */
   interface ViewKinds<Context> {
     // written out, since the propTypes and second argument in React 18's ComponentType stop
     // TypeScript from working out the props of a component written inside the routes
+    /**
+     * A React component is a view. It is rendered with the view's context as its props.
+     *
+     * @see {@link https://navrouter.dev/api/react/#reactview ReactView}
+     */
     react: (new(props: Context) => Component<any, any>) | ((props: Context) => ReactNode | Promise<ReactNode>);
   }
 
-  /**
-   * A layout is plain React: what goes inside it arrives as `children`. A named slot arrives as
-   * a prop of that name, and `LayoutContext` has one for each slot the route lists:
-   *
-   * @example
-   * ```tsx
-   * // the route says `slots: { sidebar: null }`
-   * function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
-   *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
-   * }
-   * ```
-   */
   interface ViewProps {
+    /**
+     * What goes inside a layout. A layout is plain React: the routes below it arrive as `children`,
+     * and a named slot arrives as a prop of that name. `LayoutContext` has one for each slot the
+     * route declares.
+     *
+     * @example
+     * ```tsx
+     * // the route says `slots: { sidebar: null }`
+     * function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
+     *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
+     * }
+     * ```
+     *
+     * @see {@link https://navrouter.dev/guides/react/components/#layouts-slots-and-react-context Layouts, slots, and React Context}
+     */
     children?: ReactNode;
   }
 }
 
-/** A view that renders a React component. */
+/**
+ * The view that renders React components. A view that throws is handed to `onError`, and the
+ * layouts around it stay mounted.
+ *
+ * @see {@link https://navrouter.dev/api/react/#reactview ReactView}
+ */
 export class ReactView extends View {}
 
 /**
- * The router for a React app. It commits a page once, however many views the page told.
+ * The router for a React app. It renders a page in one commit, however many views changed, so
+ * that what is on screen stays in step with the URL and scroll.
  *
- * @see {@link https://navrouter.dev/api/react/ React Documentation}
+ * @see {@link https://navrouter.dev/api/react/#reactrouter ReactRouter}
  */
 export class ReactRouter<Routes = AnyRoutes> extends Router<Routes> {}
 
 /**
  * Creates a router whose views are React components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
+ * Also exported as `reactRouter`.
  *
- * @see {@link https://navrouter.dev/api/react/ React Documentation}
+ * @param options - The settings, and the root route's options beside them
+ *
+ * @example
+ * ```tsx
+ * const app = router({
+ *   mount: '#app',
+ *   layout: AppLayout,
+ *   routes: {
+ *     member: { path: '/teams/:org/members/:id', params: { id: Number }, view: MemberPage },
+ *   },
+ * });
+ *
+ * await app.start();
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/react/#router router}
  */
 export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
@@ -54,6 +83,8 @@ export { router as reactRouter };
 /**
  * Reads the router's state in a component and keeps it current. The component renders again
  * only when what `read` returns has changed.
+ *
+ * @param read - Reads what the component needs from the router. An object or a list with the same values as last time is no change
  *
  * @example
  * ```tsx

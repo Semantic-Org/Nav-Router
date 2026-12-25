@@ -13,13 +13,22 @@ import type { Component, Snippet } from 'svelte';
 export * from 'nav-router';
 
 declare module 'nav-router' {
-  /** A Svelte 5 component is a view. It is mounted with the view's context as its props, live by key. */
   interface ViewKinds<Context> {
+    /**
+     * A Svelte 5 component is a view. It is mounted with the view's context as its props, reactive by key.
+     *
+     * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
+     */
     svelte: Component<any, any, any>;
   }
 
-  /** A layout is plain Svelte 5: what goes inside it arrives as the `children` snippet. */
   interface ViewProps {
+    /**
+     * What goes inside a layout. A layout is plain Svelte 5: the routes below it arrive as the
+     * `children` snippet, and a named slot as a snippet prop of that name.
+     *
+     * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
+     */
     children?: Snippet;
   }
 }
@@ -36,6 +45,8 @@ declare module 'nav-router' {
  *   let { params, data, query } = $props() as ViewContext<'member'>;
  * </script>
  * ```
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
  */
 export interface ViewContext<Name extends RouteName = any> extends CoreViewContext<Name> {}
 
@@ -53,24 +64,50 @@ export interface ViewContext<Name extends RouteName = any> extends CoreViewConte
  *   let { data, children, sidebar } = $props() as LayoutContext<'team'>;
  * </script>
  * ```
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
  */
 export type LayoutContext<Name extends RouteName = any> = CoreLayoutContext<Name>;
 
-/** A view that mounts a Svelte 5 component. */
+/**
+ * The view that mounts Svelte 5 components. What a layout sets with `setContext()` reaches the
+ * view and the slots inside it.
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
+ */
 export class SvelteView extends View {}
 
 /**
- * The router for a Svelte 5 app. Its state is live: reading it in a template or an effect tracks it.
+ * The router for a Svelte 5 app. Its state is reactive: reading it in a template, a `$derived`
+ * or an `$effect` tracks it, as `$state` would be. `data`, `permission` and `title` re-run when
+ * state they read changes.
  *
- * @see {@link https://navrouter.dev/api/svelte/ Svelte Documentation}
+ * @see {@link https://navrouter.dev/api/svelte/#svelterouter SvelteRouter}
  */
 export class SvelteRouter<Routes = AnyRoutes> extends ReactiveRouter<Routes> {}
 
 /**
  * Creates a router whose views are Svelte 5 components. The routes are read as they are written,
  * so `href()` and `navigate()` take only names that exist, with the right args.
+ * Also exported as `svelteRouter`.
  *
- * @see {@link https://navrouter.dev/api/svelte/ Svelte Documentation}
+ * @param options - The settings, and the root route's options beside them
+ *
+ * @example
+ * ```ts
+ * import MemberPage from './MemberPage.svelte';
+ *
+ * const app = router({
+ *   mount: '#app',
+ *   routes: {
+ *     member: { path: '/teams/:org/members/:id', params: { id: Number }, view: MemberPage },
+ *   },
+ * });
+ *
+ * await app.start();
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/svelte/#router router}
  */
 export function router<const Tree, const Written>(
   options?: RouterOptions<Tree, Written>,
