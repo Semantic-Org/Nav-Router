@@ -1,6 +1,6 @@
 # flat
 
-the console app with its routes declared in one tree, the plain string views on the dom plugin.
+the console app with its routes declared in one tree, its views written with the html tag.
 
 ## run
 

@@ -1,4 +1,4 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 import { MEMBERS, sidebarShortcuts } from '../../data.js';
 
@@ -6,7 +6,7 @@ export function TeamSidebar({ params = {} }) {
   const org = params.org || 'acme';
   const members = Object.values(MEMBERS);
 
-  return `
+  return html`
     <div class="sidebar-card">
       <div class="sidebar-top-bar">
         <div>
@@ -24,20 +24,22 @@ export function TeamSidebar({ params = {} }) {
       <div class="sidebar-group-label">Team Members (<code>/team/:org/:userId</code>)</div>
       <ul class="sidebar-list">
         ${
-    members.map((member) => `
+    members.map((member) =>
+      html`
           <li>
-            <a href="${escapeHTML(`/team/${org}/${member.id}`)}" class="sidebar-item">
+            <a href="${`/team/${org}/${member.id}`}" class="sidebar-item">
               <div class="sidebar-item-main">
-                <span class="status-dot status-${escapeHTML(member.status)}"></span>
-                <span class="sidebar-item-name">${escapeHTML(member.name)}</span>
+                <span class="status-dot status-${member.status}"></span>
+                <span class="sidebar-item-name">${member.name}</span>
               </div>
-              <span class="sidebar-item-meta">${escapeHTML(member.access)}</span>
+              <span class="sidebar-item-meta">${member.access}</span>
             </a>
           </li>
-        `).join('')
+        `
+    )
   }
         <li>
-          <a href="/team/${escapeHTML(org)}/unknown-user" class="sidebar-item sidebar-item-danger">
+          <a href="/team/${org}/unknown-user" class="sidebar-item sidebar-item-danger">
             <div class="sidebar-item-main">
               <span class="status-dot status-danger"></span>
               <span class="sidebar-item-name">unknown-user</span>
@@ -50,16 +52,18 @@ export function TeamSidebar({ params = {} }) {
       <div class="sidebar-group-label">Deep-Link Shortcuts (Scrollable Area)</div>
       <ul class="sidebar-list">
         ${
-    sidebarShortcuts.map((item) => `
+    sidebarShortcuts.map((item) =>
+      html`
           <li>
-            <a href="${escapeHTML(item.path(org))}" class="sidebar-item">
+            <a href="${item.path(org)}" class="sidebar-item">
               <div class="sidebar-item-main">
-                <span class="sidebar-item-name">${escapeHTML(item.label)}</span>
+                <span class="sidebar-item-name">${item.label}</span>
               </div>
-              <span class="sidebar-item-meta">${escapeHTML(item.sub)}</span>
+              <span class="sidebar-item-meta">${item.sub}</span>
             </a>
           </li>
-        `).join('')
+        `
+    )
   }
       </ul>
     </div>

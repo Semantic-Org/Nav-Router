@@ -1,4 +1,4 @@
-import { escapeHTML } from '@semantic-ui/utils';
+import { html } from 'nav-router';
 
 import { MEMBERS } from '../data.js';
 
@@ -6,7 +6,7 @@ export function HomePage({ data = {}, router } = {}) {
   const memberCount = data.memberCount ?? Object.keys(MEMBERS).length;
   const user = router?.user ?? null;
 
-  return `
+  return html`
     <main class="page-container home-page">
       <section class="hero-card">
         <div class="hero-header">
@@ -18,7 +18,7 @@ export function HomePage({ data = {}, router } = {}) {
             </p>
           </div>
           <div class="stat-box">
-            <span class="stat-value" id="home-member-count">${escapeHTML(String(memberCount))}</span>
+            <span class="stat-value" id="home-member-count">${String(memberCount)}</span>
             <span class="stat-label">Active Members (<code>data.memberCount</code>)</span>
           </div>
         </div>
@@ -63,7 +63,7 @@ export function HomePage({ data = {}, router } = {}) {
             <h3>Settings Guard &amp; Legacy Redirect</h3>
             <p>
               <code>/team/:org/settings</code> requires <code>user?.role === 'admin'</code>.
-              Currently: <strong>${user ? `${escapeHTML(user.name)} (${escapeHTML(user.role)})` : 'Signed Out'}</strong>
+              Currently: <strong>${user ? `${user.name} (${user.role})` : 'Signed Out'}</strong>
               (${
     !user
       ? 'will redirect to /sign-in'
