@@ -219,7 +219,7 @@ const showPages = (router) => {
     shown.isWaiting = isServer;
     // a server's render ends before the router's page has been read
     if (!isServer) {
-      onCleanup(() => leave(router, shown));
+      onCleanup(() => queueMicrotask(() => leave(router, shown)));
     }
     // solid doesn't compare text with the html it takes over, so what the server drew of another page, or of this
     // one before a click or for somebody else, is dropped first
@@ -236,7 +236,8 @@ const showPages = (router) => {
   }
   const place = router.createSignal(null, { equals: Object.is });
   places.set(router, place);
-  onCleanup(() => leave(router, place));
+  // a moment later, since another RouterView may be about to show it, as when one shell takes the place of another
+  onCleanup(() => queueMicrotask(() => leave(router, place)));
   if (attached) {
     // the same router in another RouterView: its page moves here
     const view = shown.peek();
