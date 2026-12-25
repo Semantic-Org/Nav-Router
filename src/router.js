@@ -1251,7 +1251,7 @@ export class Router {
           return NOT_FOUND;
         },
       });
-      if (isMissing || rawData === NOT_FOUND) {
+      if (isMissing) {
         throw NOT_FOUND;
       }
       if (isPlainObject(rawData)) {
