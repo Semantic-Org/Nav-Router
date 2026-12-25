@@ -1,8 +1,22 @@
-import type { HydrateOptions } from 'nav-router/hydrate';
+import type { HydrateOptions as RouterHydrateOptions } from 'nav-router/hydrate';
+import type { ComponentChildren } from 'preact';
 
 import type { PreactRouter } from './index.js';
 
-export type { HydrateOptions };
+/**
+ * Options for `hydrate()`.
+ *
+ * @see {@link https://navrouter.dev/api/preact/#hydrate hydrate}
+ */
+export interface HydrateOptions<AppRouter extends PreactRouter<any> = PreactRouter<any>>
+  extends Omit<RouterHydrateOptions, 'mount'>
+{
+  /**
+   * Renders the Preact app around the page, with a `RouterView` in it: the function given to
+   * `renderPage()`. The app is mounted at the router's `mount`, and unmounted when the router stops.
+   */
+  shell?: (router: AppRouter) => ComponentChildren;
+}
 
 /**
  * Starts a router on a page the server rendered with `renderPage()`. Preact takes the HTML over as
@@ -10,20 +24,19 @@ export type { HydrateOptions };
  * `start()`.
  *
  * @param router - The app's router, made in the browser with the same routes
- * @param options - `data` from the server, and `mount: false` for an app with a `RouterView`
+ * @param options - `data` from the server, and `shell` for an app with a `RouterView`
  *
  * @example
  * ```tsx
- * await hydrate(app, { data });
+ * await hydrate(createAppRouter(), { data });
  *
  * // an app that has its own Preact root
- * await hydrate(app, { data, mount: false });
- * preactHydrate(<App router={app} />, element);
+ * await hydrate(createAppRouter(), { data, shell: (app) => <Shell app={app} /> });
  * ```
  *
  * @see {@link https://navrouter.dev/api/preact/#hydrate hydrate}
  */
 export function hydrate<AppRouter extends PreactRouter<any>>(
   router: AppRouter,
-  options?: HydrateOptions,
+  options?: HydrateOptions<AppRouter>,
 ): Promise<AppRouter>;

@@ -645,11 +645,11 @@ Where the browser's page isn't the server's, as when a session has ended, React 
 :::
 
 :::for[preact]
-An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with Preact's own `hydrate`. Put the `<RouterView>` in an element of its own:
+An app of your own with a `<RouterView>` in it is a function from the router to that tree. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `router.stop()` unmounts it:
 
 ```jsx
 // shell.jsx
-export const Shell = ({ app }) => (
+export const shell = (app) => (
   <>
     <header>Team</header>
     <main><RouterView router={app} /></main>
@@ -657,17 +657,13 @@ export const Shell = ({ app }) => (
 );
 
 // server.js
-const page = await renderPage(request.url, () => createApp({ user }), {
-  shell: (app) => <Shell app={app} />,
-});
+const page = await renderPage(request.url, () => createApp({ user }), { shell });
 
 // client.js
-const app = createApp({ user });
-await hydrate(app, { data, mount: false });
-preactHydrate(<Shell app={app} />, document.querySelector('#app'));
+await hydrate(createApp({ user }), { data, shell });
 ```
 
-`preactHydrate` here is `hydrate` from `preact`, under another name beside the router's. The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data()`.
+The page is rendered in one pass, and a component that suspends on the server is an error, so load a page's code with the route's `lazy()` and its data with `data()`.
 :::
 
 :::for[solid]

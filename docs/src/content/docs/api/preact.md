@@ -181,7 +181,7 @@ Renders the page at `url` to HTML on a server (also exported from `@nav-router/p
 
 **Options**
 
-- **`shell`:** A function `(router) => <Shell app={router} />` wrapping [`RouterView`](#routerview), for a page inside an app of your own. Put `RouterView` in an element of its own, such as `<main><RouterView router={app} /></main>`, when your shell has elements after it so Preact never matches a trailing shell element by tag name against a server page that a browser guard replaced. When the shell itself throws outside `RouterView`, `status` is `500` and `html` is empty.
+- **`shell`:** A function `(router) => <Shell app={router} />` wrapping [`RouterView`](#routerview), for a page inside an app of your own. Give the same function to [`hydrate()`](#hydrate). When the shell itself throws outside `RouterView`, `status` is `500` and `html` is empty.
 
 **Example**
 
@@ -211,7 +211,7 @@ Starts the router in the browser on a page that [`renderPage()`](#renderpage) ma
 **Options**
 
 - **`data`:** The `data` that `renderPage()` returned.
-- **`mount`:** `false` when a [`RouterView`](#routerview) shows the page. Call `preact.hydrate()` on the app around it once `hydrate()` is done.
+- **`shell`:** The function you give [`renderPage()`](#renderpage), from the router to a Preact tree with a [`RouterView`](#routerview) in it. `hydrate()` mounts that tree at the router's `mount`, and `router.stop()` unmounts it.
 
 **Example**
 
@@ -224,13 +224,10 @@ await hydrate(createAppRouter(), { data });
 ```
 
 ```jsx title="client.jsx, with an app of your own"
-import { hydrate as preactHydrate } from 'preact';
 import { hydrate } from '@nav-router/preact/hydrate';
 import { createAppRouter, Shell } from './app.jsx';
 
-const app = createAppRouter();
-await hydrate(app, { data, mount: false });
-preactHydrate(<Shell app={app} />, document.getElementById('app'));
+await hydrate(createAppRouter(), { data, shell: (app) => <Shell app={app} /> });
 ```
 
 - **A different answer in the browser:** When a guard refuses here, or a page that failed on the server loads, the browser's own page takes the place of the server's.

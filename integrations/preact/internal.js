@@ -176,6 +176,8 @@ export class Outlet extends Component {
 export const roots = new WeakMap();
 // what a router's top view goes in while a RouterView shows it, or null once that was taken away
 export const places = new WeakMap();
+// the mount target of a shell that hydrate() mounted, so router.stop() unmounts it
+export const shells = new WeakMap();
 export const passthrough = ({ children }) => children;
 let count = 0;
 
@@ -198,6 +200,23 @@ export class PreactView extends View {
   }
 
   static stop(router, fn) {
+    const shellTarget = shells.get(router);
+    if (shellTarget !== undefined) {
+      shells.delete(router);
+      const place = places.get(router);
+      if (place) {
+        place.unmounting = true;
+      }
+      places.set(router, null);
+      router.batch(() => {
+        fn();
+        if (shellTarget) {
+          render(null, shellTarget);
+        }
+      });
+      tellReaders();
+      return;
+    }
     const place = places.get(router);
     const run = () => {
       fn();
@@ -345,7 +364,13 @@ const leavePlace = (router, unmounting = false) => {
   const place = places.get(router);
   if (place) {
     place.unmounting = unmounting;
+    // the app around the RouterView stays
+    const shell = shells.get(router);
+    shells.delete(router);
     router.stop();
+    if (shell) {
+      shells.set(router, shell);
+    }
     places.set(router, null);
   }
 };
@@ -451,7 +476,7 @@ export const RouterView = (props) => {
       }
       if (router.navigator.attached && !places.get(router)) {
         throw new Error(
-          'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() { mount: false }',
+          'RouterView: it starts the router itself, so remove the call to start(), or pass { shell } to hydrate()',
         );
       }
       hookUnmount();
