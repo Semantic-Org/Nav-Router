@@ -30,7 +30,7 @@ export interface RouteInfo<Own extends Reads = AnyReads, Page extends Reads = An
   data: Own['data'];
   /** The data of the routes above it, which is what its own `data` function reads. */
   dataAbove: Own['dataAbove'];
-  /** The names of the slots the route declares. */
+  /** The names of the slots the route gives a view of its own. */
   slots: Own['slots'];
   /** The one object `href()` and `navigate()` take, and `isActive()` and `isCurrent()` compare. */
   args: ArgsOf<Page['matching']>;

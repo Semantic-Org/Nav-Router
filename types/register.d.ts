@@ -219,11 +219,11 @@ export interface ViewContext<Name extends RouteName = any> extends ViewContextWi
 
 /**
  * What a route's layout is rendered with, by the route's name: the view's context, `children`, and
- * a prop for each named slot the route declares.
+ * a prop for each named slot that a route fills. Any name is taken, since nothing declares them.
  *
  * @example
  * ```tsx
- * // the route says `slots: { sidebar: null }`, so its layout is handed a `sidebar`
+ * // a route below says `slots: { sidebar: TeamMenu }`, and the nearest layout is handed it as `sidebar`
  * export function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
  *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
  * }

@@ -34,7 +34,7 @@ export interface Reads {
   data: unknown;
   /** The data of the routes above it alone, which is what its own `data` function reads. */
   dataAbove: unknown;
-  /** The names of the slots the route declares, which a framework's layout is handed as props. */
+  /** The names of the slots the route gives a view of its own. A framework's layout is handed each filled slot as a prop. */
   slots: PropertyKey;
   /** Every named route of the router. */
   routes: unknown;
@@ -292,14 +292,20 @@ export interface ViewContextWith<Read extends Reads = AnyReads> extends Context<
 export type SlotContent = ViewProps extends { children?: infer Content } ? Content : never;
 
 /**
- * What a layout is rendered with: the view's context, and a prop for each named slot its route
- * declares. `slots: { sidebar: null }` on a route is what gives its layout a `sidebar`.
+ * What a layout is rendered with: the view's context, and a prop for each named slot that a route
+ * fills. Nothing declares the names, so any prop that is not the context's own is a slot: its
+ * content, or `undefined` while nothing fills it.
  *
  * @see {@link https://navrouter.dev/guides/layouts-and-slots/#named-slots Named slots}
  */
 export type LayoutContextWith<Read extends Reads = AnyReads> =
   & ViewContextWith<Read>
-  & ([SlotContent] extends [never] ? unknown : { [Slot in Read['slots']]?: SlotContent });
+  & ([SlotContent] extends [never] ? unknown : { [Slot in Read['slots']]?: SlotContent } & SlotProps);
+
+// a filled slot goes to the nearest layout, whatever its name. the slots the layout's own route gives a view
+// are listed by name above, and this takes any other. with no integration there is no content to hand over,
+// `SlotContent` is `unknown`, and a layout is handed nothing more
+type SlotProps = unknown extends SlotContent ? unknown : { [slot: string]: SlotContent | undefined };
 
 /**
  * What `onCreated`, `onUpdated` and `onDestroyed` are called with.

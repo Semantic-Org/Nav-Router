@@ -19,12 +19,12 @@ declare module 'nav-router' {
   interface ViewProps {
     /**
      * What goes inside a layout. A layout is plain React: the routes below it arrive as `children`,
-     * and a named slot arrives as a prop of that name. `LayoutContext` has one for each slot the
-     * route declares.
+     * and a named slot that a route fills arrives as a prop of that name. `LayoutContext` takes
+     * any name.
      *
      * @example
      * ```tsx
-     * // the route says `slots: { sidebar: null }`
+     * // a route below says `slots: { sidebar: TeamMenu }`
      * function TeamLayout({ data, children, sidebar }: LayoutContext<'team'>) {
      *   return <div><aside>{sidebar}</aside><main>{children}</main></div>;
      * }

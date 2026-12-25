@@ -52,7 +52,7 @@ export interface ViewContext<Name extends RouteName = any> extends CoreViewConte
 
 /**
  * The props of a route's layout, by the route's name: the view's context, `children`, and an
- * optional `Snippet` prop for each named slot the route declares. Type `$props()` with `as`
+ * optional `Snippet` prop for each named slot that a route fills. Type `$props()` with `as`
  * (not `: Type`) so `svelte-check` does not hit a circular type between the component and
  * `typeof app`:
  *

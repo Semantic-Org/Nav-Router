@@ -51,12 +51,12 @@ export interface ViewContext<Name extends RouteName = any> extends CoreViewConte
 
 /**
  * The props of a route's layout, by the route's name: a view's props, `children`, and one for each
- * named slot the route declares. Read `props.children` where the page goes. Taken apart in the
+ * named slot that a route fills. Read `props.children` where the page goes. Taken apart in the
  * parameter list it is read too early: the page misses what the layout provides, and never changes.
  *
  * @example
  * ```tsx
- * // the route says `slots: { sidebar: null }`, so its layout is handed a `sidebar`
+ * // a route below says `slots: { sidebar: TeamMenu }`, and the nearest layout is handed it as `sidebar`
  * export function TeamLayout(props: LayoutContext<'team'>) {
  *   return <div><aside>{props.sidebar}</aside><main>{props.children}</main></div>;
  * }
