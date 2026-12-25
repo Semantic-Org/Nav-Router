@@ -20,8 +20,8 @@ let endedViews = null;
 // react 18 warns about a layout effect on a server
 const useScreenEffect = globalThis.document ? useLayoutEffect : useEffect;
 
-// the view that began to render last. on a server, where a render is one call, it is the one that threw
-export const rendering = { view: null };
+// set by server.js, which has to know which views began to render and which came to their end
+export const rendering = { begin: null, End: null };
 
 // what a router's top view goes in while a RouterView shows it, in an app that has its own react root,
 // or while a page a server rendered is taken over. null once the RouterView was taken away
@@ -45,12 +45,19 @@ const Slot = ({ layout, name }) => {
 // starts or stops being filled, and not because the layout above it rendered
 const Outlet = memo(({ view }) => {
   useSyncExternalStore(view.subscribe, view.getSnapshot, view.getSnapshot);
-  rendering.view = view;
+  rendering.begin?.(view);
   const props = { ...view.context };
   for (const name of view.filled) {
     props[name] = view.slots[name] ??= createElement(Slot, { layout: view, name });
   }
-  return createElement(Boundary, { view }, view.ended ? null : createElement(view.view, props));
+  const { End } = rendering;
+  // null in a browser. the two have to have as many children, or the ids from useId would differ
+  return createElement(
+    Boundary,
+    { view },
+    view.ended ? null : createElement(view.view, props),
+    End ? createElement(End, { view }) : null,
+  );
 });
 
 // catches a view that throws while rendering, reports it to view.fail() and renders nothing
@@ -245,6 +252,13 @@ export class ReactRouter extends Router {
       }
     }
     return super.commitPage(write, event);
+  }
+
+  // a layout and its slots stay while the pages below change, and are told of each, so their props are never
+  // an earlier page's. react draws them again and leaves the views inside as they are
+  settleRoutes(previous, page) {
+    super.settleRoutes(previous, page);
+    page.activeRoutes.forEach(({ route }) => route.update(page));
   }
 
   async batch(fn) {
