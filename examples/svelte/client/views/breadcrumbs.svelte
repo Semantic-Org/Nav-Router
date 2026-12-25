@@ -1,4 +1,4 @@
-<!-- the page is the router's own cell under the scaffold, so a slot the root declares stays current -->
+<!-- page updates on every navigation, so a slot declared on the root layout stays current -->
 <script>
   let { page } = $props();
 </script>

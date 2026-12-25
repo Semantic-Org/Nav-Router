@@ -1,4 +1,4 @@
-import { lazy, router } from '@nav-router/svelte';
+import { createRouter, lazy } from '@nav-router/svelte';
 import { wait } from '@semantic-ui/utils';
 
 import { store } from './store.svelte.js';
@@ -18,9 +18,8 @@ import TeamLayout from './views/team-layout.svelte';
 import TeamOverviewPage from './views/team-overview-page.svelte';
 import TeamSidebar from './views/team-sidebar.svelte';
 
-export const app = router({
+export const app = createRouter({
   name: 'home',
-  mount: '#app',
   title: 'Acme Console',
   layout: RootLayout,
   slots: { breadcrumbs: Breadcrumbs },
@@ -33,9 +32,6 @@ export const app = router({
   signInRoute: 'signIn',
   // read once per navigation for the sign-in redirect; the guards read the state itself
   identity: () => store.user,
-  holdCommit: '300ms',
-  loadingDelay: '200ms',
-  loadingMin: '500ms',
   restoreScroll: '#sidebar-scroll',
   meta: { description: 'Acme Console, a Svelte app on nav-router' },
 
@@ -59,7 +55,7 @@ export const app = router({
       title: ({ params }) => `Team ${params.org}`,
       layout: TeamLayout,
       slots: { sidebar: TeamSidebar },
-      // reads the members, so every edit reaches the slice and the views that read it
+      // follows the store, so an edit to a member shows wherever this data is read
       data: ({ params }) => ({ members: store.members.filter((member) => member.org === params.org) }),
 
       index: {
@@ -73,7 +69,7 @@ export const app = router({
         member: {
           path: '/team/:org/m/:id',
           query: { section: { default: 'profile', allowed: ['profile', 'activity'] } },
-          // reads the team's slice, so a removal lands as not-found in place and a restore reloads
+          // removed from the team, a member's page says not found, and comes back when restored
           data: async ({ params, parent, notFound }) => {
             const { members } = await parent();
             const member = members.find((candidate) => candidate.id === params.id);

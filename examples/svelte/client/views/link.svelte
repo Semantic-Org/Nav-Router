@@ -1,14 +1,15 @@
 <!--
-  a link by route name: href builds it, and isActive or isCurrent reads the router's current page,
-  a cell under the scaffold, so aria-current follows every navigation with nothing wired. the
-  anchor is the app's: every other prop passes through to it
+  a link by route name: href builds the URL, and isActive / isCurrent react to navigation so
+  aria-current stays accurate with nothing extra wired. every other prop passes through to <a>
 -->
 <script>
   import { href, isActive, isCurrent } from '@nav-router/svelte';
 
   let { route, args, under = false, children, ...rest } = $props();
 
-  const current = $derived(under ? isActive(route, args) : isCurrent(route, args));
+  const current = $derived(
+    isCurrent(route, args) ? 'page' : under && isActive(route, args) ? 'true' : undefined,
+  );
 </script>
 
-<a href={href(route, args)} aria-current={current ? 'page' : undefined} {...rest}>{@render children()}</a>
+<a href={href(route, args)} aria-current={current} {...rest}>{@render children()}</a>

@@ -3,7 +3,7 @@
 the console app on the Svelte 5 integration: every layout, page and slot is a plain Svelte 5
 component, layouts take `children` and named snippets as props, `setContext` crosses from a
 layout into every page and slot below it, and the app's state is `$state` the routes read, so an
-edit reaches the page through the router's reactive seams.
+edit shows wherever that state is read.
 
 ## run
 
@@ -18,10 +18,10 @@ installs from npm)
 
 ## the layout
 
-- `client/routes.js` — the router, built by `router`, and every route
+- `client/app.js` and `client/App.svelte` — installs the plugins and mounts `<RouterView router={app} />`
+- `client/routes.js` — the router, built by `createRouter`, and every route
 - `client/store.svelte.js` — the app's state: one `$state` object the routes' data() and guards read
 - `client/views/` — a plain Svelte 5 component per layout, page and slot
-- `client/app.js` — installs the plugins and mounts
 
 ## slots
 
