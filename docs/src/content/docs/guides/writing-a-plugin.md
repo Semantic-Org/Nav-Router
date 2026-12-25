@@ -1,12 +1,12 @@
 ---
 title: Writing a plugin
-lede: This guide covers how to package reusable router behavior as a side-effect plugin module.
-updated: 2026-11-12
+lede: This guide covers how to extend router lifecycle hooks and package reusable behavior as a plugin module.
+updated: 2026-12-25
 ---
 
 ## Side-effect modules
 
-Every module in [`@nav-router/plugins`](/plugins/) is a plain side-effect import. Instead of registering plugins on each router instance, a plugin imports [`Router`](/api/router/) from `'nav-router'` and wraps methods on `Router.prototype`. Because `ReactRouter` and `SolidRouter` inherit from `Router`, a single plugin works across every framework integration.
+Every official [plugin](/plugins/) is a side-effect module that wraps methods on `Router.prototype`. Because every framework router inherits from [`Router`](/api/router/), one plugin works across all integrations.
 
 Here is a minimal analytics plugin that reports settled page views:
 
@@ -29,15 +29,15 @@ proto.renderPage = async function(page, event = null) {
 
 Keep two rules in mind whenever you wrap a prototype method:
 
-- **Delegate with `.call(this, ...)`** using the saved method reference so multiple plugins compose cleanly in import order.
-- **Guard against loading renders** when your logic targets settled pages, since `renderPage()` also runs with `page.status === 'loading'` while `statusViews.loading` is shown.
+- **Delegate with `.call(this, ...)`** using the saved method reference so multiple plugins compose in import order
+- **Skip loading renders** when your logic targets settled pages, since `renderPage()` also runs while `page.status` is `'loading'`
 
 ## Router settings and route options
 
-When an app calls `router(options)`, keys declared on `Router.defaults` become router settings on `this.config`, while all remaining keys configure the root [`Route`](/api/route/).
+Keys declared on `Router.defaults` become router settings on `this.config`, while remaining keys configure the root [route](/api/route/):
 
-- **Router settings:** Declare your namespace on `Router.defaults` with `??=`. Because `this.config` merges top-level keys shallowly, merge nested defaults when reading `this.config`.
-- **Custom route options:** Any custom property passed on a route definition (such as `track: false` or `meta: { ... }`) is copied directly onto its `Route` instance. Walk `page.activeRoutes` to inspect options from parent layouts down to the leaf route.
+- **Router settings** — initialize your namespace on `Router.defaults` with `??=` and merge nested defaults when reading `this.config`
+- **Custom route options** — extra properties on any route definition copy onto its `Route` instance, where you can inspect `page.activeRoutes` from root to leaf
 
 ```js title="analytics.js"
 const defaults = { endpoint: '/api/events' };
@@ -50,28 +50,33 @@ function isTrackable(page) {
 }
 ```
 
-Import the plugin once at startup before creating your router:
+Import the plugin once at startup before calling `createRouter()`:
 
-```js for="core" label="app.js"
+```js for="core" label="Vanilla JS"
+// app.js
 import './analytics.js';
-import { router } from 'nav-router';
+import { createRouter } from 'nav-router';
+import { HomeView, PreviewView } from './views.js';
 
-const app = router({
+const app = createRouter({
+  mount: '#app',
   analytics: { endpoint: '/collect' },
   routes: [
-    { name: 'home', path: '/', view: () => '<h1>Home</h1>' },
-    { name: 'preview', path: '/preview/:id', track: false, view: () => '<h1>Preview</h1>' },
+    { name: 'home', path: '/', view: HomeView },
+    { name: 'preview', path: '/preview/:id', track: false, view: PreviewView },
   ],
 });
 
 await app.start();
 ```
 
-```jsx for="react" label="app.jsx"
+```jsx for="react" label="React"
+// app.jsx
 import './analytics.js';
-import { router } from '@nav-router/react';
+import { createRouter } from '@nav-router/react';
 
-const app = router({
+const app = createRouter({
+  mount: '#app',
   analytics: { endpoint: '/collect' },
   routes: [
     { name: 'home', path: '/', view: () => <h1>Home</h1> },
@@ -82,15 +87,72 @@ const app = router({
 await app.start();
 ```
 
-```tsx for="solid" label="app.tsx"
+```jsx for="preact" label="Preact"
+// app.jsx
 import './analytics.js';
-import { router } from '@nav-router/solid';
+import { createRouter } from '@nav-router/preact';
 
-const app = router({
+const app = createRouter({
+  mount: '#app',
   analytics: { endpoint: '/collect' },
   routes: [
     { name: 'home', path: '/', view: () => <h1>Home</h1> },
     { name: 'preview', path: '/preview/:id', track: false, view: () => <h1>Preview</h1> },
+  ],
+});
+
+await app.start();
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import './analytics.js';
+import { createRouter } from '@nav-router/solid';
+
+const app = createRouter({
+  mount: '#app',
+  analytics: { endpoint: '/collect' },
+  routes: [
+    { name: 'home', path: '/', view: () => <h1>Home</h1> },
+    { name: 'preview', path: '/preview/:id', track: false, view: () => <h1>Preview</h1> },
+  ],
+});
+
+await app.start();
+```
+
+```js for="vue" label="Vue"
+// app.js
+import './analytics.js';
+import { createRouter } from '@nav-router/vue';
+import HomeView from './HomeView.vue';
+import PreviewView from './PreviewView.vue';
+
+const app = createRouter({
+  mount: '#app',
+  analytics: { endpoint: '/collect' },
+  routes: [
+    { name: 'home', path: '/', view: HomeView },
+    { name: 'preview', path: '/preview/:id', track: false, view: PreviewView },
+  ],
+});
+
+await app.start();
+```
+
+```js for="svelte" label="Svelte"
+// app.js
+import './analytics.js';
+import { createRouter } from '@nav-router/svelte';
+import HomeView from './HomeView.svelte';
+import PreviewView from './PreviewView.svelte';
+
+const app = createRouter({
+  mount: '#app',
+  analytics: { endpoint: '/collect' },
+  routes: [
+    { name: 'home', path: '/', view: HomeView },
+    { name: 'preview', path: '/preview/:id', track: false, view: PreviewView },
   ],
 });
 
@@ -101,17 +163,17 @@ await app.start();
 
 Wrap only the prototype methods your feature needs:
 
-- **`start()` and `stop()`** — attach or remove document-level elements and listeners alongside the router's lifetime.
-- **`intercepted(matched, event)`** — run as soon as a same-origin navigation begins (paired with `settled(event)` and `failed(error, event)` in [`announcer`](/plugins/announcer/) and [`timeline`](/plugins/timeline/)).
-- **`applyCascade()`** — wrap `(matched, resolved, event)` around the state commit and DOM swap, as [`view-transitions`](/plugins/view-transitions/) does with `document.startViewTransition()`.
-- **`renderPage(page, event)`** — run right before or after each page or loading view renders.
-- **`onRouteCreated()` and `onRouteUpdated()`** — react when individual routes activate or update in place, paired with `onRouteDestroyed()` on teardown.
+- **`start()` and `stop()`** — attach or remove document listeners and resources alongside the router lifetime
+- **`intercepted(matched, event)`** — run as soon as a navigation starts, paired with `settled(event)` and `failed(error, event)` as in [`announcer`](/plugins/announcer/) and [`timeline`](/plugins/timeline/)
+- **`applyCascade(matched, resolved, event)`** — wrap the state commit and DOM swap, as [`view-transitions`](/plugins/view-transitions/) does with `document.startViewTransition()`
+- **`renderPage(page, event)`** — run right before or after each page or loading view renders
+- **`onRouteCreated()`, `onRouteUpdated()`, and `onRouteDestroyed()`** — react when individual routes enter, update in place, or leave the active page
 
-You can also add new methods to `Router.prototype` (the way [`sitemap`](/plugins/sitemap/) adds `router.sitemap()`) or wrap [`Navigator`](/api/navigator/) methods like `attach()` and `detach()` when listening for DOM link intent.
+You can also add helper methods to `Router.prototype`, or wrap `Navigator.prototype` lifecycle methods when listening for link hover and focus events.
 
 ## Reactive route hooks
 
-If a custom route option accepts a function reading `params`, `query`, `data`, or `user` — like `meta` in [`head`](/plugins/head/) — evaluate it with `this.evaluateHook()` inside `onRouteCreated` and `onRouteUpdated`:
+When a custom route option accepts a function of route state, evaluate it through `this.evaluateHook()` inside route lifecycle hooks:
 
 ```js title="meta-plugin.js"
 const proto = Router.prototype;
@@ -145,31 +207,35 @@ proto.onRouteDestroyed = function(route, context) {
 };
 ```
 
-- **Static values** pass through `evaluateHook()` unchanged.
-- **Plain `Router` instances** call the function once with the route's view context.
-- **[`ReactiveRouter`](/api/reactive-router/) instances** (such as `@nav-router/solid`) track signals and `data` keys read inside the function, calling `changed(next)` whenever a dependency updates while the route remains active.
+- **Static values** pass through `evaluateHook()` unchanged
+- **Plain `Router` instances** invoke the function once with the route's view context
+- **[`ReactiveRouter`](/api/reactive-router/) instances** track reactive signals and data keys read inside the hook, calling `changed(next)` whenever a dependency updates while the route stays active
 
 ## Cleaning up per-router state
 
-Store per-instance state in a `WeakMap` keyed by `this` (or on a namespaced router property) rather than in module-scoped variables so multiple routers in tests or embedded apps stay isolated. Always release DOM nodes and listeners inside `stop()`:
+Store per-instance state in a `WeakMap` keyed by the router instance rather than module globals so multiple routers in tests stay isolated. Release all listeners inside `stop()`:
 
-```js title="status-banner.js"
+```js title="online-reload.js"
 import { Router } from 'nav-router';
 
-const banners = new WeakMap();
+const controllers = new WeakMap();
 const proto = Router.prototype;
 const { start, stop } = proto;
 
-proto.start = function() {
-  const el = document.createElement('div');
-  document.body.appendChild(el);
-  banners.set(this, el);
-  return start.call(this);
+proto.start = function(options) {
+  const controller = new AbortController();
+  controllers.set(this, controller);
+  window.addEventListener('online', () => {
+    if (this.error) {
+      this.reload();
+    }
+  }, { signal: controller.signal });
+  return start.call(this, options);
 };
 
 proto.stop = function() {
-  banners.get(this)?.remove();
-  banners.delete(this);
+  controllers.get(this)?.abort();
+  controllers.delete(this);
   return stop.call(this);
 };
 ```

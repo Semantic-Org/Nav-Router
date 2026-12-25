@@ -1,56 +1,56 @@
 ---
 title: Route options
 lede: Configures URL matching and page rendering for any route or section in your route tree.
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
-Pass these options when defining a node in [`router(options)`](/api/router/#router), `routes`, `index`, [`section()`](/api/route/#section), or [`route()`](/api/route/#route). On `router(options)`, any option below configures `router.root` alongside [router settings](/api/router/#settings).
+Pass these options when defining a route or section in [`createRouter()`](/api/router/#router) or [`route()`](/api/route/#route). Top-level route options configure the root route alongside [router settings](/api/router/#settings).
 
 ## Identity and matching
 
 ```params
 - name: name
   type: string
-  description: "Unique name for [`navigate('name')`](/api/router/#navigate), [`href('name')`](/api/router/#href), [`isActive('name')`](/api/is-active/), and [`canAccess('name')`](/api/can-access/). When `routes` is passed as `{ [name]: options }`, each key sets `name` unless overridden."
+  description: Unique route name used by navigation and matching helpers. Object keys in `routes` set each route's name automatically unless overridden.
 - name: id
   type: string
   default: "name || path"
-  description: Explicit route identifier (`${parent.id}:index` on unnamed index routes).
+  description: "Explicit route identifier. Unnamed index routes default to `${parent.id}:index`."
 - name: path
   type: string
   default: "parent?.path ?? '/'"
-  description: URL pattern starting with `'/'`. Supports `:param` segments, optional `:param?` segments, and a trailing `*` catch-all segment (`params['*']`). Nested child paths must start with their parent's `path` (such as `'/teams/:org/members/:id'`).
+  description: URL pattern starting with `'/'`. Supports named `:param` segments, optional parameters, and a trailing catch-all wildcard; child paths must start with their parent path.
 - name: params
   type: object
   default: "{}"
-  description: Type coercion, defaults, and constraints for `:param` segments, inherited by child routes. Failed `allowed` or `validator` checks reject the route match so sibling routes can match instead.
+  description: Type coercion, default values, and constraints for `:param` segments, inherited by child routes. Failed validation skips the route so sibling routes can match.
 - name: query
   type: object
   default: "{}"
-  description: Type coercion, defaults, and constraints for URL search parameters, inherited by child routes. Invalid values fall back to `default`, `href()` omits values equal to `default`, and `Boolean` `true` formats as a bare flag (`?archived`). Changing a declared `query` key re-runs that route's `data`.
+  description: Type coercion, default values, and constraints for search parameters, inherited by child routes. Invalid values reset to their default, and changing a declared key re-runs `data`.
 ```
 
 ### Parameter and query specs
 
-Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `Date`, `String`), a default value (`1`, `false`, `'open'`), or a spec object. In `query`, a list reads every value of a key that the URL repeats: a constructor in brackets (`[String]`), or a default that is a list (`['s', 'm']`). `allowed` and `validator` then check each item, and an item they refuse is left out.
+Each entry accepts a type constructor, a default value, or a spec object. Wrapping a query type in brackets like `[String]` collects repeated URL keys into an array, filtering out items that fail validation.
 
 ```params
 - name: type
   type: "String | Number | Boolean | Date | [String]"
-  description: Coerces URL strings before guards, `data`, and views run (also accepts `'string'`, `'number'`, `'boolean'`, or `'date'`). Inferred from `default` or `allowed[0]` when omitted. In `query`, a type in brackets makes the key a list.
+  description: Coerces URL strings before guards, `data`, and views run. Inferred from `default` or the first allowed value when omitted.
 - name: default
   type: "string | number | boolean | Date | Array"
-  description: Fallback when an optional `:param?` or query key is absent, or when a query value fails validation. A list without one is `[]`.
+  description: Fallback value when an optional parameter or query key is absent, or when a query value fails validation. Array query keys default to `[]`.
 - name: allowed
   type: "Array<string | number | boolean | Date>"
-  description: Whitelist of accepted values. Ranks above bare `:param` segments when multiple routes share a prefix.
+  description: List of accepted values. Routes with explicit allowed values rank above bare `:param` segments.
 - name: validator
   type: "(value) => boolean"
-  description: Predicate called with the coerced value. Returning `false` skips a `:param` match or resets a `query` key to `default`.
+  description: Predicate called with the coerced value. Returning `false` skips a path match or resets a query key to its default.
 - name: load
   type: boolean
   default: "true"
-  description: "`query` only. Set `false` for a key that only the views read, such as an open tab. A change to it leaves the route's `data` and `title` as they are."
+  description: Query keys only. Set `false` for view-only keys like an active tab so changes do not re-run `data` or title hooks.
 ```
 
 ```js title="routes.js"
@@ -71,43 +71,43 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
 
 ## Rendering and nesting
 
-`view`, `layout`, `slots` entries, and `statusViews` entries accept a component or DOM view function, a [`lazy()`](/api/lazy/) thunk, a Promise, or a module with a `default` export.
+Every view option below accepts a component, a DOM render function, a [`lazy()`](/api/lazy/) loader, a Promise, or a module with a default export.
 
 ```params
 - name: view
   type: "Component | ((context) => Node | string) | Lazy"
-  description: Page content rendered when this route is the active leaf. Receives `params`, `query`, `data`, `user`, `signal`, `route`, `router`, `activeRoutes`, and `page`.
+  description: Page content rendered when this route is the active leaf. Receives route parameters, query values, loaded `data`, user, and page state.
 - name: layout
   type: "Component | ((context) => Node | string) | Lazy"
-  description: Persistent wrapper rendered while this route or any child route beneath it is active. Child views render into its default `<slot>` (or `children` in `@nav-router/react`).
+  description: Persistent wrapper rendered while this route or any child route beneath it is active. Child views render into its default `<slot>` or framework `children` prop.
 - name: slots
   type: "Record<string, View | null | false>"
-  description: Named views projected into `<slot name="...">` (or matching layout props in `@nav-router/react`) on ancestor layouts. Deeper active routes override ancestor slots; `null` or `false` restores the layout's fallback content.
+  description: Named views projected into matching ancestor layout slots. Deeper active routes override ancestor slots, while `null` or `false` restores fallback content.
 - name: statusViews
   type: object
-  description: Fallback views inherited down the route tree (nearest ancestor wins; set a key to `null` or `false` to clear an inherited fallback). `notFound`, `forbidden`, and `error` are given the route that stopped the page as `route`, and the page that was asked for as `page.route`.
+  description: Fallback views inherited down the route tree, where `null` clears an inherited view. Status views receive the route that stopped navigation.
   options:
     - name: loading
       type: View
-      description: Shown after `holdCommit` and `loadingDelay` while slow `data` loads, inside active ancestor layouts.
+      description: Shown after `holdCommit` and `loadingDelay` while slow route data loads inside active ancestor layouts.
     - name: notFound
       type: View
-      description: Shown when no route matches the URL or when `data` returns `notFound()`.
+      description: Shown when no route matches the URL or when a data loader returns `notFound()`.
     - name: forbidden
       type: View
-      description: Shown when `permission` returns `false` and `signInRoute` does not redirect.
+      description: Shown when a permission guard denies access and `signInRoute` does not redirect.
     - name: error
       type: View
-      description: Shown when `data` or view loading throws an uncaught error after URL commit.
+      description: Shown when data loading or view rendering throws an uncaught error.
 - name: index
   type: RouteOptions
-  description: Child leaf route matched when the URL equals this node's `path` (such as `'/'` on the root router or `'/teams/:org'` on a section).
+  description: Child leaf route matched when the URL equals this node's own `path`.
 - name: routes
   type: "RouteOptions[] | Record<string, RouteOptions>"
-  description: Nested child routes and sections. An entry with `routes`, `index`, or `layout` (without `view` or `redirect`) is added as a section; all others are added as leaf routes.
+  description: Nested child routes and sections, passed as an array or a named object. Entries with child routes, an index, or a `layout` alone become sections.
 - name: title
   type: "string | ((context) => string | null | Promise<string | null>)"
-  description: Sets `page.title` and `document.title`. Functions run after `data` and receive `titles` (resolved ancestor titles, nearest first) alongside `params`, `query`, `data`, `user`, and `signal`.
+  description: Sets the active page title and `document.title`. Functions run after data loads and receive resolved ancestor `titles`, nearest first.
 ```
 
 ## Data and guards
@@ -115,37 +115,37 @@ Each entry in `params` or `query` accepts a constructor (`Number`, `Boolean`, `D
 ```params
 - name: data
   type: "object | ((context) => object | Promise<object>)"
-  description: Loads data before rendering, side by side with the other routes of the page. `await context.parent()` gives the data of the routes above. Top-level promises on a returned object resolve in parallel; return `context.notFound()` to render `statusViews.notFound`. See [Loading data](/guides/loading-data/).
+  description: Loads route data in parallel before rendering, with ancestor data available via `await context.parent()`. Return `context.notFound()` to show the not-found view; see [Loading data](/guides/loading-data/).
 - name: cache
   type: "boolean | ((context) => boolean)"
-  description: "Whether what the route loaded last time will do. Without one, data is kept while the route stays on the page and its params, declared query keys and `user` stay the same. `true` keeps it for later visits and Back as well, and `false` loads at every navigation. Inherited by child routes. See [Keeping data longer](/guides/loading-data/#keeping-data-longer)."
+  description: Controls data reuse across navigations. Omit to reuse while active with unchanged inputs, set `true` to keep across history visits, or see [Keeping data longer](/guides/loading-data/#keeping-data-longer).
   options:
     - name: changed
       type: boolean
-      description: Whether the route's params, its declared query keys, or `user` changed since it loaded.
+      description: True when the route's parameters, declared query keys, or `user` changed since the last load.
     - name: changes
       type: "{ params, query, user }"
-      description: Which of the three changed, each a boolean.
+      description: Object of boolean flags indicating whether parameters, query keys, or `user` changed.
     - name: previous
       type: "{ params, query, data, user, url, at }"
-      description: What the route's own `data` returned last time, what it was loaded for, and when, as `Date.now()` gave it.
+      description: Snapshot from the last load, including `data`, inputs, URL, and the `at` timestamp.
     - name: active
       type: boolean
-      description: Whether the route is on the page now.
+      description: True when the route is currently mounted on the rendered page.
     - name: navigationType
       type: "'push' | 'replace' | 'traverse'"
-      description: How the navigation moves through history. The function is also given `params`, `query`, `url`, `user`, `route`, and `router`. It isn't called by `reload()` or `invalidate()`.
+      description: History movement type. Cache functions also receive route parameters, query values, `url`, and `user`, and do not run on explicit reloads.
 - name: redirect
   type: "string | Route | ((context) => string | Route | null | undefined | Promise<string | Route | null | undefined>)"
-  description: Redirects to a route name, `Route`, or path before `permission` and `data` run, carrying over matching `:params` automatically. Returning `null` or `undefined` from a function lets navigation proceed to the route. The function is given the same context as `permission`.
+  description: Redirects to a route name, `Route`, or path before permission checks and data loaders run, forwarding matching path parameters. Return `null` to continue.
 - name: permission
   type: "boolean | ((context) => boolean | Promise<boolean>)"
-  description: Access guard evaluated top-down after `redirect` with `url`, `params`, `query`, `user`, `route`, `router`, and `signal`. `url` is the whole address being decided on. Returning `false` redirects signed-out users to `signInRoute` (with `?returnTo=...`) or renders `statusViews.forbidden`.
+  description: Access guard evaluated top-down after redirects. Returning `false` sends signed-out users to `signInRoute` or renders the forbidden status view.
 ```
 
 ## Lifecycle callbacks
 
-Each callback receives `router`, `route`, `params`, `query`, `data`, `previous`, `abortSignal`, `abortController`, `timeout`, and `interval`.
+Each callback receives route parameters, query values, loaded route data, the previous page, a route abort signal, and route-scoped timer helpers.
 
 ```params
 - name: onCreated
@@ -153,7 +153,7 @@ Each callback receives `router`, `route`, `params`, `query`, `data`, `previous`,
   description: Called after the route enters the active page and mounts its views.
 - name: onUpdated
   type: "(context) => void"
-  description: Called when an already-active route updates because its params, declared query keys, `user`, `data`, or `reload()` changed.
+  description: Called when an active route updates after its parameters, declared query keys, user, or `data` change.
 - name: onDestroyed
   type: "(context) => void"
   description: Called in leaf-to-ancestor order right before the route unmounts its views and aborts `abortSignal`.
@@ -169,4 +169,4 @@ Each callback receives `router`, `route`, `params`, `query`, `data`, `previous`,
 }
 ```
 
-Any custom properties on a route options object (such as `meta` for [`@nav-router/plugins/head`](/plugins/head/) or app-defined menu metadata) are copied directly onto the [`Route`](/api/route/) instance.
+Custom properties on a route options object, such as `meta` for the [head plugin](/plugins/head/), are copied directly onto the [`Route`](/api/route/) instance.

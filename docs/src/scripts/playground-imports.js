@@ -1,4 +1,4 @@
-// nav-router and its plugins, served by the site until they are on a cdn
+// nav-router, its plugins, and the framework integrations served locally for live examples
 export const IMPORT_MAP = {
   imports: {
     'nav-router': '/libs/nav-router/index.js',
@@ -20,6 +20,34 @@ export const IMPORT_MAP = {
       ]
         .map((name) => [`@nav-router/plugins/${name}`, `/libs/plugins/${name}.js`]),
     ),
+    '@nav-router/polyfill': '/libs/polyfill/index.js',
+    '@nav-router/polyfill/sync': '/libs/polyfill/sync.js',
+    '@nav-router/react': '/libs/react/index.js',
+    '@nav-router/preact': '/libs/preact/index.js',
+    '@nav-router/preact/signals': '/libs/preact/signals.js',
+    '@nav-router/solid': '/libs/solid/index.js',
+    '@nav-router/vue': '/libs/vue/index.js',
+    '@nav-router/svelte': '/libs/svelte/index.js',
+    'react': '/libs/vendor/react/react.js',
+    'react/jsx-runtime': '/libs/vendor/react/jsx-runtime.js',
+    'react-dom': '/libs/vendor/react/react-dom.js',
+    'react-dom/client': '/libs/vendor/react/react-dom-client.js',
+    'preact': '/libs/vendor/preact/preact.js',
+    'preact/hooks': '/libs/vendor/preact/hooks.js',
+    'preact/jsx-runtime': '/libs/vendor/preact/jsx-runtime.js',
+    '@preact/signals': '/libs/vendor/preact/signals.js',
+    '@preact/signals-core': '/libs/vendor/preact/signals-core.js',
+    'solid-js': '/libs/vendor/solid/solid-js.js',
+    '@solidjs/web': '/libs/vendor/solid/web.js',
+    'vue': '/libs/vendor/vue/vue.js',
+    'svelte': '/libs/vendor/svelte/svelte.js',
+    'svelte/reactivity': '/libs/vendor/svelte/reactivity.js',
+    'svelte/internal/client': '/libs/vendor/svelte/internal-client.js',
+    'svelte/internal/disclose-version': '/libs/vendor/svelte/internal-disclose-version.js',
+    'svelte/internal/init-operations': '/libs/vendor/svelte/internal-init-operations.js',
+    'svelte/internal/flags/legacy': '/libs/vendor/svelte/internal-flags-legacy.js',
+    'svelte/internal/flags/async': '/libs/vendor/svelte/internal-flags-async.js',
+    'svelte/internal/flags/tracing': '/libs/vendor/svelte/internal-flags-tracing.js',
     '@semantic-ui/utils': '/libs/utils/index.js',
   },
 };

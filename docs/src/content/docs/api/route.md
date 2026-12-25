@@ -3,7 +3,7 @@ title: Route
 kind: class
 lede: Represents a node in your route tree and manages its active lifecycle while rendered.
 import: import { route, Route } from 'nav-router'
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 :::entry
@@ -14,9 +14,9 @@ route(options?, parent?)
 new Route(options?, parent?, router?)
 ```
 
-Creates a `Route` node from [route options](/api/route-options/). Most apps define routes through [`router({ routes })`](/api/router/#router), [`router.route()`](/api/router/#route), or [`router.section()`](/api/router/#section), which attach each node to the router automatically.
+Creates a standalone route node from [route options](/api/route-options/). Most apps declare routes through [`createRouter()`](/api/router/#router) or [`router.route()`](/api/router/#route), which attach each node to the router automatically.
 
-Pass a `Route` instance anywhere a route target is accepted, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`isActive()`](/api/is-active/), and [`canAccess()`](/api/can-access/).
+Pass a `Route` instance anywhere a route target is accepted, including [`navigate()`](/api/router/#navigate) and URL or matching helpers.
 
 **Parameters**
 
@@ -32,7 +32,7 @@ Pass a `Route` instance anywhere a route target is accepted, including [`navigat
 - name: router
   type: "Router | null"
   default: "parent?.router ?? null"
-  description: Owning [`Router`](/api/router/) instance (`new Route()` only).
+  description: Owning [`Router`](/api/router/) instance when calling the constructor directly.
 ```
 :::
 
@@ -41,7 +41,7 @@ Pass a `Route` instance anywhere a route target is accepted, including [`navigat
 | Property | Type | Description |
 | --- | --- | --- |
 | `name` | `string \| undefined` | Route name used by `navigate('name')` and `href('name')`. |
-| `id` | `string` | Unique identifier; defaults to `name` or `path` (`${parent.id}:index` on unnamed index routes). |
+| `id` | `string` | Unique identifier; defaults to `name` or `path`, or `${parent.id}:index` on unnamed index routes. |
 | `path` | `string` | Normalized full path starting with `'/'`. Inherits `parent.path` when omitted. |
 | `router` | `Router \| null` | Owning [`Router`](/api/router/) instance. |
 | `parent` | `Route \| null` | Parent `Route`, or `null` on `router.root`. |
@@ -54,7 +54,7 @@ Pass a `Route` instance anywhere a route target is accepted, including [`navigat
 | `isSection` | `boolean` | `true` on section nodes created via `section()` or nested `routes`. |
 | `isIndex` | `boolean` | `true` on index routes created via `index` or `index()`. |
 
-All [route options](/api/route-options/) passed to a route (including custom plugin fields such as `meta`) are copied directly onto the `Route` instance.
+All [route options](/api/route-options/) passed to a route, including custom plugin fields like `meta`, are copied directly onto the instance.
 
 ## Child routes
 
@@ -65,7 +65,7 @@ All [route options](/api/route-options/) passed to a route (including custom plu
 route.index(options?)
 ```
 
-Defines the index leaf route for `route.path` from [route options](/api/route-options/), stores it on `route.indexRoute`, and returns the new index `Route`.
+Defines the index leaf route for `route.path` from [route options](/api/route-options/), stores it on `route.indexRoute`, and returns the new route.
 :::
 
 :::entry
@@ -75,7 +75,7 @@ Defines the index leaf route for `route.path` from [route options](/api/route-op
 route.section(options?)
 ```
 
-Adds a child section `Route` for sharing a path prefix, layout, guard, or `data` loader across nested routes. Returns the new section `Route`.
+Adds a child section for sharing a path prefix, layout, guard, or `data` loader across nested routes, returning the new section route.
 :::
 
 :::entry
@@ -85,7 +85,7 @@ Adds a child section `Route` for sharing a path prefix, layout, guard, or `data`
 route.route(options?)
 ```
 
-Adds a leaf child `Route` from [route options](/api/route-options/) and returns the new child `Route`. Nested `path` values must start with `route.path`:
+Adds a leaf child route from [route options](/api/route-options/) and returns the new `Route`. Nested paths must start with `route.path`:
 
 ```js
 const team = app.section({ path: '/teams/:org', layout: TeamLayout });

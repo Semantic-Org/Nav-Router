@@ -1,17 +1,17 @@
 ---
 title: Your first router
-lede: This guide walks through mounting a router, sharing a layout, linking to named routes, and reading URL parameters.
-updated: 2026-12-24
+lede: This guide walks through mounting a router with a shared layout and linking between parameterized routes.
+updated: 2026-12-25
 ---
 
 ## Build a two-route app
 
-We will build the team directory from the [Your first router](/examples/first-router/) playground: a shared navigation header wrapping a home page at `/` and profile pages at `/people/:userId`.
+You will build the team directory from the [Your first router](/examples/first-router/) playground: a shared navigation header wrapping a home page at `/` and profile pages at `/people/:userId`.
 
 ::::steps
 1. **Add a mount element**
 
-   Create an `index.html` file with a container element where your app will render, and load your entry module:
+   Create an `index.html` file with a container element where your app will render, then load your entry module:
 
    ```html title="index.html"
    <!doctype html>
@@ -27,22 +27,19 @@ We will build the team directory from the [Your first router](/examples/first-ro
    </html>
    ```
 
-   :::for[react]
-   Point the `<script>` tag at `./app.jsx` in a React setup.
-   :::
-
-   :::for[solid]
-   Point the `<script>` tag at `./app.tsx` in a Solid setup.
+   :::for[react preact solid]
+   Point the module script tag at `./app.jsx` when your bundler compiles JSX files.
    :::
 
 2. **Create a shared layout and links**
 
-   In your routes file, define a `Layout` with navigation links built by [`href()`](/api/router/#href) and a slot for the active page:
+   Define a layout with navigation links built from route names and an outlet for the active page:
 
-   ```js for="core" label="routes.js"
+   ```js for="core" label="Vanilla JS"
+   // routes.js
    import { href } from 'nav-router';
 
-   const Layout = () => `
+   export const Layout = () => `
      <header>
        <a href="${href('home')}">Team</a>
        <a href="${href('member', { userId: 'ada' })}">Ada</a>
@@ -52,10 +49,29 @@ We will build the team directory from the [Your first router](/examples/first-ro
    `;
    ```
 
-   ```jsx for="react" label="routes.jsx"
-   import { href } from '@nav-router/react';
+   ```jsx for="react" label="React"
+   // routes.jsx
+   import { NavLink } from '@nav-router/react';
 
-   function Layout({ children }) {
+   export function Layout({ children }) {
+     return (
+       <>
+         <header>
+           <NavLink to="home">Team</NavLink>
+           <NavLink to="member" args={{ userId: 'ada' }}>Ada</NavLink>
+           <NavLink to="member" args={{ userId: 'mo' }}>Mo</NavLink>
+         </header>
+         <main>{children}</main>
+       </>
+     );
+   }
+   ```
+
+   ```jsx for="preact" label="Preact"
+   // routes.jsx
+   import { href } from '@nav-router/preact';
+
+   export function Layout({ children }) {
      return (
        <>
          <header>
@@ -69,10 +85,11 @@ We will build the team directory from the [Your first router](/examples/first-ro
    }
    ```
 
-   ```tsx for="solid" label="routes.tsx"
+   ```jsx for="solid" label="Solid"
+   // routes.jsx
    import { href } from '@nav-router/solid';
 
-   function Layout(props) {
+   export function Layout(props) {
      return (
        <>
          <header>
@@ -86,25 +103,70 @@ We will build the team directory from the [Your first router](/examples/first-ro
    }
    ```
 
-   `href('member', { userId })` builds `'/people/ada'` from the route's name rather than a hardcoded path string. Each link is a standard `<a href>` anchor — the router intercepts clicks through `window.navigation` with no `<Link>` wrapper.
+   ```vue for="vue" label="Vue"
+   <!-- Layout.vue -->
+   <script setup>
+   import { href } from '@nav-router/vue';
+   </script>
+
+   <template>
+     <header>
+       <a :href="href('home')">Team</a>
+       <a :href="href('member', { userId: 'ada' })">Ada</a>
+       <a :href="href('member', { userId: 'mo' })">Mo</a>
+     </header>
+     <main><slot /></main>
+   </template>
+   ```
+
+   ```svelte for="svelte" label="Svelte"
+   <!-- Layout.svelte -->
+   <script>
+     import { href } from '@nav-router/svelte';
+
+     let { children } = $props();
+   </script>
+
+   <header>
+     <a href={href('home')}>Team</a>
+     <a href={href('member', { userId: 'ada' })}>Ada</a>
+     <a href={href('member', { userId: 'mo' })}>Mo</a>
+   </header>
+   <main>{@render children?.()}</main>
+   ```
+
+   Calling [`href()`](/api/router/#href) with a route name builds `'/people/ada'` without hardcoding path strings across templates. Every link renders a standard anchor tag that the router intercepts natively.
 
    :::for[core]
-   Always close `<slot></slot>` explicitly in HTML strings so the browser's HTML parser does not swallow elements after it.
+   Always write an explicit closing tag on `<slot></slot>` in HTML strings so the browser parser does not swallow elements after it.
    :::
 
    :::for[react]
-   In `@nav-router/react`, layouts receive the active child view on the `children` prop.
+   In React, [`NavLink`](/api/react/#navlink) builds the URL from the route name and marks active links automatically, while layouts receive the active child view on `children`.
+   :::
+
+   :::for[preact]
+   In Preact, layouts receive the active child view on the `children` prop.
    :::
 
    :::for[solid]
-   In `@nav-router/solid`, layouts render a `<slot />` element where the active child component mounts.
+   In Solid, layouts render `{props.children}` where the active child component mounts.
    :::
 
-3. **Define `index` and a parameterized route**
+   :::for[vue]
+   In Vue, layouts place a standard `<slot />` outlet inside their template where child components render.
+   :::
 
-   Below `Layout`, export your route tree with `index` for `'/'` and a `member` route for `'/people/:userId'`:
+   :::for[svelte]
+   In Svelte 5, layouts receive a `children` snippet prop and render it with `{@render children?.()}`.
+   :::
 
-   ```js for="core" label="routes.js"
+3. **Define the home and profile routes**
+
+   Export your route tree with an `index` page for the root path and a `member` route for team profiles:
+
+   ```js for="core" label="Vanilla JS"
+   // routes.js
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
@@ -117,13 +179,14 @@ We will build the team directory from the [Your first router](/examples/first-ro
      routes: {
        member: {
          path: '/people/:userId',
-         view: ({ params }) => `<h1>${PEOPLE[params.userId]}</h1>`,
+         view: ({ params }) => `<h1>${PEOPLE[params.userId] ?? 'Unknown member'}</h1>`,
        },
      },
    };
    ```
 
-   ```jsx for="react" label="routes.jsx"
+   ```jsx for="react" label="React"
+   // routes.jsx
    const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
@@ -147,8 +210,34 @@ We will build the team directory from the [Your first router](/examples/first-ro
    };
    ```
 
-   ```tsx for="solid" label="routes.tsx"
-   const PEOPLE: Record<string, string> = { ada: 'Ada Park', mo: 'Mo Reyes' };
+   ```jsx for="preact" label="Preact"
+   // routes.jsx
+   const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
+
+   export const routes = {
+     name: 'home',
+     layout: Layout,
+     index: {
+       path: '/',
+       view: () => (
+         <>
+           <h1>Team</h1>
+           <p>Pick a team member above.</p>
+         </>
+       ),
+     },
+     routes: {
+       member: {
+         path: '/people/:userId',
+         view: ({ params }) => <h1>{PEOPLE[params.userId]}</h1>,
+       },
+     },
+   };
+   ```
+
+   ```jsx for="solid" label="Solid"
+   // routes.jsx
+   const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
    export const routes = {
      name: 'home',
@@ -171,61 +260,147 @@ We will build the team directory from the [Your first router](/examples/first-ro
    };
    ```
 
-   - **`index`** renders inside `Layout` when the URL is `'/'` and shares `name: 'home'` with the root route, so `href('home')` produces `'/'`.
-   - **`routes`** maps each key (`member`) to a named child route. Dynamic `:userId` segments are decoded and passed to your view as `params.userId`.
+   ```js for="vue" label="Vue"
+   // routes.js
+   import HomePage from './HomePage.vue';
+   import Layout from './Layout.vue';
+   import MemberPage from './MemberPage.vue';
+
+   export const routes = {
+     name: 'home',
+     layout: Layout,
+     index: {
+       path: '/',
+       view: HomePage,
+     },
+     routes: {
+       member: {
+         path: '/people/:userId',
+         view: MemberPage,
+       },
+     },
+   };
+   ```
+
+   ```js for="svelte" label="Svelte"
+   // routes.js
+   import HomePage from './HomePage.svelte';
+   import Layout from './Layout.svelte';
+   import MemberPage from './MemberPage.svelte';
+
+   export const routes = {
+     name: 'home',
+     layout: Layout,
+     index: {
+       path: '/',
+       view: HomePage,
+     },
+     routes: {
+       member: {
+         path: '/people/:userId',
+         view: MemberPage,
+       },
+     },
+   };
+   ```
+
+   - **`index`** renders inside `Layout` when the URL is `'/'` and shares `name: 'home'` with the root route so `href('home')` resolves to `'/'`.
+   - **`routes`** maps each key to a named child route and passes decoded `:userId` segments to your view on `params.userId`.
 
 4. **Mount and start the router**
 
-   Pass `mount: '#app'` and your route options to [`router()`](/api/router/#router), then await [`app.start()`](/api/router/#start):
+   Pass your mount selector and route tree to [`createRouter()`](/api/router/#router), then await [`router.start()`](/api/router/#start):
 
-   ```js for="core" label="app.js"
-   import { router } from 'nav-router';
+   ```js for="core" label="Vanilla JS"
+   // app.js
+   import { createRouter } from 'nav-router';
    import { routes } from './routes.js';
 
-   const app = router({
+   export const router = createRouter({
      mount: '#app',
      ...routes,
    });
 
-   await app.start();
+   await router.start();
    ```
 
-   ```jsx for="react" label="app.jsx"
-   import { router } from '@nav-router/react';
+   ```jsx for="react" label="React"
+   // app.jsx
+   import { createRouter } from '@nav-router/react';
    import { routes } from './routes.jsx';
 
-   const app = router({
+   export const router = createRouter({
      mount: '#app',
      ...routes,
    });
 
-   await app.start();
+   await router.start();
    ```
 
-   ```tsx for="solid" label="app.tsx"
-   import { router } from '@nav-router/solid';
-   import { routes } from './routes.tsx';
+   ```jsx for="preact" label="Preact"
+   // app.jsx
+   import { createRouter } from '@nav-router/preact';
+   import { routes } from './routes.jsx';
 
-   const app = router({
+   export const router = createRouter({
      mount: '#app',
      ...routes,
    });
 
-   await app.start();
+   await router.start();
    ```
 
-   `app.start()` renders the current URL into `#app` and begins intercepting same-origin links and Back/Forward navigation.
+   ```jsx for="solid" label="Solid"
+   // app.jsx
+   import { createRouter } from '@nav-router/solid';
+   import { routes } from './routes.jsx';
+
+   export const router = createRouter({
+     mount: '#app',
+     ...routes,
+   });
+
+   await router.start();
+   ```
+
+   ```js for="vue" label="Vue"
+   // app.js
+   import { createRouter } from '@nav-router/vue';
+   import { routes } from './routes.js';
+
+   export const router = createRouter({
+     mount: '#app',
+     ...routes,
+   });
+
+   await router.start();
+   ```
+
+   ```js for="svelte" label="Svelte"
+   // app.js
+   import { createRouter } from '@nav-router/svelte';
+   import { routes } from './routes.js';
+
+   export const router = createRouter({
+     mount: '#app',
+     ...routes,
+   });
+
+   await router.start();
+   ```
+
+   Starting the router renders the initial URL into `#app` and begins intercepting same-origin link clicks and browser history navigation.
 ::::
 
 :::tip[Reading props in Solid]{for="solid"}
-Route props in `@nav-router/solid` are reactive getters. Read `props.params.userId` inside JSX rather than destructuring `{ params }` at the top of the component so switching from `/people/ada` to `/people/mo` updates the heading in place.
+Route props in Solid are reactive getters. Read `props.params.userId` inside JSX rather than destructuring props at the top of the component so switching profiles updates the heading in place.
 :::
 
 ## What happens when you click
 
-Open the app in a browser and click **Ada**, then **Mo**, then press Back:
+Open the app in your browser and click between team members, then press Back:
 
-- **Shared layouts stay in place** — `<header>` mounts once while only the active page slot swaps between views.
+- **Shared layouts stay mounted** — `<header>` renders once while only the active page outlet swaps between views.
 - **History works automatically** — Back and Forward step through `/`, `/people/ada`, and `/people/mo` using native session history entries.
 
-Edit and run this project directly in the [Your first router](/examples/first-router/) live example, or continue to [Routes and params](/guides/routes-and-params/) to add nested sections and typed parameters.
+Try this app live in the [Your first router](/examples/first-router/) playground, or continue to [Routes and params](/guides/routes-and-params/) to add nested sections and typed parameters.

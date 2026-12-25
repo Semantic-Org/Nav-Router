@@ -1,14 +1,14 @@
 ---
 title: Views and props
-lede: This guide covers fine-grained `props` tracking in Solid views and composing layouts with slots as props.
-updated: 2026-12-24
+lede: This guide covers fine-grained prop tracking in Solid views and composing layouts with named slot props.
+updated: 2026-12-25
 ---
 
 ## Fine-grained view props
 
-A Solid view function runs **once** when its route activates and stays mounted while you navigate between parameters or query values on that route. Instead of re-creating the component, `@nav-router/solid` backs `props` with per-key signal getters so only expressions reading a changed key re-run:
+A Solid view function runs once when its route activates and stays mounted while parameters or query values change on that route. `@nav-router/solid` backs `props` with per-key signal getters so only expressions reading a changed key re-run:
 
-```tsx title="MemberPage.tsx"
+```jsx title="MemberPage.jsx"
 import { createEffect, Show } from 'solid-js';
 
 export function MemberPage(props) {
@@ -29,21 +29,20 @@ export function MemberPage(props) {
 }
 ```
 
-Switching from `?tab=profile` to `?tab=activity` on `/teams/acme/members/ada` updates `props.query.tab` in place: the effect runs again, while the DOM bindings reading `props.data.member.name` and `props.params.org` stay untouched.
+Changing the active tab in the query string updates `props.query.tab` in place. The effect runs again while DOM nodes reading member data or team parameters stay untouched.
 
 Every view, layout, slot component, and status view receives:
 
-- **`props.params`** and **`props.query`** — per-key reactive proxies; reading `props.params.id` tracks only `id`, and kept parent layouts also see updated child params
-- **`props.data`** — merged route and ancestor data behind per-key getters, so updating `member` wakes only readers of `props.data.member`
-- **`props.user`** — reactive getter for `router.user`
-- **`props.page`** — reactive getter for the rendered page (`props.page.url`, `props.page.status`, `props.page.title`, `props.page.error`)
-- **`props.route`**, **`props.router`**, and **`props.signal`** — the owning [`Route`](/api/route/), `SolidRouter` instance, and an `AbortSignal` tied to the route's active lifetime
+- **`props.params` and `props.query`:** per-key reactive proxies for URL path parameters and query values.
+- **`props.data`:** merged route and ancestor data behind per-key getters so updating one record wakes only its readers.
+- **`props.user` and `props.page`:** reactive getters for the active user and rendered page snapshot.
+- **`props.route` and `props.signal`:** the active [`Route`](/api/route/) instance and an abort signal tied to the route lifetime.
 
-## Avoid destructuring `props`
+## Avoid destructuring props
 
-Destructuring `props` in the argument list or at the top of a component reads its getters once outside a tracked scope, freezing their initial values:
+Destructuring `props` in the parameter list or at the top of a component reads its getters once outside a tracked scope and freezes their initial values:
 
-```tsx
+```jsx
 // Don't: reads props.data.post once on mount and never updates
 function BrokenPost({ data }) {
   return <h1>{data.post.title}</h1>;
@@ -51,18 +50,18 @@ function BrokenPost({ data }) {
 
 // Do: reads props.data.post inside JSX or a thunk so Solid tracks it
 function Post(props) {
-  const heading = () => `${props.data.post.title} (${props.params.slug})`;
+  const heading = () => `${props.data.post.title} · ${props.params.slug}`;
   return <h1>{heading()}</h1>;
 }
 ```
 
-When deriving values outside JSX, wrap reads in a function (`() => props.data.post`) or `createMemo()`.
+When deriving values outside JSX, wrap reads in a thunk function or `createMemo()`.
 
 ## Layouts and named slots
 
-A layout renders `props.children` for the primary child view and a prop of the slot's name, such as `props.sidebar`, for each of its [named slots](/guides/layouts-and-slots/). A slot's prop is `undefined` when no active route fills it, so `??` gives it fallback content:
+A layout renders `props.children` for the active child view and a prop matching each [named slot](/guides/layouts-and-slots/), such as `props.sidebar`:
 
-```tsx title="TeamLayout.tsx"
+```jsx title="TeamLayout.jsx"
 export function TeamLayout(props) {
   return (
     <div class="workspace">
@@ -80,25 +79,31 @@ export function TeamLayout(props) {
 }
 ```
 
-```tsx title="routes.tsx"
-app.section({
+```jsx title="routes.jsx"
+import { createRouter } from '@nav-router/solid';
+import { MemberPage, PrintPage, TeamSidebar } from './pages.jsx';
+import { TeamLayout } from './TeamLayout.jsx';
+
+export const router = createRouter({ mount: '#app' });
+
+router.section({
   path: '/teams/:org',
   layout: TeamLayout,
   slots: { sidebar: TeamSidebar },
-  routes: [
-    { name: 'member', path: '/teams/:org/members/:id', view: MemberPage },
-    { name: 'print', path: '/teams/:org/print', slots: { sidebar: null }, view: PrintPage },
-  ],
+  routes: {
+    member: { path: '/teams/:org/members/:id', view: MemberPage },
+    print: { path: '/teams/:org/print', slots: { sidebar: null }, view: PrintPage },
+  },
 });
 ```
 
-Visiting `/teams/acme/print` clears `sidebar`, restoring `<p>No sidebar on this page.</p>` while `TeamLayout` stays mounted.
+An unfilled slot prop reads as `undefined`, so the nullish coalescing operator renders fallback markup cleanly. Visiting the print route clears the sidebar while keeping the layout mounted.
 
-## Cleanup with `onCleanup`
+## Cleaning up on route exit
 
-Solid disposes a view's component when its route deactivates. Register teardown logic with Solid's `onCleanup()` (or pass `props.signal` to `fetch()` and `addEventListener()`):
+Solid disposes a view component when its route leaves the page. Register teardown logic with `onCleanup()`, or pass `props.signal` to async requests and event listeners:
 
-```tsx title="ProjectStream.tsx"
+```jsx title="ProjectStream.jsx"
 import { onCleanup, untrack } from 'solid-js';
 
 export function ProjectStream(props) {

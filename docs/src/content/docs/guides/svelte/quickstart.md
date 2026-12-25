@@ -1,19 +1,19 @@
 ---
 title: Quickstart
 lede: This guide walks through installing `@nav-router/svelte` and rendering your first layout and page routes.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
-`@nav-router/svelte` connects `nav-router` to Svelte 5 components. Layouts and pages are plain `.svelte` files, and links are standard `<a>` elements.
+`@nav-router/svelte` connects your routes to Svelte 5 components using standard anchor links and snippet layouts.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/svelte` alongside `svelte` (`5.18` or later):
+1. **Install the packages.** Add `nav-router` and `@nav-router/svelte` alongside Svelte 5.18 or later:
 
    ```sh
-   npm install nav-router @nav-router/svelte
+   npm install nav-router @nav-router/svelte svelte
    ```
 
-2. **Write a root layout.** A layout is a plain Svelte component that renders its `children` snippet where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:
+2. **Write a root layout.** A layout is a Svelte 5 component that renders its `children` snippet where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
 
    ```svelte title="src/Layout.svelte"
    <script>
@@ -33,9 +33,9 @@ updated: 2026-12-24
    </div>
    ```
 
-   The router handles a click on a same-origin `<a>` through the browser's Navigation API, so there is no link component to import.
+   Clicks on same-origin links are intercepted through the browser Navigation API, so no custom link component is needed.
 
-3. **Write your page components.** Each route's `view` receives its loaded `data` and the URL's `params` as props:
+3. **Write your page components.** Each route view reads its loaded data and URL parameters through `$props()`:
 
    ```svelte title="src/Home.svelte"
    <h1>Recent posts</h1>
@@ -53,24 +53,22 @@ updated: 2026-12-24
    </article>
    ```
 
-4. **Create and start the router.** Import `router` from `@nav-router/svelte` to connect your layout and routes, then call `await app.start()` against a mount element in your HTML (such as `<div id="app"></div>`):
+4. **Create and mount the router.** Export your route tree from [`createRouter()`](/api/svelte/#router), render [`<RouterView>`](/api/svelte/#routerview) in your root component, and mount with Svelte's `mount()`:
 
-   ```js title="src/main.js"
-   import { router } from '@nav-router/svelte';
+   ```js title="src/routes.js"
+   import { createRouter } from '@nav-router/svelte';
    import Home from './Home.svelte';
    import AppLayout from './Layout.svelte';
    import Post from './Post.svelte';
 
-   const app = router({
-     mount: '#app',
+   export const router = createRouter({
      layout: AppLayout,
      index: {
        name: 'home',
        view: Home,
      },
-     routes: [
-       {
-         name: 'post',
+     routes: {
+       post: {
          path: '/blog/:slug',
          async data({ params, signal }) {
            const res = await fetch(`/api/posts/${params.slug}`, { signal });
@@ -78,23 +76,51 @@ updated: 2026-12-24
          },
          view: Post,
        },
-     ],
+     },
    });
-
-   await app.start();
    ```
 
-   `app.start()` matches the current browser URL, runs `data` when the matched route defines it, mounts `AppLayout` into `#app`, and resolves once the first page has rendered. Navigating between `/` and `/blog/hello-world` keeps `AppLayout` mounted and changes only what `children` renders. The router mounts the components, so there is no `mount()` call of your own.
+   ```svelte title="src/App.svelte"
+   <script>
+     import { RouterView } from '@nav-router/svelte';
+     import { router } from './routes.js';
+   </script>
 
-   If you already mount a root Svelte component (for `setContext()` providers, shared headers, or `@testing-library/svelte`), omit `mount` and `app.start()` and render `<RouterView router={app} />` inside your app instead.
+   <RouterView {router} />
+   ```
+
+   ```js title="src/main.js"
+   import { mount } from 'svelte';
+   import App from './App.svelte';
+
+   mount(App, { target: document.getElementById('app') });
+   ```
+
+   Mounting `<RouterView>` starts the router, shares any context set in your root component across every route, and keeps your layout mounted across navigations.
+
+   If you do not need custom root context or wrapper markup, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
+
+Try this setup live in the [Svelte example](/examples/svelte/).
 
 ## Testing with Vitest
 
-Run navigation tests in a real browser (Vitest browser mode or Playwright), since `jsdom` and `happy-dom` do not implement `window.navigation`. In Vitest, set `resolve: { conditions: ['browser'] }` in your config so Vite loads Svelte's browser runtime instead of its server build, where `flushSync` is a no-op (`@nav-router/svelte` throws an explicit error if the server entry runs during a commit).
+In Vitest, set the browser resolve condition in your configuration so Vite loads Svelte's client runtime rather than its server build:
+
+```js title="vitest.config.js"
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [svelte()],
+  resolve: {
+    conditions: ['browser'],
+  },
+});
+```
 
 ## Next steps
 
-- **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and give params and query keys a type.
-- **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle `404` responses.
-- **[`@nav-router/svelte` API](/api/svelte/):** reference for `SvelteRouter` and `SvelteView`.
+- **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and coerce parameters and query keys.
+- **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
+- **[Svelte API reference](/api/svelte/):** reference for `SvelteRouter`, `RouterView`, and `SvelteView`.

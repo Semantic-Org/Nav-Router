@@ -1,21 +1,21 @@
 ---
 title: Quickstart
 lede: This guide walks through installing `@nav-router/solid` and building your first reactive layout and page routes.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
-`@nav-router/solid` connects `nav-router` to Solid's fine-grained signals, mounting route components once and updating `props` in place as you navigate.
+`@nav-router/solid` connects your routes to fine-grained Solid signals, mounting route components once and updating props in place as you navigate.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside `solid-js` and `@solidjs/web` (`2.0` or later). On Solid 1, see [`@nav-router/solid/1`](/api/solid/#solid-1):
+1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside Solid 2.0 or later, or see the [Solid 1 entry point](/api/solid/#solid-1) for Solid 1.8+:
 
    ```sh
    npm install nav-router @nav-router/solid solid-js @solidjs/web
    ```
 
-2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views go. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:
+2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views belong. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
 
-   ```tsx title="src/Layout.tsx"
+   ```jsx title="src/Layout.jsx"
    import { href, isActive } from '@nav-router/solid';
 
    export function AppLayout(props) {
@@ -40,11 +40,11 @@ updated: 2026-12-24
    }
    ```
 
-   Same-origin `<a>` clicks are intercepted through the browser Navigation API, and helpers like [`isActive()`](/api/is-active/) track reactively inside Solid JSX without extra hooks.
+   Same-origin link clicks are intercepted through the browser Navigation API, and helpers like [`isActive()`](/api/is-active/) track reactively inside JSX.
 
-3. **Write your page components.** Each route's `view` receives a reactive `props` object carrying `props.params` and `props.data`:
+3. **Write your page components.** Each route view receives a reactive `props` object carrying loaded data and URL parameters:
 
-   ```tsx title="src/pages.tsx"
+   ```jsx title="src/pages.jsx"
    export function Home() {
      return <h1>Recent posts</h1>;
    }
@@ -60,25 +60,23 @@ updated: 2026-12-24
    }
    ```
 
-   Read `props.data` and `props.params` inside JSX rather than destructuring `props` in the function signature so Solid updates only those DOM nodes when `:slug` changes.
+   Read properties on `props` inside JSX rather than destructuring in the parameter list so Solid updates individual DOM nodes in place.
 
-4. **Create and start the router.** Import `router` from `@nav-router/solid` to connect your layout and routes, then call `await app.start()` against a mount element in your HTML (such as `<div id="app"></div>`):
+4. **Create and mount the router.** Export your route tree from [`createRouter()`](/api/solid/#router) and render [`<RouterView>`](/api/solid/#routerview) inside Solid's `render()`:
 
-   ```tsx title="src/main.tsx"
-   import { router } from '@nav-router/solid';
-   import { AppLayout } from './Layout.tsx';
-   import { Home, Post } from './pages.tsx';
+   ```jsx title="src/routes.jsx"
+   import { createRouter } from '@nav-router/solid';
+   import { AppLayout } from './Layout.jsx';
+   import { Home, Post } from './pages.jsx';
 
-   const app = router({
-     mount: '#app',
+   export const router = createRouter({
      layout: AppLayout,
      index: {
        name: 'home',
        view: Home,
      },
-     routes: [
-       {
-         name: 'post',
+     routes: {
+       post: {
          path: '/blog/:slug',
          async data({ params, signal }) {
            const res = await fetch(`/api/posts/${params.slug}`, { signal });
@@ -86,17 +84,27 @@ updated: 2026-12-24
          },
          view: Post,
        },
-     ],
+     },
    });
-
-   await app.start();
    ```
 
-   `app.start()` matches the initial browser URL, loads `data`, mounts `AppLayout` into `#app`, and resolves once the first page renders.
+   ```jsx title="src/main.jsx"
+   import { RouterView } from '@nav-router/solid';
+   import { render } from '@solidjs/web';
+   import { router } from './routes.jsx';
+
+   render(() => <RouterView router={router} />, document.getElementById('app'));
+   ```
+
+   Mounting `<RouterView>` starts the router, runs any matching route loader, and keeps your layout mounted across navigations.
+
+   If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
+
+Try this setup live in the [Solid example](/examples/solid/).
 
 ## Next steps
 
-- **[Views and props](/guides/solid/views/)** — learn how per-key reactive props and slots as props work in Solid views.
-- **[Reactive state](/guides/solid/state/)** — track Solid signals inside `data` and `permission` hooks and read live router fields in JSX.
-- **[`@nav-router/solid` API](/api/solid/)** — reference for `SolidRouter` and `SolidView`.
+- **[Views and props](/guides/solid/views/):** learn how per-key reactive props and named slot props work in Solid views.
+- **[Reactive state](/guides/solid/state/):** track Solid signals inside route loaders and guards.
+- **[Solid API reference](/api/solid/):** reference for `createRouter()`, `SolidRouter`, and Solid 1 support.

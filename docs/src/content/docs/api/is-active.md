@@ -3,7 +3,7 @@ title: isActive()
 kind: function
 lede: Checks whether a route matches the committed URL or one of its active parent sections.
 import: import { isActive, isCurrent } from 'nav-router'
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 :::entry
@@ -13,7 +13,7 @@ updated: 2026-12-24
 isActive(target, args?)
 ```
 
-Returns `true` when `target` is anywhere in the committed URL's active route chain — either the leaf page itself or a parent section wrapping it. Use `isActive()` for top-level or section links that stay highlighted while browsing child pages.
+Checks whether `target` is anywhere in the committed URL's active route chain, including parent sections around the current page. Use this helper for top-level or section links that stay highlighted on child pages.
 
 **Parameters**
 
@@ -21,18 +21,18 @@ Returns `true` when `target` is anywhere in the committed URL's active route cha
 - name: target
   type: "string | Route"
   required: true
-  description: Route `name` or [`Route`](/api/route/) instance. Pass a named route or `Route` object rather than a URL path string.
+  description: Route name or [`Route`](/api/route/) instance to test. Pass a named route or route object rather than a URL path string.
 - name: args
   type: "object | null"
   default: "null"
-  description: Subset of path parameters or query values that must match `router.current`. Keys omitted from `args` are ignored.
+  description: Subset of path parameters or query values that must match `router.current`. Omitted keys are ignored.
 ```
 
 **Returns**
 
 ```returns
 type: boolean
-description: "`true` when `target` is active on `router.current` and every key in `args` matches."
+description: True when the route is active on the committed URL and every supplied parameter matches.
 ```
 :::
 
@@ -43,17 +43,17 @@ description: "`true` when `target` is active on `router.current` and every key i
 isCurrent(target, args?)
 ```
 
-Returns `true` only when `target` is the exact leaf route for the committed URL (if `target` names a section with an `index` route, checks that index route). Use `isCurrent()` for `aria-current="page"` or sub-navigation links that should not highlight on deeper child routes.
+Checks whether `target` is the exact leaf route for the committed URL, resolving a section name to its index route when present. Use this helper for `aria-current="page"` or sub-navigation links that should not highlight on deeper child routes.
 
-Accepts the same `target` and `args` arguments as [`isActive()`](#isactive).
+Accepts the same target and parameter arguments as [`isActive()`](#isactive).
 :::
 
-## Comparing `isActive()` and `isCurrent()`
+## Comparing isActive() and isCurrent()
 
-Given a `team` section (`path: '/teams/:org'`, with an `index` page) and a nested `members` route (`path: '/teams/:org/members'`), here is what each helper returns when the committed URL is `/teams/acme/members`:
+Suppose a team section at `/teams/:org` has an index page and a nested members route. At `/teams/acme/members`, each helper returns:
 
 :::truth
-| Target | `args` | `isActive` | `isCurrent` |
+| Target | Args | isActive | isCurrent |
 | --- | --- | --- | --- |
 | `'team'` | — | true | false |
 | `'team'` | `{ org: 'acme' }` | true | false |
@@ -65,7 +65,7 @@ Given a `team` section (`path: '/teams/:org'`, with an `index` page) and a neste
 
 ## Highlighting navigation links
 
-Both helpers read `router.current`, so active states update as soon as a URL commits — even while slow `data` is still loading.
+Both helpers read `router.current`, so active states update as soon as a URL commits, even while slow route data is still loading.
 
 ```js for="core" label="nav.js"
 import { href, isActive, isCurrent } from 'nav-router';
@@ -144,9 +144,9 @@ export function TeamNav(props: { org: string }) {
 ```
 
 :::for[react]
-Persistent React layouts do not re-render when child routes change inside their slots. Wrap `isActive()` and `isCurrent()` in [`useRouter()`](/api/react/#userouter) so links subscribe to URL updates.
+Persistent React layouts do not re-render when child routes change inside their slots. Wrap matching checks in [`useRouter()`](/api/react/#userouter) so links subscribe to URL updates, or render [`NavLink`](/api/react/#navlink).
 :::
 
 :::for[solid]
-In `@nav-router/solid`, `router.current` is backed by a Solid signal, so calling `isActive()` or `isCurrent()` inside JSX updates the link automatically on navigation.
+In Solid, `router.current` is backed by a signal, so calling either helper inside JSX updates the link automatically on navigation.
 :::

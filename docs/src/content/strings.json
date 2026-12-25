@@ -23,6 +23,7 @@
   "nav.api": "API",
   "nav.examples": "Examples",
   "nav.plugins": "Plugins",
+  "nav.group.frameworks": "Frameworks",
   "nav.group.start": "Start",
   "nav.group.routing": "Routing",
   "nav.group.going-further": "Going further",

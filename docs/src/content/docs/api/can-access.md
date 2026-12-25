@@ -3,7 +3,7 @@ title: canAccess()
 kind: function
 lede: Evaluates a route's permission guards to decide whether to show or enable navigation links.
 import: import { canAccess } from 'nav-router'
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 :::entry
@@ -13,10 +13,10 @@ updated: 2026-11-12
 canAccess(target, args?)
 ```
 
-Runs every `permission` guard from the root route down to `target` against the current `router.user` without navigating. Returns `true` when every guard allows entry (or when no `permission` guard is defined along the route).
+Evaluates every permission guard from the root route down to `target` for the current user without navigating. All guards along the chain must allow entry, or the route must define no permission guards.
 
-- **Ancestor chain** — Checks parent section `permission` guards before the target route's own `permission`, matching the guard order used during navigation.
-- **Permissions only** — Evaluates `permission` guards, not `redirect` rules.
+- **Ancestor chain** — Checks parent section guards before the target route's own `permission`, matching navigation order.
+- **Permissions only** — Evaluates `permission` guards without running `redirect` rules or loading route data.
 
 **Parameters**
 
@@ -24,18 +24,18 @@ Runs every `permission` guard from the root route down to `target` against the c
 - name: target
   type: "string | Route"
   required: true
-  description: Route `name` or [`Route`](/api/route/) instance to test. Returns `false` if `target` does not match a registered route.
+  description: Route name or [`Route`](/api/route/) instance to test. Unmatched route names evaluate to false.
 - name: args
   type: object
   default: "{}"
-  description: Path parameters and query values passed to each `permission` guard (merged over any parameter `default` values on the route). The guard's `url` is the one `href()` gives for them, and a parameter left out stays as the path writes it, `/teams/:org/billing`.
+  description: "Path parameters and query values merged with route defaults and passed to each guard. Omitted path parameters keep their placeholder segment in the guard's `url`."
 ```
 
 **Returns**
 
 ```returns
 type: "boolean | Promise<boolean>"
-description: Synchronous `boolean` when every `permission` guard along the route is synchronous; `Promise<boolean>` if any guard returns a promise.
+description: A synchronous boolean when every guard along the route is synchronous, or a Promise when any guard is async.
 ```
 
 **Example**
@@ -94,5 +94,5 @@ export function SettingsNav(props: { org: string }) {
 :::
 
 :::warning[Async permission guards]
-If any `permission` guard on the route or its parents is `async`, `canAccess()` returns a `Promise<boolean>` — which is always truthy in an `if` check. Resolve the user asynchronously in [`identity`](/api/router/#settings) so `permission` guards remain synchronous for menu rendering.
+An async guard causes `canAccess()` to return a Promise, which is always truthy in conditional checks. Resolve the current user in [`identity`](/api/router/#settings) so permission guards stay synchronous.
 :::

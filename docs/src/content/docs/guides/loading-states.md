@@ -1,42 +1,120 @@
 ---
 title: Loading states and errors
-lede: This guide covers how navigation timing keeps loading views from flickering and how routes show loading states and errors.
-updated: 2026-12-24
+lede: This guide covers how navigation timing prevents loading flicker and how routes render status and error views.
+updated: 2026-12-25
 ---
 
 ## The navigation timeline
 
-Showing a loading view on every click makes fast pages feel jumpy, and holding the old URL through a slow request makes links feel unresponsive. Three settings on [`router()`](/api/router/#settings) handle both. These are their defaults:
+Showing a spinner on every click makes fast pages feel jumpy, while holding the old URL during a slow request makes links feel broken. Three timing settings on [`createRouter()`](/api/router/#settings) balance both:
 
-```js title="app.js"
-import { router } from 'nav-router';
+```js for="core" label="Vanilla JS"
+// app.js
+import { createRouter } from 'nav-router';
+import { routes } from './routes.js';
+import { LoadingSkeleton } from './views.js';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   holdCommit: '300ms',
   loadingDelay: '200ms',
   loadingMin: '500ms',
-  statusViews: {
-    loading: LoadingSkeleton,
-  },
+  statusViews: { loading: LoadingSkeleton },
   routes,
 });
 ```
 
-- **Fast loads, under `holdCommit`:** `data` finishes before the URL commits, so the address bar and the new view change together and no loading view shows.
-- **Medium loads, 300 to 500 ms:** once `holdCommit` has passed, the URL commits and `router.current` updates while the old page stays on screen. If `data` finishes within `loadingDelay`, the new view replaces it directly.
-- **Slow loads, over 500 ms:** after `loadingDelay`, the loading view renders inside the layouts already on screen and stays for at least `loadingMin`, so it can't flicker off a few milliseconds later.
+```jsx for="react" label="React"
+// app.jsx
+import { createRouter } from '@nav-router/react';
+import { routes } from './routes.jsx';
 
-On a first visit there is no page on screen yet, so the loading view renders at the mount with no layout around it. Don't have it read context that a layout provides.
+const app = createRouter({
+  mount: '#app',
+  holdCommit: '300ms',
+  loadingDelay: '200ms',
+  loadingMin: '500ms',
+  statusViews: { loading: () => <p className="skeleton">Loading…</p> },
+  routes,
+});
+```
 
-Set `holdCommit: 0` if you want the URL to commit at once on every click. You can test all three speeds side by side in the [Loading states example](/examples/loading-states/).
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter } from '@nav-router/preact';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
+  mount: '#app',
+  holdCommit: '300ms',
+  loadingDelay: '200ms',
+  loadingMin: '500ms',
+  statusViews: { loading: () => <p class="skeleton">Loading…</p> },
+  routes,
+});
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import { createRouter } from '@nav-router/solid';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
+  mount: '#app',
+  holdCommit: '300ms',
+  loadingDelay: '200ms',
+  loadingMin: '500ms',
+  statusViews: { loading: () => <p class="skeleton">Loading…</p> },
+  routes,
+});
+```
+
+```js for="vue" label="Vue"
+// app.js
+import { createRouter } from '@nav-router/vue';
+import LoadingSkeleton from './LoadingSkeleton.vue';
+import { routes } from './routes.js';
+
+const app = createRouter({
+  mount: '#app',
+  holdCommit: '300ms',
+  loadingDelay: '200ms',
+  loadingMin: '500ms',
+  statusViews: { loading: LoadingSkeleton },
+  routes,
+});
+```
+
+```js for="svelte" label="Svelte"
+// app.js
+import { createRouter } from '@nav-router/svelte';
+import LoadingSkeleton from './LoadingSkeleton.svelte';
+import { routes } from './routes.js';
+
+const app = createRouter({
+  mount: '#app',
+  holdCommit: '300ms',
+  loadingDelay: '200ms',
+  loadingMin: '500ms',
+  statusViews: { loading: LoadingSkeleton },
+  routes,
+});
+```
+
+- **Fast loads under `holdCommit`** — data finishes before the URL commits, so the address bar and new view update together with no loading state
+- **Medium loads from 300 to 500 ms** — once `holdCommit` elapses, the URL commits while the previous page stays visible, swapping directly if data arrives within `loadingDelay`
+- **Slow loads over 500 ms** — after `loadingDelay`, the loading view renders inside active parent layouts and stays visible for at least `loadingMin` so it never flickers
+
+On an initial cold load there are no active layouts on screen yet, so the loading view mounts directly at `mount`. Avoid reading layout-provided context inside a root loading view.
+
+Set `holdCommit: 0` if you want the URL to commit immediately on every click. Compare all three speeds side by side in the [Loading states example](/examples/loading-states/).
 
 ## Global progress indicators
 
-For a thin progress bar at the top of the page, read `router.pending`. It is set as soon as a navigation starts, with `route`, `url`, `navigationType`, `committed`, and `loading`, and returns to `null` when the navigation finishes.
+For a thin progress bar across the top of the viewport, read `router.pending`. It is set as soon as navigation starts and clears once navigation settles:
 
 :::for[core]
-Put the bar in `index.html` beside the app, so it exists before the first view renders:
+Place the bar element in `index.html` beside your mount container so it is present before the first route renders:
 
 ```html title="index.html"
 <div id="progress-bar" hidden></div>
@@ -44,26 +122,30 @@ Put the bar in `index.html` beside the app, so it exists before the first view r
 ```
 :::
 
-```js for="core" label="routes.js"
-import { router } from 'nav-router';
+```js for="core" label="Vanilla JS"
+// app.js
+import { createRouter } from 'nav-router';
+import { routes } from './routes.js';
 
-const app = router({ mount: '#app', routes });
+const app = createRouter({ mount: '#app', routes });
 const progressBar = document.querySelector('#progress-bar');
 
-app.subscribe((r) => {
-  progressBar.hidden = !r.pending;
+app.subscribe((router) => {
+  progressBar.hidden = !router.pending;
 });
 ```
 
-```jsx for="react" label="routes.jsx"
-import { router, useRouter } from '@nav-router/react';
+```jsx for="react" label="React"
+// app.jsx
+import { createRouter, useRouter } from '@nav-router/react';
+import { routes } from './routes.jsx';
 
 function ProgressBar() {
-  const pending = useRouter((r) => r.pending);
+  const pending = useRouter((router) => Boolean(router.pending));
   return pending ? <div className="progress-bar" /> : null;
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   layout: ({ children }) => (
     <>
@@ -75,10 +157,34 @@ const app = router({
 });
 ```
 
-```tsx for="solid" label="routes.tsx"
-import { router } from '@nav-router/solid';
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter, useRouter } from '@nav-router/preact';
+import { routes } from './routes.jsx';
 
-const app = router({
+function ProgressBar() {
+  const pending = useRouter((router) => Boolean(router.pending));
+  return pending ? <div class="progress-bar" /> : null;
+}
+
+const app = createRouter({
+  mount: '#app',
+  layout: ({ children }) => (
+    <>
+      <ProgressBar />
+      {children}
+    </>
+  ),
+  routes,
+});
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import { createRouter } from '@nav-router/solid';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
   mount: '#app',
   layout: (props) => (
     <>
@@ -90,37 +196,62 @@ const app = router({
 });
 ```
 
-Check `pending?.loading` instead of `Boolean(pending)` if you only want the indicator to appear once the loading view is due, after `holdCommit` and `loadingDelay` have passed.
+```js for="vue" label="Vue"
+// app.js — AppLayout.vue renders <div v-if="app.pending" class="progress-bar" /> above <slot />
+import { createRouter } from '@nav-router/vue';
+import AppLayout from './AppLayout.vue';
+import { routes } from './routes.js';
+
+export const app = createRouter({
+  mount: '#app',
+  layout: AppLayout,
+  routes,
+});
+```
+
+```js for="svelte" label="Svelte"
+// app.js — AppLayout.svelte renders {#if app.pending}<div class="progress-bar"></div>{/if}
+import { createRouter } from '@nav-router/svelte';
+import AppLayout from './AppLayout.svelte';
+import { routes } from './routes.js';
+
+export const app = createRouter({
+  mount: '#app',
+  layout: AppLayout,
+  routes,
+});
+```
+
+Check `pending?.loading` instead if you only want the bar to appear after the initial hold and loading delay expire.
 
 ## Status views
 
-Any route or `section` can define `statusViews` for `loading`, `notFound`, `forbidden`, and `error`. Child routes inherit `statusViews` down the tree, so you can register app-wide ones on `router()` and override individual keys per section:
+Any route or section can configure `statusViews` for loading, missing, forbidden, and failed states. Child routes inherit fallbacks from above and can override individual keys per section:
 
-```js for="core" label="routes.js"
-import { reload, router } from 'nav-router';
+```js for="core" label="Vanilla JS"
+// app.js
+import { createRouter } from 'nav-router';
+import { routes } from './routes.js';
+import { AppLayout, ErrorView, LoadingView, NotFoundView } from './views.js';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   layout: AppLayout,
   statusViews: {
-    loading: () => '<p class="skeleton">Loading…</p>',
-    notFound: () => '<h1>Page not found</h1>',
-    error: ({ page }) => {
-      const el = document.createElement('div');
-      el.innerHTML = '<h1>Something went wrong</h1><p></p><button type="button">Try again</button>';
-      el.querySelector('p').textContent = page.error.message;
-      el.querySelector('button').onclick = () => reload();
-      return el;
-    },
+    loading: LoadingView,
+    notFound: NotFoundView,
+    error: ErrorView,
   },
   routes,
 });
 ```
 
-```jsx for="react" label="routes.jsx"
-import { reload, router } from '@nav-router/react';
+```jsx for="react" label="React"
+// app.jsx
+import { createRouter, reload } from '@nav-router/react';
+import { AppLayout, routes } from './routes.jsx';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   layout: AppLayout,
   statusViews: {
@@ -138,10 +269,35 @@ const app = router({
 });
 ```
 
-```tsx for="solid" label="routes.tsx"
-import { reload, router } from '@nav-router/solid';
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter, reload } from '@nav-router/preact';
+import { AppLayout, routes } from './routes.jsx';
 
-const app = router({
+const app = createRouter({
+  mount: '#app',
+  layout: AppLayout,
+  statusViews: {
+    loading: () => <p class="skeleton">Loading…</p>,
+    notFound: () => <h1>Page not found</h1>,
+    error: ({ page }) => (
+      <div>
+        <h1>Something went wrong</h1>
+        <p>{page.error.message}</p>
+        <button type="button" onClick={() => reload()}>Try again</button>
+      </div>
+    ),
+  },
+  routes,
+});
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import { createRouter, reload } from '@nav-router/solid';
+import { AppLayout, routes } from './routes.jsx';
+
+const app = createRouter({
   mount: '#app',
   layout: AppLayout,
   statusViews: {
@@ -159,36 +315,169 @@ const app = router({
 });
 ```
 
-- **`loading`:** renders while slow `data` or a [`lazy()`](/api/lazy/) view module loads. Pass `loading: null` on a child route to turn off an inherited loading view.
-- **`notFound`:** renders when no route matches the URL and when a route's `data` function returns `notFound()`. See the [Not found example](/examples/not-found/).
-- **`forbidden`:** renders when a signed-in user is denied by `permission`. See [Guards and redirects](/guides/guards/).
-- **`error`:** renders when a route's `data` function or lazy import throws, with the thrown value on `page.error`.
+```js for="vue" label="Vue"
+// app.js
+import { createRouter } from '@nav-router/vue';
+import AppLayout from './AppLayout.vue';
+import ErrorView from './ErrorView.vue';
+import LoadingView from './LoadingView.vue';
+import NotFoundView from './NotFoundView.vue';
+import { routes } from './routes.js';
 
-A `notFound`, `forbidden`, or `error` view speaks for one route, and is given it as `route`: the one whose `permission` said no, whose `data` returned `notFound()`, or that failed. At a URL no route matches it is the root. `page.route` is the page the user asked for. One view on the root can serve the whole app:
-
-```js title="app.js"
-import { router } from 'nav-router';
-
-const app = router({
+const app = createRouter({
   mount: '#app',
+  layout: AppLayout,
   statusViews: {
-    forbidden: ({ route, page }) => `<p>You need access to ${route.name} to open ${page.route.name}.</p>`,
-    notFound: ({ route, page }) => (page.route ? `<h1>No such ${route.name}</h1>` : '<h1>Page not found</h1>'),
+    loading: LoadingView,
+    notFound: NotFoundView,
+    error: ErrorView,
   },
   routes,
 });
 ```
 
-At `/teams/nope/members/1`, where the team's `data` returned `notFound()`, it says "No such team". No route matched when `page.route` is missing.
+```js for="svelte" label="Svelte"
+// app.js
+import { createRouter } from '@nav-router/svelte';
+import AppLayout from './AppLayout.svelte';
+import ErrorView from './ErrorView.svelte';
+import LoadingView from './LoadingView.svelte';
+import NotFoundView from './NotFoundView.svelte';
+import { routes } from './routes.js';
+
+const app = createRouter({
+  mount: '#app',
+  layout: AppLayout,
+  statusViews: {
+    loading: LoadingView,
+    notFound: NotFoundView,
+    error: ErrorView,
+  },
+  routes,
+});
+```
+
+- **`loading`** — shown while slow `data` or a [`lazy()`](/api/lazy/) view chunk loads; set `loading: null` on a child route to disable an inherited fallback
+- **`notFound`** — shown when no route matches the URL or when `data` returns `notFound()`, as in the [Not found example](/examples/not-found/)
+- **`forbidden`** — shown when `permission` denies access without redirecting to sign in; see [Guards and redirects](/guides/guards/)
+- **`error`** — shown when `data`, a view render, or a lazy import throws, exposing the error on `page.error`
+
+Each status view receives the route that stopped navigation as `route`, and the originally matched leaf as `page.route`. One root fallback can tailor its message across sections:
+
+```js for="core" label="Vanilla JS"
+// app.js
+import { createRouter } from 'nav-router';
+import { routes } from './routes.js';
+import { ForbiddenNotice, MissingNotice } from './views.js';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: ForbiddenNotice,
+    notFound: MissingNotice,
+  },
+  routes,
+});
+```
+
+```jsx for="react" label="React"
+// app.jsx
+import { createRouter } from '@nav-router/react';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: ({ route, page }) => (
+      <p>You need access to {route.name} to open {page.route.name}.</p>
+    ),
+    notFound: ({ route, page }) =>
+      page.route ? <h1>No such {route.name}</h1> : <h1>Page not found</h1>,
+  },
+  routes,
+});
+```
+
+```jsx for="preact" label="Preact"
+// app.jsx
+import { createRouter } from '@nav-router/preact';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: ({ route, page }) => (
+      <p>You need access to {route.name} to open {page.route.name}.</p>
+    ),
+    notFound: ({ route, page }) =>
+      page.route ? <h1>No such {route.name}</h1> : <h1>Page not found</h1>,
+  },
+  routes,
+});
+```
+
+```jsx for="solid" label="Solid"
+// app.jsx
+import { createRouter } from '@nav-router/solid';
+import { routes } from './routes.jsx';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: (props) => (
+      <p>You need access to {props.route.name} to open {props.page.route.name}.</p>
+    ),
+    notFound: (props) =>
+      props.page.route ? <h1>No such {props.route.name}</h1> : <h1>Page not found</h1>,
+  },
+  routes,
+});
+```
+
+```js for="vue" label="Vue"
+// app.js
+import { createRouter } from '@nav-router/vue';
+import ForbiddenNotice from './ForbiddenNotice.vue';
+import MissingNotice from './MissingNotice.vue';
+import { routes } from './routes.js';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: ForbiddenNotice,
+    notFound: MissingNotice,
+  },
+  routes,
+});
+```
+
+```js for="svelte" label="Svelte"
+// app.js
+import { createRouter } from '@nav-router/svelte';
+import ForbiddenNotice from './ForbiddenNotice.svelte';
+import MissingNotice from './MissingNotice.svelte';
+import { routes } from './routes.js';
+
+const app = createRouter({
+  mount: '#app',
+  statusViews: {
+    forbidden: ForbiddenNotice,
+    notFound: MissingNotice,
+  },
+  routes,
+});
+```
+
+When an unmatched URL triggers the root fallback, `page.route` is empty.
 
 ## Handling uncaught errors
 
-When `data` or a lazy import throws, `nav-router` passes `(error, context)` to `onError`, which logs with `console.error` unless you replace it, and records `{ error, from, url }` on `router.error`:
+Uncaught errors in loaders, views, or lazy imports are reported to `onError` and recorded on the router instance:
 
 ```js title="app.js"
-import { router } from 'nav-router';
+import { createRouter } from 'nav-router';
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   onError(error, context) {
     reportError(error, {
@@ -200,6 +489,6 @@ const app = router({
 });
 ```
 
-- **Parent layouts stay mounted:** when a child route's `data` throws, the layouts above that route stay on screen and the error view renders inside them.
-- **Cancelled navigations are ignored:** clicking a new link aborts the earlier navigation's `signal`, and its rejection is dropped without calling `onError` or showing the error view.
-- **Recovering:** call [`reload()`](/api/router/#reload) from a retry button to run the failed route again, or follow any other link. Once a later navigation succeeds, `router.error` returns to `null`.
+- **Parent layouts stay mounted** — when a child route fails after URL commit, ancestor layouts remain interactive around the error view
+- **Cancelled navigations are ignored** — clicking another link aborts the in-flight `signal` without triggering `onError` or flashing an error view
+- **Recovering** — call [`reload()`](/api/router/#reload) from a retry button or follow another link, which clears `router.error` back to `null` once a navigation succeeds

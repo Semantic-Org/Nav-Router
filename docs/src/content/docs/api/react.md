@@ -1,7 +1,7 @@
 ---
 title: '@nav-router/react'
 lede: Renders React 18 and 19 components as route views and nested layouts with synchronous navigation commits.
-import: import { router, useRouter } from '@nav-router/react'
+import: import { createRouter, useRouter } from '@nav-router/react'
 updated: 2026-12-25
 ---
 
@@ -9,9 +9,9 @@ updated: 2026-12-25
 npm install nav-router @nav-router/react
 ```
 
-Requires the same version of `nav-router`, and `react` (`>=18`) and `react-dom` (`>=18`), as peer dependencies.
+Requires matching versions of `nav-router` alongside React 18 or later as peer dependencies.
 
-`@nav-router/react` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` and `createRouter` with `reactRouter`.
+Re-exports core navigation and matching helpers from [`nav-router`](/api/router/) alongside React's router factory, hooks, and view components.
 
 ## Router and hooks
 
@@ -24,12 +24,12 @@ createRouter(options?)
 reactRouter(options?)
 ```
 
-Creates a [`ReactRouter`](#reactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` (for modules exporting their own `router`) and `reactRouter`.
+Creates a [`ReactRouter`](#reactrouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `createRouter` for modules exporting their own router binding.
 
 **Example**
 
 ```jsx title="app.jsx"
-import { href, router } from '@nav-router/react';
+import { createRouter, href } from '@nav-router/react';
 
 function AppLayout({ children, sidebar }) {
   return (
@@ -44,7 +44,7 @@ function TeamPage({ data, params }) {
   return <h1>{data.team.name} ({params.org})</h1>;
 }
 
-const app = router({
+const app = createRouter({
   mount: '#app',
   layout: AppLayout,
   routes: [
@@ -74,7 +74,7 @@ await app.start();
 new ReactRouter(options?)
 ```
 
-[`Router`](/api/router/) subclass for React apps. Commits page updates with `flushSync` from `react-dom` so rendered views stay in step with URL and scroll changes.
+[`Router`](/api/router/) subclass for React apps. Commits page updates with `flushSync` so rendered views stay in step with URL and scroll changes.
 
 Inherits all [`Router`](/api/router/) properties and methods.
 :::
@@ -88,7 +88,7 @@ useRouter(read)
 
 Subscribes a component to the active router via `useSyncExternalStore` and re-renders whenever the value returned by `read(router)` changes.
 
-Use `useRouter()` inside persistent layouts or standalone components (such as nav links or loading bars) that subscribe to URL or `pending` state without re-rendering parent layouts.
+Use this hook inside persistent layouts or standalone components like loading bars to track URL or pending state without re-rendering parent layouts.
 
 **Parameters**
 
@@ -96,7 +96,7 @@ Use `useRouter()` inside persistent layouts or standalone components (such as na
 - name: read
   type: "(router: ReactRouter) => T"
   required: true
-  description: Selector function called with the router of the page the component is in, or with the active router from [`getRouter()`](/api/router/#getrouter) for a component beside a [`RouterView`](#routerview). Required — calling `useRouter()` without `read` throws.
+  description: Selector called with the enclosing page's router, or the active router from [`getRouter()`](/api/router/#getrouter). Required; omitting `read` throws.
 ```
 
 **Returns**
@@ -119,7 +119,7 @@ export function LoadingBar() {
 :::
 
 :::tip[Returning an object or array]
-`read` can return a new `{ ... }` object or `[...]` array on every call. One whose keys hold the same values as the last (`Object.is`) doesn't re-render the component. The comparison is one level deep, so a new object nested inside counts as a change.
+Returning a new object or array whose top-level values match the previous result via `Object.is` skips re-rendering. Nested objects are compared by reference.
 :::
 
 :::entry
@@ -129,7 +129,7 @@ export function LoadingBar() {
 useView(name)
 ```
 
-Gives a component what the view around it was given as its props: `params`, `query`, `data`, `user`, `page`, `route` and `router`. The component can be any number of levels below the view.
+Returns the render context of an enclosing route view or layout from any nested descendant component, including parameters, query values, and loaded `data`.
 
 **Parameters**
 
@@ -137,7 +137,7 @@ Gives a component what the view around it was given as its props: `params`, `que
 - name: name
   type: string
   required: true
-  description: The page's route, or a section the page is in.
+  description: Name of the active leaf route or an enclosing parent section.
 ```
 
 **Example**
@@ -151,10 +151,10 @@ export function RemoveButton() {
 }
 ```
 
-- **While the next page loads**, it goes on saying what the page on screen is. `useRouter((r) => r.current)` is the address, which moves on first.
-- **In a layout or a slot**, the names are the layout's own route and the sections above it.
-- **A wrong name throws**, as does a component that is in no page. The error goes to `onError` like any other of that view, so a page never works with another page's params.
-- **In a not-found, forbidden or error view** the page's own route isn't there, so read `params` from that view's props.
+- **Stable during loads** — Reflects the rendered page on screen while the next route loads; read `useRouter((r) => r.current)` for the committed URL.
+- **Layouts and slots** — Accepts the layout's own route name or any ancestor section above it.
+- **Strict route check** — Throws and forwards to `onError` if `name` is not active above the component, preventing mismatched route parameters.
+- **Status views** — Not-found, forbidden, and error views replace the target page route, so read parameters from those views' own props.
 :::
 
 :::entry
@@ -164,13 +164,15 @@ export function RemoveButton() {
 <NavLink to="member" args={{ org: 'acme', id: 1 }}>Ada</NavLink>
 ```
 
-An `<a>` for a menu, which says when somebody is there. On its page it has `aria-current="page"`, and on a page inside its section `aria-current="true"`. Any other link is an `<a>` with [`href()`](/api/router/#href).
+Renders an anchor link for navigation menus that sets `aria-current="page"` on exact matches and `aria-current="true"` on active parent sections.
+
+For regular content links, render a standard anchor with [`href()`](/api/router/#href).
 
 **Props**
 
-- `to` — The name of a route or a section.
-- `args` — Its params and query values, as for `href()`. Without them the link is current for any.
-- Any attribute of an `<a>`, and `ref`. One you give wins over the link's own.
+- `to` — Name of the target route or section.
+- `args` — Route parameters and query values, matching `href()`. When omitted, matches any parameter values on that route.
+- Standard anchor attributes and `ref`, overriding generated attributes when supplied.
 
 **Example**
 
@@ -197,7 +199,7 @@ nav a[aria-current] { font-weight: 600; }
 <RouterView router={app} />
 ```
 
-Shows a router's pages inside an app that has its own React root, in place of `mount`. It starts the router when it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components and export it.
+Renders a router's pages inside an existing React root in place of the `mount` setting. Starts the router on mount and stops it on unmount, so create the router outside your components without calling `start()`.
 
 **Example**
 
@@ -219,11 +221,11 @@ createRoot(document.getElementById('app')).render(
 );
 ```
 
-- **Context:** Context from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
-- **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
-- **One place for each router:** A second `<RouterView>` with the same router takes the page over, and the first shows nothing. The router starts again there, so `data` is loaded again.
-- **Suspense:** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.
-- **Tests:** `render(<RouterView router={app} />)` from React Testing Library works in a real browser, such as Vitest's browser mode.
+- **Context** — React Context from surrounding providers reaches every layout, slot, page, and status view.
+- **Sibling components** — Components rendered beside `RouterView` can call navigation helpers and `useRouter()` immediately, though the rendered page remains null until first commit.
+- **Single active view** — Mounting a second `RouterView` for the same router transfers ownership and restarts data loading there.
+- **Suspense** — Suspending views trigger the nearest `<Suspense>` boundary; wrap `{children}` in your layout so React 19 does not hold back the outer shell.
+- **Testing** — Render `<RouterView router={app} />` with React Testing Library inside a real browser runner such as Vitest browser mode.
 :::
 
 ## Server rendering
@@ -237,33 +239,36 @@ import { renderPage } from '@nav-router/react/server'
 renderPage(url, createApp, options?)
 ```
 
-Renders the page at `url` to HTML on a server. `createApp` returns a router for this request alone, and may be async. Everything a request reads through `getRouter()`, `href()` or `useRouter()` is its own router, however many are rendered at once.
+Renders the page at `url` to HTML on the server using a fresh router returned by `createApp`. Concurrent requests keep isolated router contexts across async boundaries.
 
-**Returns** a promise of:
+**Returns** a promise resolving to:
 
-- `status` — `200`, `302` with a `location`, `403`, `404`, or `500` when a load or a component failed.
-- `location` — Where a redirect goes, or `null`.
-- `title` — The page's title, not escaped.
-- `html` — The page. The not-found, forbidden and error views are in it.
-- `data` — What each `data` function returned, for [`hydrate()`](#hydrate).
-- `router` — The request's router, stopped.
+- `status` — HTTP status code from 200 through 500 reflecting matches, redirects, guard refusals, missing routes, or errors.
+- `location` — Redirect destination URL, or `null`.
+- `title` — Unescaped document title string.
+- `html` — Rendered page markup, including status views when triggered.
+- `data` — Loaded route data keyed by route ID for [`hydrate()`](#hydrate).
+- `router` — The stopped per-request router instance.
 
 **Options**
 
-- `shell` — A function of the router that returns the whole app around a [`RouterView`](#routerview). Leave it out for an app that renders into `mount`.
-- `identifierPrefix` — React's prefix for the ids of `useId`. Give `hydrate()` the same one.
+- `shell` — Function `(router) => ReactNode` wrapping [`RouterView`](#routerview) for apps with their own outer tree.
+- `identifierPrefix` — Prefix for `useId`, matching the value passed to `hydrate()`.
 
 **Example**
 
 ```jsx title="server.jsx"
+import { renderPage } from '@nav-router/react/server';
+import { App, createApp } from './app.jsx';
+
 const page = await renderPage(request.url, () => createApp({ identity: () => readSession(request) }));
 
-// an app with its own React root
-const page = await renderPage(request.url, createApp, { shell: (app) => <App router={app} /> });
+// With an outer React app shell
+const wrapped = await renderPage(request.url, createApp, { shell: (app) => <App router={app} /> });
 ```
 
-- **Errors:** A component that throws goes to `onError`, once. Its error view is rendered in its place, and the layouts around it stay.
-- **Suspense:** The page is rendered in one piece with `renderToString`. A component that suspends inside a `<Suspense>` sends the fallback, and the rest renders in the browser. With no `<Suspense>` it is an error. A view that throws under one is a 500 with its error view. Only a `<Suspense>` inside the view itself keeps its fallback and the 200.
+- **Errors** — Uncaught component errors forward to `onError` once and render the nearest error view while keeping outer layouts mounted.
+- **Suspense** — Renders synchronously via `renderToString`, emitting fallback HTML for components inside `<Suspense>` while throwing if no boundary wraps a suspending component.
 :::
 
 :::entry
@@ -275,29 +280,31 @@ import { hydrate } from '@nav-router/react/hydrate'
 hydrate(router, options?)
 ```
 
-Starts a router on a page the server rendered. React takes the HTML over as it is, and the `data` functions the server ran don't run again. Resolves to the router once the page is taken over.
+Adopts server-rendered HTML and preloaded route `data` in place of `start()`, skipping initial data fetches on hydrated routes. Resolves to the router once hydration completes.
 
 **Options**
 
-- `data` — The `data` from [`renderPage()`](#renderpage), after a trip through JSON.
-- `shell` — The function given to [`renderPage()`](#renderpage), for an app with a [`RouterView`](#routerview). The app is mounted at the router's `mount`, and unmounted by `app.stop()`.
-- `url` — The page's address, when it isn't `location.href`.
-- `onRecoverableError`, `onCaughtError`, `onUncaughtError`, `identifierPrefix` — The options of React's own `hydrateRoot`.
+- `data` — Serialized route data object from [`renderPage()`](#renderpage).
+- `shell` — Outer app wrapper around [`RouterView`](#routerview), mounted at the router's mount element and unmounted when stopped.
+- `url` — Initial URL override when different from `location.href`.
+- React `hydrateRoot` error callbacks and `identifierPrefix` forward directly to the underlying root.
 
 **Example**
 
 ```jsx title="client.jsx"
-const app = createApp();
-const data = JSON.parse(document.getElementById('data').textContent);
-await hydrate(app, { data });
+import { hydrate } from '@nav-router/react/hydrate';
+import { App, createApp } from './app.jsx';
 
-// an app with its own React root
-await hydrate(app, { data, shell: (app) => <App router={app} /> });
+const data = JSON.parse(document.getElementById('data').textContent);
+await hydrate(createApp(), { data });
+
+// With an outer React app shell
+await hydrate(createApp(), { data, shell: (app) => <App router={app} /> });
 ```
 
-- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. Nothing is reported. A failed hydration in the console, error #418 in production, is a mismatch in your views.
-- **Private pages need a guard:** The page is taken over as the server drew it, for whoever the server read. A page with no guard that shows less to somebody signed out is still the same page.
-- **A click before the page is taken over** goes to the page clicked. The server's page stays on screen until that one is ready.
+- **Route mismatches** — When a client guard denies access or recovers from a server failure, the router replaces the server markup cleanly.
+- **Protected content** — Protect user-specific pages with a `permission` or `redirect` guard, since hydration adopts server markup as rendered.
+- **Early link clicks** — Clicking a link before hydration finishes navigates directly to the clicked destination once ready.
 :::
 
 ## View adapter
@@ -309,10 +316,10 @@ await hydrate(app, { data, shell: (app) => <App router={app} /> });
 class ReactView extends View
 ```
 
-[`View`](/api/view/) adapter that renders React components for `view`, `layout`, `slots`, and `statusViews`:
+[`View`](/api/view/) adapter that renders React components for route views, layouts, named slots, and status views:
 
-- **Component props** — Passes `params`, `query`, `data`, `user`, `page`, `route`, `router`, `signal`, and `activeRoutes` as props.
-- **Children and named slots** — Passes child views to parent layouts as `children`, or as named props matching `route.slots` (such as `sidebar`). React Context providers in a layout wrap every nested view below it, and navigating between child pages only re-renders the changed slot.
-- **Error boundaries** — Isolates render errors per view, forwarding them to `router.onError(error, context)` while keeping parent layouts mounted.
-- **Suspense** — A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
+- **Component props** — Passes route parameters, query values, loaded `data`, `user`, and page metadata as component props.
+- **Children and named slots** — Passes child views as `children` and named slots as matching layout props like `sidebar`, preserving React Context across nested routes.
+- **Error boundaries** — Isolates render errors per view, forwarding them to `router.onError` while keeping parent layouts mounted.
+- **Suspense** — Keeps the previous view visible while a suspending view resolves in React 19; wrap layout `{children}` in `<Suspense>` on React 18.
 :::

@@ -22,11 +22,14 @@ const FRAMEWORK_GUIDES = {
 
 // an integration's own exports, listed only where the package exists
 const FRAMEWORK_API = {
-  react: [['ReactRouter', '#reactrouter', true], ['useRouter()', '#userouter', true], [
-    'RouterView',
-    '#routerview',
-    true,
-  ], ['ReactView', '#reactview', true]],
+  react: [
+    ['ReactRouter', '#reactrouter', true],
+    ['useRouter()', '#userouter', true],
+    ['useView()', '#useview', true],
+    ['NavLink', '#navlink', true],
+    ['RouterView', '#routerview', true],
+    ['ReactView', '#reactview', true],
+  ],
   preact: [['PreactRouter', '#preactrouter', true], ['useRouter()', '#userouter', true], [
     'PreactView',
     '#preactview',
@@ -147,6 +150,16 @@ export const SECTIONS = [
     ...named('nav.examples'),
     groups: [
       { ...named('nav.examples'), items: [{ ...titled('nav.item.allExamples'), slug: 'examples' }] },
+      {
+        ...named('nav.group.frameworks'),
+        items: [
+          { title: 'React', slug: 'examples/react' },
+          { title: 'Preact', slug: 'examples/preact' },
+          { title: 'Solid', slug: 'examples/solid' },
+          { title: 'Vue', slug: 'examples/vue' },
+          { title: 'Svelte', slug: 'examples/svelte' },
+        ],
+      },
       {
         ...named('nav.group.start'),
         items: [

@@ -1,14 +1,81 @@
 ---
 title: Testing
-lede: This guide covers how to test navigation in a real browser with Vitest, and what you can test in plain Node.
+lede: This guide covers testing React routes and components in Vitest with jsdom, in a real browser, and in plain Node.
 updated: 2026-12-25
 ---
 
-jsdom and happy-dom don't implement the Navigation API, so a test that awaits a navigation there never finishes. Vitest's browser mode runs the same test file in a real browser, where a click on a link, a guard, and Back all work as they do for your users. The examples here are for React. With Svelte, also add `resolve: { conditions: ['browser'] }` to the config, or Vitest loads Svelte's server build.
+Environments like jsdom do not ship the browser Navigation API natively. Importing `@nav-router/polyfill/sync` installs a synchronous Navigation API environment so your route and component tests run directly in Vitest.
 
-## Set up Vitest
+## Component and route tests in Vitest
 
-Install Vitest with its Playwright provider and React Testing Library, then download a browser:
+Import `@nav-router/polyfill/sync` at the top of your test file or in a shared Vitest setup module, then render [`<RouterView>`](/api/react/#routerview) or mount your router into a container element:
+
+```jsx title="app.test.jsx"
+import '@nav-router/polyfill/sync';
+import { createRouter, NavLink, RouterView, useView } from '@nav-router/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+
+function Layout({ children }) {
+  return (
+    <>
+      <nav>
+        <NavLink to="home">Home</NavLink>
+        <NavLink to="member" args={{ userId: 'ada' }}>Ada</NavLink>
+      </nav>
+      <main>{children}</main>
+    </>
+  );
+}
+
+function MemberPage() {
+  const { params, data } = useView('member');
+  return <h1>{data.name} (@{params.userId})</h1>;
+}
+
+let router;
+
+beforeEach(() => {
+  history.replaceState(null, '', '/');
+});
+
+afterEach(() => {
+  cleanup();
+  router?.stop();
+});
+
+test('clicking a link loads and renders the member route', async () => {
+  router = createRouter({
+    mount: false,
+    holdCommit: 0,
+    layout: Layout,
+    index: { name: 'home', view: () => <h1>Team</h1> },
+    routes: {
+      member: {
+        path: '/people/:userId',
+        data: async ({ params }) => ({ name: `Dr. ${params.userId}` }),
+        view: MemberPage,
+      },
+    },
+  });
+
+  render(<RouterView router={router} />);
+
+  fireEvent.click(screen.getByRole('link', { name: 'Ada' }));
+
+  expect(await screen.findByRole('heading', { name: 'Dr. ada (@ada)' })).toBeTruthy();
+  expect(location.pathname).toBe('/people/ada');
+});
+```
+
+Keep two habits in every test file so tests stay fast and isolated:
+
+- **Reset between tests:** restore the starting URL with `history.replaceState()` before each test and call `router.stop()` afterward so previous listeners detach.
+- **Zero out visual timers:** pass `holdCommit: 0` and `loadingMin: 0` so tests with async loaders never wait on transition delays.
+
+## Running in a real browser
+
+When testing native session history traversal, scroll restoration, or View Transitions, run the same test suite in Chromium with Vitest browser mode:
 
 ```sh
 npm install -D vitest @vitest/browser-playwright playwright @vitejs/plugin-react @testing-library/react
@@ -23,61 +90,37 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   test: {
-    browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: 'chromium' }] },
+    browser: {
+      enabled: true,
+      provider: playwright(),
+      headless: true,
+      instances: [{ browser: 'chromium' }],
+    },
   },
 });
 ```
 
-## Test a navigation
+In a real browser, remove the polyfill import so tests exercise native `window.navigation` events directly.
 
-This test starts a router, clicks a plain link, and waits for the next view:
+## Testing route matching in Node
 
-```jsx title="app.test.jsx"
-import { href, router } from '@nav-router/react';
-import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+Calling `createRouter()` builds your route tree without requiring a DOM, so URL matching, link generation, and synchronous guards run in plain Node:
 
-let app;
+```js title="routes.test.js"
+import { canAccess, createRouter, href, setRouter } from '@nav-router/react';
+import { expect, test } from 'vitest';
+import { routes } from './routes.jsx';
 
-beforeEach(() => {
-  history.replaceState(null, '', '/');
-  document.body.innerHTML = '<div id="app"></div>';
-});
+const router = createRouter({ routes });
+setRouter(router);
 
-afterEach(() => app.stop());
+test('matches typed routes and checks permissions', () => {
+  expect(href('member', { userId: 'ada' })).toBe('/people/ada');
+  expect(router.match('/people/ada')?.params).toEqual({ userId: 'ada' });
 
-test('a link shows the next view', async () => {
-  app = router({
-    mount: '#app',
-    holdCommit: '0ms',
-    index: { name: 'home', view: () => <a href={href('member', { id: 'ada' })}>Ada</a> },
-    routes: {
-      member: {
-        path: '/members/:id',
-        data: async ({ params }) => ({ name: `Dr. ${params.id}` }),
-        view: ({ data }) => <h1>{data.name}</h1>,
-      },
-    },
-  });
-  await app.start();
-
-  await userEvent.click(screen.getByRole('link', { name: 'Ada' }));
-
-  expect(await screen.findByRole('heading', { name: 'Dr. ada' })).toBeTruthy();
-  expect(location.pathname).toBe('/members/ada');
+  router.user = null;
+  expect(canAccess('billing')).toBe(false);
 });
 ```
 
-```sh
-npx vitest run
-```
-
-Two things belong in every test file:
-
-- **Reset between tests:** the tests in a file share one window. Put the URL back with `history.replaceState()` before each test, or the next one starts on the last test's URL. Call `app.stop()` after each, or the last router still answers every click and runs its `data` again.
-- **Skip the waits:** pass `holdCommit: '0ms'`, and `loadingMin: '0ms'` when a test shows a loading view. Otherwise a test with slow `data` waits out the 300 ms hold and the 500 ms a loading view stays up.
-
-## What runs in plain Node
-
-`router()` builds your routes with no browser, so `app.href()` and `app.match()` run in plain Node. Your `data` and `permission` functions are plain functions, and a test can call them directly. Anything that navigates or renders needs the browser. [Testing routes in Node](/guides/routes-and-params/#testing-routes-in-node) has such a test, with the `href()` and `canAccess()` helpers in it.
+Call [`setRouter()`](/api/router/#setrouter) in Node tests so standalone helpers like [`href()`](/api/router/#href) know which router instance to read.

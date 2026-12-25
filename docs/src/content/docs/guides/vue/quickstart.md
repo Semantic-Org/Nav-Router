@@ -1,19 +1,19 @@
 ---
 title: Quickstart
 lede: This guide walks through installing `@nav-router/vue` and rendering your first layout and page routes.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
-`@nav-router/vue` connects `nav-router` to Vue 3 components. Layouts and pages are single-file components, and links are standard `<a>` elements.
+`@nav-router/vue` connects your routes to Vue 3 single-file components using standard anchor links and native template slots.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/vue` alongside `vue` (`3.5` or later):
+1. **Install the packages.** Add `nav-router` and `@nav-router/vue` alongside Vue 3.5 or later:
 
    ```sh
-   npm install nav-router @nav-router/vue
+   npm install nav-router @nav-router/vue vue
    ```
 
-2. **Write a root layout.** A layout is a plain Vue component that renders `<slot />` where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:
+2. **Write a root layout.** A layout is a Vue component that renders `<slot />` where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
 
    ```vue title="src/Layout.vue"
    <script setup>
@@ -33,9 +33,9 @@ updated: 2026-12-24
    </template>
    ```
 
-   The router handles a click on a same-origin `<a>` through the browser's Navigation API, so there is no link component to import.
+   Clicks on same-origin links are intercepted through the browser Navigation API, so no custom link component is needed.
 
-3. **Write your page components.** Each route's `view` is handed the props it declares. `Post` declares `params` for the URL and `data` for what its route loaded:
+3. **Write your page components.** Each route view receives the props it declares with `defineProps()`, such as URL parameters and loaded route data:
 
    ```vue title="src/Home.vue"
    <template>
@@ -57,24 +57,22 @@ updated: 2026-12-24
    </template>
    ```
 
-4. **Create and start the router.** Import `router` from `@nav-router/vue` to connect your layout and routes, then call `await app.start()` against a mount element in your HTML (such as `<div id="app"></div>`):
+4. **Create and mount the router.** Export your route tree from [`createRouter()`](/api/vue/#router), render [`<RouterView>`](/api/vue/#routerview) in your root component, and mount with `createApp()`:
 
-   ```js title="src/main.js"
-   import { router } from '@nav-router/vue';
+   ```js title="src/routes.js"
+   import { createRouter } from '@nav-router/vue';
    import Home from './Home.vue';
    import AppLayout from './Layout.vue';
    import Post from './Post.vue';
 
-   const app = router({
-     mount: '#app',
+   export const router = createRouter({
      layout: AppLayout,
      index: {
        name: 'home',
        view: Home,
      },
-     routes: [
-       {
-         name: 'post',
+     routes: {
+       post: {
          path: '/blog/:slug',
          async data({ params, signal }) {
            const res = await fetch(`/api/posts/${params.slug}`, { signal });
@@ -82,17 +80,37 @@ updated: 2026-12-24
          },
          view: Post,
        },
-     ],
+     },
    });
-
-   await app.start();
    ```
 
-   `app.start()` matches the current browser URL, runs `data` when the matched route defines it, mounts `AppLayout` into `#app`, and resolves once the first page has rendered. Navigating between `/` and `/blog/hello-world` keeps `AppLayout` mounted and changes only what its `<slot />` shows. The router creates the Vue app, so there is no `createApp()` call of your own.
+   ```vue title="src/App.vue"
+   <script setup>
+   import { RouterView } from '@nav-router/vue';
+   import { router } from './routes.js';
+   </script>
+
+   <template>
+     <RouterView :router="router" />
+   </template>
+   ```
+
+   ```js title="src/main.js"
+   import { createApp } from 'vue';
+   import App from './App.vue';
+
+   createApp(App).mount('#app');
+   ```
+
+   Mounting `<RouterView>` starts the router, shares any plugins registered on your Vue app across every route, and keeps your layout mounted across navigations.
+
+   If you do not need custom root providers or Vue plugins, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
+
+Try this setup live in the [Vue example](/examples/vue/).
 
 ## Next steps
 
-- **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and give params and query keys a type.
-- **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle `404` responses.
-- **[`@nav-router/vue` API](/api/vue/):** reference for `VueRouter`, `VueView`, and the `setupApp` setting for plugins.
+- **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and coerce parameters and query keys.
+- **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
+- **[Vue API reference](/api/vue/):** reference for `VueRouter`, `RouterView`, and the `setupApp` plugin hook.
