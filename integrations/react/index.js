@@ -209,6 +209,15 @@ export class ReactRouter extends Router {
     }
   }
 
+  // a header beside a RouterView is still there, so the helpers go on reading the router it had
+  stop() {
+    super.stop();
+    if (places.get(this)) {
+      setRouter(getRouter() ?? this);
+      tellReaders();
+    }
+  }
+
   // a navigation that is overtaken while its loading view is up gives the standing page back, and the
   // browser reports it inside the call to navigate(). react can't flush if that call is in an effect
   // or a render, so the page goes back a microtask later, unless the router has stopped or moved on
@@ -293,9 +302,6 @@ export const RouterView = ({ router }) => {
       Promise.resolve().then(() => {
         if (mounted.current !== router && isPlace()) {
           leavePlace(router);
-          // a header that is still there goes on using the helpers
-          setRouter(getRouter() ?? router);
-          tellReaders();
         }
       });
     };
