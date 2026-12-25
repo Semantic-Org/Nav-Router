@@ -84,3 +84,29 @@ function TeamLayout({ children, sidebar }: LayoutContext<'team'>) { ... }   // a
   `data` is typed from what the route's `data` function returns, with nothing to add. One case is loose: a component written inside `router({...})`, beside a `data` function that takes its argument as it comes (`data: ({ params }) => ...`), reads that data as `any`. Give the component a function of its own, as above, and its `data` is typed.
 
   A guard or a redirect written inside `router({...})` reads the user and the router from its argument: `permission: ({ user }) => user?.role === 'admin'`, `redirect: ({ router }) => router.href('home')`. Reading `app` itself there, `() => app.user`, asks TypeScript for the app's type while it is still working it out, and it answers that `app` implicitly has type `any`.
+
+## Inside an app with its own Preact root
+
+`<RouterView router={app} />` shows the router's pages inside your tree (from `@nav-router/preact` or `@nav-router/preact/signals`). Take `mount` and the call to `start()` out of `app.jsx`, export `app` from it, and render:
+
+```jsx
+// main.jsx
+import { render } from 'preact';
+import { RouterView } from '@nav-router/preact';
+import { app } from './app.jsx';
+import { Header } from './header.jsx';
+import { ThemeProvider } from './theme.jsx';
+
+render(
+  <ThemeProvider>
+    <Header />
+    <RouterView router={app} />
+  </ThemeProvider>,
+  document.getElementById('app'),
+);
+```
+
+- **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
+- **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
+- **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
+- **Tests.** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode. jsdom has no Navigation API.

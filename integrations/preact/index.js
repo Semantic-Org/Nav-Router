@@ -1,4 +1,4 @@
-import { getRouter, Router, View } from 'nav-router';
+import { getRouter, Router, setRouter, View } from 'nav-router';
 import { Component, h, options, render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
@@ -19,6 +19,17 @@ const isSame = (value, other) => {
 let queued = null;
 const hold = (process) => {
   queued = process;
+};
+
+// the components that called useRouter. they hear whichever router the helpers read, so a header
+// follows when its RouterView is given another. changes counts, which tells useRouter when to read again
+const readers = new Set();
+let changes = 0;
+const tellReaders = () => {
+  changes++;
+  for (const listener of readers) {
+    listener();
+  }
 };
 
 const flush = (fn) => {
@@ -159,13 +170,40 @@ class Outlet extends Component {
 }
 
 const roots = new WeakMap();
+// what a router's top view goes in while a RouterView shows it, or null once that was taken away
+const places = new WeakMap();
 const passthrough = ({ children }) => children;
 let count = 0;
 
-// a view in a dom mount or dom slot gets a passthrough root there. a view inside a preact layout has none:
-// its layout renders it as children or as the prop named for its slot, i.e. ({ children, sidebar }) => ...
+// a view in a dom mount or dom slot gets a passthrough root there. a view inside a preact layout or a
+// RouterView has none: its parent renders it as children or as the prop named for its slot
 export class PreactView extends View {
   static place = 'element';
+
+  static register(router) {
+    const current = getRouter();
+    if (!current || places.get(current) === null) {
+      setRouter(router);
+    }
+  }
+
+  static tell(router) {
+    if (getRouter() === router) {
+      tellReaders();
+    }
+  }
+
+  static stop(router, fn) {
+    const place = places.get(router);
+    const run = () => {
+      fn();
+      if (place) {
+        setRouter(getRouter() ?? router);
+        tellReaders();
+      }
+    };
+    place?.unmounting ? run() : router.batch(run);
+  }
 
   id = count++;
   version = 0;
@@ -198,8 +236,10 @@ export class PreactView extends View {
     return `${this.version} ${this.filled}`;
   }
 
+  // in preact a slot is a prop of the layout. the top view goes in the RouterView, or in the mount without one
   findSlot() {
-    return this.findLayout() ?? super.findSlot();
+    const isTop = !this.parent && !this.slot;
+    return (isTop ? places.get(this.router) : this.findLayout()) ?? super.findSlot();
   }
 
   get inLayout() {
@@ -246,7 +286,9 @@ export class PreactView extends View {
       if (layout.fills[prop] === this) {
         delete layout.fills[prop];
       }
-      inLayout ? layout.changed() : flush(() => layout.changed());
+      if (!places.get(this.router)?.unmounting) {
+        flush(() => layout.changed());
+      }
     }
     if (!inLayout) {
       super.destroy();
@@ -258,14 +300,139 @@ export class PreactRouter extends Router {
   static View = PreactView;
   static flush = flush;
 
+  // the helpers read this router before it starts, for a header that renders beside its RouterView
+  constructor(options) {
+    super(options);
+    PreactView.register(this);
+  }
+
+  notify() {
+    super.notify();
+    PreactView.tell(this);
+  }
+
+  stop() {
+    PreactView.stop(this, () => super.stop());
+  }
+
   batch(fn) {
     return flush(fn);
   }
 }
 
-// counts router changes, which tells useRouter when to read again
-// subscribing counts too, to pick up what changed between the component's render and its subscription
-let changes = 0;
+// stops a router that a RouterView shows
+const leavePlace = (router, unmounting = false) => {
+  const place = places.get(router);
+  if (place) {
+    place.unmounting = unmounting;
+    router.stop();
+    places.set(router, null);
+  }
+};
+
+// when an Outlet inside a RouterView unmounts (on router.stop() or RouterView removal), any passive
+// useEffect cleanup runs after paint once the Outlet is gone. preact 10 keeps a component's hooks on
+// vnode.__c.__H.__ (with __P marking passive effects and __c holding the cleanup), steady across 10.x;
+// optional chaining degrades safely if a future Preact major changes those private fields. installed
+// only when RouterView mounts so mount-only apps neither run nor bundle it
+let hookedUnmount = false;
+const hookUnmount = () => {
+  if (hookedUnmount) {
+    return;
+  }
+  hookedUnmount = true;
+  const prevUnmount = options.unmount;
+  options.unmount = (vnode) => {
+    const hooks = vnode.__c?.__H?.__;
+    if (hooks) {
+      for (let parent = vnode.__; parent; parent = parent.__) {
+        if (parent.__c instanceof Outlet) {
+          if (!parent.__c.__P) {
+            const { view } = parent.__c.props;
+            for (const hook of hooks) {
+              const clean = hook.__c;
+              if (hook.__P && clean) {
+                hook.__c = () => {
+                  try {
+                    clean();
+                  }
+                  catch (error) {
+                    view.fail(error);
+                  }
+                };
+              }
+            }
+          }
+          break;
+        }
+      }
+    }
+    prevUnmount?.(vnode);
+  };
+};
+
+let ViewHost;
+
+// the router's pages inside an app that has its own preact root: <RouterView router={app} />
+// it starts the router when it mounts and stops it when it is taken away. the router's top view goes
+// in a place that acts as a layout with nothing of its own, so the app's context reaches every view
+export const RouterView = (props) => {
+  ViewHost ??= class extends Component {
+    attach(router) {
+      if (places.get(router) === this.place) {
+        return;
+      }
+      if (router.navigator.attached && !places.get(router)) {
+        throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+      }
+      hookUnmount();
+      leavePlace(router);
+      this.activeRouter = router;
+      this.activePlace = this.place;
+      places.set(router, this.place);
+      router.start();
+      tellReaders();
+    }
+
+    detach(router, place, unmounting = false) {
+      if (place && places.get(router) === place) {
+        leavePlace(router, unmounting);
+        // a header that is still there goes on using the helpers
+        setRouter(getRouter() ?? router);
+        tellReaders();
+      }
+    }
+
+    componentDidMount() {
+      this.attach(this.props.router);
+    }
+
+    componentDidUpdate() {
+      if (this.activeRouter !== this.props.router) {
+        this.detach(this.activeRouter, this.activePlace);
+        this.attach(this.props.router);
+      }
+    }
+
+    componentWillUnmount() {
+      this.detach(this.activeRouter, this.activePlace, true);
+    }
+
+    render({ router }) {
+      if (!router || !(router instanceof Router)) {
+        throw new Error(
+          'RouterView: pass it your router, as in `<RouterView router={app} />`. In a layout, write `{children}`',
+        );
+      }
+      if (this.forRouter !== router) {
+        this.forRouter = router;
+        this.place = new PreactView({ router, view: passthrough, placement: {} });
+      }
+      return h(Outlet, { key: this.place.id, view: this.place });
+    }
+  };
+  return h(ViewHost, props);
+};
 
 // read runs once per change, so it may build a new object or list. a result equal to the last
 // is returned as the last, so the component doesnt re-render
@@ -275,7 +442,8 @@ export const useRouter = (read) => {
   const [, update] = useState(0);
   const get = () => {
     const router = getRouter();
-    if (state.router !== router || state.fn !== state.read || state.changes !== changes) {
+    // a reactive router moves without telling its readers, so there the render that a signal woke reads again
+    if (router?.createReaction || state.router !== router || state.fn !== state.read || state.changes !== changes) {
       const next = state.read(router);
       state.value = isSame(next, state.value) ? state.value : next;
       state.router = router;
@@ -292,12 +460,9 @@ export const useRouter = (read) => {
         update((n) => n + 1);
       }
     };
-    const stop = getRouter().subscribe(() => {
-      changes++;
-      check();
-    });
+    readers.add(check);
     check();
-    return stop;
+    return () => readers.delete(check);
   }, []);
   return state.shown;
 };

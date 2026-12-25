@@ -1,6 +1,6 @@
 import type { AnyRoutes, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
 import { Router, View } from 'nav-router';
-import type { ComponentChildren, ComponentClass } from 'preact';
+import type { ComponentChildren, ComponentClass, VNode } from 'preact';
 
 export * from 'nav-router';
 
@@ -87,6 +87,27 @@ export function router<const Tree, const Written>(
 ): PreactRouter<RoutesOf<Tree, Written>>;
 
 export { router as createRouter, router as preactRouter };
+
+/**
+ * Shows a router's pages inside an app that has its own Preact root, in place of `mount`. It
+ * starts the router when it mounts and stops it when it is removed, so the app never calls
+ * `start()`.
+ *
+ * @param props - The `router` to show, made once and outside your components
+ *
+ * @example
+ * ```tsx
+ * render(
+ *   <ThemeProvider>
+ *     <RouterView router={app} />
+ *   </ThemeProvider>,
+ *   element,
+ * );
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/preact/#routerview RouterView}
+ */
+export function RouterView(props: { router: Router<any> }): VNode | null;
 
 /**
  * Reads the router's state in a component and keeps it current. The component renders again
