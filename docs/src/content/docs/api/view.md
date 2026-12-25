@@ -156,7 +156,7 @@ html`<h1>${value}</h1>`
 html.unsafe(markup)
 ```
 
-Writes a view's markup and escapes every value filled into it. Another `html` template renders as markup, alone or in a list, while `null`, `undefined`, `true`, and `false` render nothing.
+Writes a view's markup and escapes every value filled into it. Another `html` template renders as markup, alone or in a list, and `null`, `undefined`, `true`, and `false` render nothing. Leave out `join('')`, which turns a list back into a plain string.
 
 ```js title="team-page.js"
 import { html } from 'nav-router';
