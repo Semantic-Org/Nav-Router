@@ -1,7 +1,7 @@
 ---
 title: Layouts and slots
 lede: This guide covers how to share persistent layouts across routes and project content into named slots.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Root and nested layouts
@@ -259,7 +259,95 @@ Named slots follow the active route hierarchy:
 - **Fallback content** — when no active route fills a slot, `<slot name="sidebar">` displays its inner fallback nodes. In React and Solid, the `sidebar` prop is `undefined`, so `{sidebar ?? <Fallback />}` renders your default.
 
 :::for[react preact solid vue svelte]
-A filled slot goes to the nearest layout above the route that fills it. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
+A slot goes to the nearest layout above the route that fills it, `null` clears it, and a default view on a route keeps the slot at that route's layout. So a section with a layout of its own takes a slot its pages fill, unless a route above has given that slot a default view.
+
+Breadcrumbs are where this shows. They live in the root's layout, and a page inside a section fills them. Give the root a default view for `crumbs`, and the page's own crumbs replace it there, across the section's layout:
+
+```jsx for="react" label="React"
+// routes.jsx
+import { createRouter, href } from '@nav-router/react';
+
+const RootLayout = ({ children, crumbs }) => (
+  <>
+    <nav aria-label="Breadcrumb">{crumbs}</nav>
+    <main>{children}</main>
+  </>
+);
+
+const TeamLayout = ({ children }) => <section className="team">{children}</section>;
+
+const app = createRouter({
+  mount: '#app',
+  layout: RootLayout,
+  // the default view keeps crumbs at the root's layout for every page below
+  slots: { crumbs: () => <a href={href('home')}>Home</a> },
+  index: { name: 'home', view: () => <h1>Home</h1> },
+  routes: {
+    team: {
+      path: '/team/:org',
+      layout: TeamLayout,
+      index: { view: () => <h1>Team</h1> },
+      routes: {
+        member: {
+          path: '/team/:org/members/:id',
+          slots: {
+            crumbs: ({ params }) => (
+              <>
+                <a href={href('home')}>Home</a> / <a href={href('team', { org: params.org })}>{params.org}</a> / {params.id}
+              </>
+            ),
+          },
+          view: () => <h1>Member</h1>,
+        },
+      },
+    },
+  },
+});
+```
+
+```jsx for="solid" label="Solid"
+// routes.jsx
+import { createRouter, href } from '@nav-router/solid';
+
+const RootLayout = (props) => (
+  <>
+    <nav aria-label="Breadcrumb">{props.crumbs}</nav>
+    <main>{props.children}</main>
+  </>
+);
+
+const TeamLayout = (props) => <section class="team">{props.children}</section>;
+
+const app = createRouter({
+  mount: '#app',
+  layout: RootLayout,
+  // the default view keeps crumbs at the root's layout for every page below
+  slots: { crumbs: () => <a href={href('home')}>Home</a> },
+  index: { name: 'home', view: () => <h1>Home</h1> },
+  routes: {
+    team: {
+      path: '/team/:org',
+      layout: TeamLayout,
+      index: { view: () => <h1>Team</h1> },
+      routes: {
+        member: {
+          path: '/team/:org/members/:id',
+          slots: {
+            crumbs: (props) => (
+              <>
+                <a href={href('home')}>Home</a> / <a href={href('team', { org: props.params.org })}>{props.params.org}</a> / {props.params.id}
+              </>
+            ),
+          },
+          view: () => <h1>Member</h1>,
+        },
+      },
+    },
+  },
+});
+```
+
+On `/team/acme/members/ada` the root's `<nav>` shows the member's crumbs, and on every other page it shows the default. Without the default on the root, the member's `crumbs` go to `TeamLayout`, the nearest layout, which shows nothing for them. `crumbs: null` on the root doesn't hold the slot there either: `null` clears a slot filled above it, and the root has nothing above.
 :::
 
 ## Scoping status views to a layout
