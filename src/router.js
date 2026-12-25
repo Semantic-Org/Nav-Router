@@ -451,14 +451,16 @@ export class Router {
       const values = searchParams.getAll(key)
         // the return address is a path on this origin, declared or not
         .filter((rawValue) => key !== 'returnTo' || (rawValue.startsWith('/') && this.sameOrigin(rawValue)))
-        .map((rawValue) => this.readValue(rawValue, spec));
+        // one that can't be read, or that the spec refuses, is left out
+        .map((rawValue) => this.readValue(rawValue, spec))
+        .filter((value) => value !== null);
+      const value = values.at(-1) ?? spec?.default;
       if (spec?.isList) {
-        // an item its spec refuses is left out. the default is copied, so a page may change its list
-        const list = values.filter((value) => value !== null);
-        query[key] = list.length ? list : [...spec.default];
+        // the default is copied, so a page may change the list it has
+        query[key] = values.length ? values : [...spec.default];
       }
-      else if (values.length || spec.default !== undefined) {
-        query[key] = values.at(-1) ?? spec?.default;
+      else if (value !== undefined) {
+        query[key] = value;
       }
     });
     return query;
