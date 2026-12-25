@@ -196,14 +196,16 @@ const { data, user } = JSON.parse(document.getElementById('page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-- **Inside a Solid app of your own.** Leave `mount` out of the router and give the server the app around it: `renderPage(url, createApp, { shell: (app) => <Shell app={app} /> })`. In the browser, start the router first, and then Solid:
+- **With an app around the `<RouterView>`.** Give both sides the same function for it. It goes in the router's `mount`, and `app.stop()` takes it away:
 
 ```jsx
-import { hydrate as hydrateRoot } from '@solidjs/web';
+const shell = (app) => <Shell app={app} />;
 
-const app = createApp({ user });
-await hydrate(app, { data, mount: false });
-hydrateRoot(() => <Shell app={app} />, document.getElementById('app'));
+// server.js
+await renderPage(url, () => createApp({ user }), { shell });
+
+// client.js
+await hydrate(createApp({ user }), { data, shell });
 ```
 
 - **`head`** goes in every page, before the HTML. It is Solid's hydration script, and any tag a page wrote with `useHead()`.
@@ -251,7 +253,7 @@ const Member = (props) => {
 What differs from Solid 2:
 
 - **`RouterView`** comes from `@nav-router/solid/1` too, `render` from `solid-js/web`, and it starts the router before any `onMount`.
-- **On a server** it needs Solid 1.9.16 or later, and `renderPage()` stops with an error on an older one. Import from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`, and `hydrate` for a root of your own from `solid-js/web`. Put every resource under a `<Suspense>`. Solid 1 doesn't wait for one that has none, and leaves its place empty in the browser too. An error's message is in what it sends when a resource fails.
+- **On a server** it needs Solid 1.9.16 or later, and `renderPage()` stops with an error on an older one. Import from `@nav-router/solid/1/server` and `@nav-router/solid/1/hydrate`. Put every resource under a `<Suspense>`. Solid 1 doesn't wait for one that has none, and leaves its place empty in the browser too. An error's message is in what it sends when a resource fails.
 - **The build.** JSX is compiled by `vite-plugin-solid`. If the build stops with an error about `@solidjs/web`, an import is missing its `/1`.
 - **A resource that is still loading** reads as `undefined`. A guard or a `data` function that reads one runs with `undefined` first, and again once it has loaded. For a session, return its promise from `identity`: `identity: () => fetchSession()`. Every guard waits for it.
 - **A view's own data.** The new page shows at once, with `undefined` where the resource goes. Put a `<Suspense>` around it to show a fallback.

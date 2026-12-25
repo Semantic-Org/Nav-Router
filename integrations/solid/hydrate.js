@@ -1,4 +1,4 @@
-import { hydrate as hydrateSolid } from '@solidjs/web';
+import { hydrate as hydrateSolid, render } from '@solidjs/web';
 import { hydrate as hydrateRouter } from 'nav-router/hydrate';
 
 // solid keeps what a server sent under this name, from the script in renderPage()'s head
@@ -12,7 +12,7 @@ const assertScript = () => {
 
 // core's hydrate, with the html taken over by solid and not rendered again
 // router.hydrating is there from the call on, unless that failed, and no view is made before an await
-export const hydrate = (router, options = {}) => {
+const takeOver = (router, options) => {
   const hydrated = hydrateRouter(router, options);
   const { hydrating } = router ?? {};
   if (hydrating) {
@@ -42,3 +42,49 @@ export const hydrate = (router, options = {}) => {
   }
   return hydrated;
 };
+
+// the app around a RouterView, the same function renderPage() was given. the router starts first, and its page
+// waits for the RouterView. where it isn't the page the server drew, or it's for somebody else, all of it is
+// rendered new, since solid wouldn't compare the two
+const hydrateShell = async (router, shell, options) => {
+  const { config, navigator, screen } = router;
+  const { mount } = config;
+  if (navigator.attached) {
+    throw new Error('hydrate: the router has started already, so call it in place of `start()`');
+  }
+  const element = typeof mount === 'string' ? document.querySelector(mount) : mount;
+  if (!element) {
+    throw new Error(`hydrate: nothing on the page matches the mount '${mount}'`);
+  }
+  // stop() ends it, by then the shell
+  screen.end = () => {};
+  try {
+    await takeOver(router, { ...options, mount: false });
+    if (navigator.attached) {
+      const { top } = screen;
+      const { page, user } = router;
+      if (top.page === page && top.user === user && element.querySelector('[_hk]')) {
+        assertScript();
+        screen.end = hydrateSolid(() => shell(router), element);
+      }
+      else {
+        element.replaceChildren();
+        Object.assign(top, { page, user });
+        screen.end = render(() => shell(router), element);
+      }
+      router.flush();
+    }
+  }
+  catch (error) {
+    router.stop();
+    throw error;
+  }
+  finally {
+    // for a start() after stop(), which shows the page at the mount
+    config.mount = mount;
+  }
+  return router;
+};
+
+export const hydrate = (router, { shell, ...options } = {}) =>
+  shell ? hydrateShell(router, shell, options) : takeOver(router, options);

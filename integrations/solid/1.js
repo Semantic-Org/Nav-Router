@@ -15,7 +15,7 @@ import {
 } from 'solid-js';
 import { insert, isServer } from 'solid-js/web';
 
-import { places } from './1/places.js';
+import { places, shells } from './1/places.js';
 
 // an onError that throws goes to the window, since solid drops the rest of an update when something in it
 // throws, and what was waiting may never run again
@@ -185,6 +185,13 @@ export class SolidRouter extends ReactiveRouter {
   // a RouterView may still be up, and a header beside it goes on using the helpers
   stop() {
     super.stop();
+    const end = shells.get(this);
+    if (end) {
+      // first, so a RouterView that goes with its shell has no router left to stop
+      shells.delete(this);
+      places.set(this, null);
+      this.attempt(end);
+    }
     if (places.get(this)) {
       setRouter(getRouter() ?? this);
     }
@@ -232,7 +239,9 @@ const showPages = (router) => {
   }
 
   if (attached && !shown) {
-    throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+    throw new Error(
+      'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() your shell',
+    );
   }
   const place = router.createSignal(null, { equals: Object.is });
   places.set(router, place);

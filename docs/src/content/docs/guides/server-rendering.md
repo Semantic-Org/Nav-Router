@@ -666,21 +666,20 @@ The page is rendered in one pass, and a component that suspends on the server is
 :::
 
 :::for[solid]
-An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with Solid's own `hydrate`. Start the router first, and then Solid:
+An app around a `<RouterView>` is a function of the router, `shell`, and both sides are given the same one:
 
 ```jsx
+// shell.jsx
+export const shell = (app) => <Shell app={app} />;
+
 // server.js
-const page = await renderPage(request.url, () => createApp({ user }), {
-  shell: (app) => <Shell app={app} />,
-});
+const page = await renderPage(request.url, () => createApp({ user }), { shell });
 
 // client.js
-import { hydrate as hydrateRoot } from '@solidjs/web';
-
-const app = createApp({ user });
-await hydrate(app, { data, mount: false });
-hydrateRoot(() => <Shell app={app} />, document.querySelector('#app'));
+await hydrate(createApp({ user }), { data, shell });
 ```
+
+In the browser it goes in the router's `mount`, and `app.stop()` takes it away.
 
 A route's view loaded with the router's `lazy()` needs nothing more. Solid's own `lazy()` inside a page needs Solid's asset manifest, `import manifest from 'virtual:solid-manifest'`, passed as `renderPage(url, createApp, { manifest })`. From Solid 2.0.5 a view that throws under a `<Loading>` on the server is a `500`, and on 2.0.4 and before Solid says nothing of it and the status stays `200`.
 :::

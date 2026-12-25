@@ -180,24 +180,22 @@ Starts a router on a page the server rendered. Solid takes the HTML over as it i
 **Options**
 
 - `data` — The `data` from [`renderPage()`](#renderpage), after a trip through JSON.
-- `mount` — `false` when the app has a [`RouterView`](#routerview). The app then calls Solid's own `hydrate`.
+- `shell` — A function of the router that returns the whole app around a [`RouterView`](#routerview), the same one [`renderPage()`](#renderpage) was given. It goes in the router's `mount`, and `stop()` takes it away.
 - `url` — The page's address, when it isn't `location.href`.
 
 **Example**
 
 ```jsx title="client.jsx"
 import { hydrate } from '@nav-router/solid/hydrate';
-import { hydrate as hydrateRoot } from '@solidjs/web';
 
 const app = createApp({ user });
 await hydrate(app, { data });
 
-// an app with its own Solid root
-await hydrate(app, { data, mount: false });
-hydrateRoot(() => <Shell app={app} />, document.getElementById('app'));
+// an app around a RouterView
+await hydrate(app, { data, shell: (app) => <Shell app={app} /> });
 ```
 
-- **Another page than the server's:** When a guard refuses in the browser, or a page that failed on the server works, the server's page is cleared and the browser's own is drawn.
+- **Another page than the server's:** When a guard refuses in the browser, or a page that failed on the server works, the server's page is cleared and the browser's own is drawn. With a `shell`, all of it is.
 - **Private pages need a guard:** Solid doesn't compare the page with the HTML it takes over. A page with no guard keeps what the server drew for somebody signed in, its text too, so give the browser the same user the server read.
 - **Signals read in `data`:** They aren't followed on the page the server sent, and are once that route loads in the browser.
 :::

@@ -2,6 +2,9 @@
 // that never had one shows its pages at its mount
 export const places = new WeakMap();
 
+// what ends the shell that hydrate() was given
+export const shells = new WeakMap();
+
 // a slot for the page of a router that starts before its RouterView is there
 export const holdPlace = (router) => {
   places.set(router, Object.assign(router.createSignal(null, { equals: Object.is }), { isWaiting: true }));

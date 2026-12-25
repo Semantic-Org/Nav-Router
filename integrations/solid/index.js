@@ -229,6 +229,8 @@ class Screen {
   waiting = [];
   // the slot of the router's top view, null once it has stopped
   top = undefined;
+  // ends the shell hydrate() was given
+  end = null;
 
   constructor() {
     const [updates, countUpdate] = createSignal(0, { ownedWrite: true });
@@ -456,9 +458,11 @@ export class SolidRouter extends ReactiveRouter {
     super.stop();
     this.flush();
     const { screen } = this;
-    if (screen.top?.end) {
-      screen.top.end();
-      screen.top = null;
+    const end = screen.end ?? screen.top?.end;
+    if (end) {
+      // first, so a RouterView that goes with its shell has no router left to stop
+      screen.top = screen.end = null;
+      this.attempt(end);
     }
     // a RouterView is still up, so start() shows its pages there again, and a header beside it goes on using
     // the helpers
@@ -509,7 +513,9 @@ const showPages = (router) => {
       return;
     }
     if (!top || top.element) {
-      throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+      throw new Error(
+        'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() your shell',
+      );
     }
     // the same router in another RouterView: its page moves here. in a batch of the router's own, so a page
     // whose cleanup throws goes to onError, where solid would stop for good
