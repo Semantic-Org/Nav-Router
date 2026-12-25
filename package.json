@@ -44,6 +44,9 @@
       "types/reactive-router.d.ts": [
         "types/loose/reactive-router.d.ts"
       ],
+      "types/hydrate.d.ts": [
+        "types/loose/hydrate.d.ts"
+      ],
       "types/server.d.ts": [
         "types/loose/server.d.ts"
       ]
@@ -61,6 +64,11 @@
       "types": "./types/reactive-router.d.ts",
       "development": "./src/development/reactive.js",
       "default": "./src/reactive-router.js"
+    },
+    "./hydrate": {
+      "types@<6.0": "./types/loose/hydrate.d.ts",
+      "types": "./types/hydrate.d.ts",
+      "default": "./src/hydrate.js"
     },
     "./server": {
       "types@<6.0": "./types/loose/server.d.ts",

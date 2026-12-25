@@ -179,11 +179,6 @@ export interface NavigationResult {
 export interface StartOptions {
   url?: string | URL;
 }
-export interface HydrateOptions {
-  data?: Record<string, any>;
-  url?: string | URL;
-  mount?: false;
-}
 
 export interface ActiveRoute {
   route: Route;
@@ -361,7 +356,6 @@ export class DomView extends View {}
 export function getRouter(): Router;
 export function setRouter(instance: Router | null): void;
 export function setRouterScope(find: (() => { router: Router | null } | null | undefined) | null): void;
-export function hydrate<AppRouter extends Router>(router: AppRouter, options?: HydrateOptions): Promise<AppRouter>;
 export function href(target: Target, args?: Bag, options?: HrefOptions): string;
 export function match(url: string | URL | null | undefined): Match | null;
 export function navigate(target: Target, args?: Bag, options?: NavigateOptions): NavigationResult;

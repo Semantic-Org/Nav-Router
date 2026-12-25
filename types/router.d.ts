@@ -394,20 +394,6 @@ export interface StartOptions {
 }
 
 /**
- * Options for `router.hydrate()`.
- *
- * @see {@link https://navrouter.dev/api/router/#start start}
- */
-export interface HydrateOptions {
-  /** Server-resolved route data keyed by `route.id`, used in place of re-running `data()` on the initial page. */
-  data?: Record<string, any>;
-  /** Optional initial URL override. */
-  url?: string | URL;
-  /** Pass `false` when a framework `<RouterView>` renders the hydrated tree instead of `mount`. */
-  mount?: false;
-}
-
-/**
  * Matches URLs against your routes and renders the active page.
  *
  * `Routes` is every named route with its params, query and args. `router()` reads it from the

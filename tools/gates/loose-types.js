@@ -11,8 +11,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ENTRIES = [
   ['types/index.d.ts', 'types/loose/index.d.ts'],
   ['types/reactive-router.d.ts', 'types/loose/reactive-router.d.ts'],
+  ['types/hydrate.d.ts', 'types/loose/hydrate.d.ts'],
+  ['types/server.d.ts', 'types/loose/server.d.ts'],
 ];
-const CORE = /^nav-router(\/reactive)?$/;
+const CORE = /^nav-router(\/(reactive|hydrate|server))?$/;
 
 const read = (file) => readFileSync(join(root, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
@@ -130,6 +132,8 @@ const loose = new Map();
 const looseBySpecifier = new Map([
   ['nav-router', exportsOf(ENTRIES[0][1])],
   ['nav-router/reactive', exportsOf(ENTRIES[1][1])],
+  ['nav-router/hydrate', exportsOf(ENTRIES[2][1])],
+  ['nav-router/server', exportsOf(ENTRIES[3][1])],
 ]);
 for (const [, looseEntry] of ENTRIES) {
   for (const [key, declaration] of declarationsIn(looseEntry)) {

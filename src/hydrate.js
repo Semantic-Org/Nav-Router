@@ -1,4 +1,4 @@
-import { isString } from '../internal-helpers/utils.js';
+import { isString } from './internal-helpers/utils.js';
 
 export const hydrate = async (router, { data = {}, url, mount } = {}) => {
   if (mount === false) {
