@@ -46,6 +46,7 @@ export const hydrate = async (router, { data = {}, mount = router?.config?.mount
   const place = makePlace(router);
   if (!target) {
     place.served = NONE;
+    place.user = NONE;
   }
   const sent = Object.keys(data);
   const loaded = hydrateRouter(router, { ...options, data, mount: false });
@@ -58,6 +59,7 @@ export const hydrate = async (router, { data = {}, mount = router?.config?.mount
       const isSame = routes.length === sent.length && routes.every(({ route }) => Object.hasOwn(data, route.id));
       if (!target) {
         place.served = isSame ? router.page : NONE;
+        place.user = router.user;
       }
     };
   }
