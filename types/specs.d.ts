@@ -17,18 +17,26 @@ export type SpecValue = string | number | boolean | Date;
  * @see {@link https://navrouter.dev/api/route-options/#parameter-and-query-specs Parameter and query specs}
  */
 export interface SpecOptions {
-  /** Coerces the URL's text. Read from `default` or `allowed[0]` when omitted. */
-  type?: SpecConstructor | SpecTypeName;
-  /** Used when the key is absent, or when a query value fails its checks. */
-  default?: SpecValue;
-  /** The only values accepted. */
+  /**
+   * Coerces the URL's text. Read from `default` or `allowed[0]` when omitted. In `query`, a list
+   * holding one type makes the key a list: `{ type: [Number] }` reads `?id=1&id=2` as `[1, 2]`.
+   */
+  type?: SpecConstructor | SpecTypeName | readonly (SpecConstructor | SpecTypeName)[];
+  /** Used when the key is absent, or when a query value fails its checks. A list here makes a query key a list. */
+  default?: SpecValue | readonly SpecValue[];
+  /** The only values accepted. For a list, the only values each item may have. */
   allowed?: readonly SpecValue[];
-  /** Called with the coerced value. Returning `false` rejects it. */
+  /** Called with the coerced value, and for a list with each item. Returning `false` rejects it. */
   validator?: (value: never) => boolean;
+  /** In `query`: `false` for a key that only the page's own controls read, so that changing it does not re-run `data`. */
+  load?: boolean;
 }
 
-/** A constructor, a default value, or a spec object. */
-export type Spec = SpecConstructor | SpecValue | SpecOptions;
+/**
+ * A constructor, a default value, or a spec object. In `query` also a list: `[String]` for a
+ * key the URL may repeat, or a list of values as its default.
+ */
+export type Spec = SpecConstructor | SpecValue | SpecOptions | readonly SpecConstructor[] | readonly SpecValue[];
 
 /** The `params` or `query` option of a route. */
 export type Specs = Record<string, Spec>;
@@ -45,8 +53,33 @@ type Widened<Value> = Value extends string ? string
   : Value extends Date ? Date
   : string;
 
-/** The type a spec coerces to: `Number` is `number`, `1` is `number`, `{ allowed: ['a', 'b'] }` is `'a' | 'b'`. */
-export type SpecValueOf<S> = S extends SpecConstructor ? NamedType<S>
+/*
+  A list in `query`. The URL may repeat a key, `?tag=a&tag=b`, and a key declared as a list reads
+  every value. Three ways to declare one: a list holding one of the four constructors, which
+  names the kind, `[String]`. Any other list, which is the default, `['s', 'm']`, and `[]` is a
+  list of strings. And a spec object whose `type` or whose `default` is a list. A key that is a
+  list is never `undefined`: with nothing in the URL it reads as its default, or as `[]`.
+*/
+type IsList<S> = S extends readonly unknown[] ? true
+  : S extends { type: readonly unknown[] } ? true
+  : S extends { default: readonly unknown[] } ? true
+  : false;
+
+// what one item of a list is. `allowed` says it exactly, then the kind, then what the default holds
+type ItemOf<S> = S extends readonly (infer Item)[] ? ItemWritten<Item>
+  : S extends { allowed: readonly (infer Allowed)[] } ? Allowed
+  : S extends { type: readonly (infer Type)[] } ? NamedType<Type>
+  : S extends { type: infer Type } ? NamedType<Type>
+  : S extends { default: readonly (infer Default)[] } ? ItemWritten<Default>
+  : string;
+
+// the items of a list as written: a constructor names the kind, a value is a default of its kind, and none is text
+type ItemWritten<Item> = [Item] extends [never] ? string : [Item] extends [SpecConstructor] ? NamedType<Item> : Widened<Item>;
+
+/** The type a spec coerces to: `Number` is `number`, `1` is `number`, `{ allowed: ['a', 'b'] }` is `'a' | 'b'`, `[String]` is `string[]`. */
+export type SpecValueOf<S> = IsList<S> extends true ? ItemOf<S>[] : SingleValueOf<S>;
+
+type SingleValueOf<S> = S extends SpecConstructor ? NamedType<S>
   : S extends Date ? Date
   : S extends { allowed: readonly (infer Allowed)[] } ? Allowed
   : S extends { type: infer Type } ? NamedType<Type>
@@ -54,27 +87,61 @@ export type SpecValueOf<S> = S extends SpecConstructor ? NamedType<S>
   : S extends SpecValue ? Widened<S>
   : string;
 
-/** Whether a spec carries a default, so its key is always present once matched. */
-export type SpecHasDefault<S> = S extends SpecConstructor ? false
+/** Whether a spec carries a default, so its key is always present once matched. A list always does. */
+export type SpecHasDefault<S> = IsList<S> extends true ? true
+  : S extends SpecConstructor ? false
   : S extends Date ? true
   : S extends { default: infer Default } ? (undefined extends Default ? false : true)
   : S extends SpecValue ? true
   : false;
 
-/** What `href()` accepts for a spec. A text param also takes a number, since both are written into the URL as text. */
-export type SpecInputOf<S> = SpecValueOf<S> extends infer Value ? (string extends Value ? string | number : Value) : never;
+/**
+ * What `href()` accepts for a spec. A text param also takes a number, since both are written into
+ * the URL as text. A list takes a list, and writes the key once for each item.
+ */
+export type SpecInputOf<S> = IsList<S> extends true ? readonly InputOf<ItemOf<S>>[] : InputOf<SingleValueOf<S>>;
+
+type InputOf<Value> = string extends Value ? string | number : Value;
 
 /**
- * What a spec may hold as it is written: a `validator` is given the value its spec coerces to.
- * Any function but the four constructors, and any list, is an error: the router would take either
- * for a default value.
+ * What a `params` spec may hold as it is written: a `validator` is given the value its spec
+ * coerces to. Any function but the four constructors is an error, since the router would take it
+ * for a default value. So is a list, and `load`: a path has one value for a param, and a param
+ * always loads.
  */
 export type SpecChecked<S> = S extends SpecConstructor | SpecValue ? S
-  : S extends Function | readonly unknown[] ? Spec
+  : S extends Function | readonly unknown[] ? SpecConstructor | SpecValue | SingleOptions
   : { [Option in keyof S]: SpecOption<Option, S> };
+
+// the long form of a spec for one value, which is all a param can be
+interface SingleOptions {
+  type?: SpecConstructor | SpecTypeName;
+  default?: SpecValue;
+  allowed?: readonly SpecValue[];
+  validator?: (value: never) => boolean;
+}
 
 type SpecOption<Option extends keyof S, S> = Option extends 'type' ? SpecConstructor | SpecTypeName
   : Option extends 'default' ? SpecValue
   : Option extends 'allowed' ? readonly SpecValue[]
-  : Option extends 'validator' ? (value: SpecValueOf<S>) => boolean
+  : Option extends 'validator' ? (value: SingleValueOf<S>) => boolean
+  : Option extends 'load' ? never
+  : S[Option];
+
+/**
+ * What a `query` spec may hold as it is written. As a `params` spec, and also a list, which the
+ * URL can repeat a key for, and `load`. A list holds constructors or values and not both, and
+ * its `validator` is given one item.
+ */
+export type QuerySpecChecked<S> = S extends SpecConstructor | SpecValue ? S
+  : S extends readonly unknown[] ? readonly SpecConstructor[] | readonly SpecValue[]
+  : S extends Function ? Spec
+  : { [Option in keyof S]: QuerySpecOption<Option, S> };
+
+type QuerySpecOption<Option extends keyof S, S> = Option extends 'type'
+  ? SpecConstructor | SpecTypeName | readonly (SpecConstructor | SpecTypeName)[]
+  : Option extends 'default' ? SpecValue | readonly SpecValue[]
+  : Option extends 'allowed' ? readonly SpecValue[]
+  : Option extends 'validator' ? (value: IsList<S> extends true ? ItemOf<S> : SingleValueOf<S>) => boolean
+  : Option extends 'load' ? boolean
   : S[Option];

@@ -4,7 +4,7 @@ import type { RegisteredUser } from './register.js';
 import type { RootMatching, RouteMap } from './route-map.js';
 import type { Route } from './route.js';
 import type { ActiveRoute, Page, Router, UrlTarget } from './router.js';
-import type { SpecChecked } from './specs.js';
+import type { QuerySpecChecked, SpecChecked } from './specs.js';
 
 /*******************************
           Reading a Route
@@ -492,6 +492,7 @@ type RoutesChecked<Children, Above extends Reads, Tree> = {
 };
 
 type SpecsChecked<Specs> = { [Name in keyof Specs]: SpecChecked<Specs[Name]> };
+type QuerySpecsChecked<Specs> = { [Name in keyof Specs]: QuerySpecChecked<Specs[Name]> };
 
 type Target<Tree> = unknown extends Tree ? string | Route : (keyof RouteMap<Tree> & string) | UrlTarget | Route;
 
@@ -507,7 +508,8 @@ type Target<Tree> = unknown extends Tree ? string | Route : (keyof RouteMap<Tree
  */
 export type RouteOption<Key extends keyof Options, Options, Above extends Reads, Tree> = Key extends 'name' | 'id' | 'path'
   ? string
-  : Key extends 'params' | 'query' ? SpecsChecked<Options[Key]>
+  : Key extends 'params' ? SpecsChecked<Options[Key]>
+  : Key extends 'query' ? QuerySpecsChecked<Options[Key]>
   : Key extends 'index'
     ? IfRead<Options[Key], RouteChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>, IndexHooks<Options, Above, Tree>>
   : Key extends 'routes' ? RoutesChecked<Options[Key], ReadsOf<Options, Above, Tree>, Tree>
