@@ -2,8 +2,7 @@ import { For } from 'solid-js';
 
 import { renameMember } from '../store.js';
 
-// the members live in a store, so a rename moves one name in place: the row keeps its element,
-// the input keeps its focus, and only the reads of that name are told
+// typing here renames the member in the store. the row stays the same element, so the field keeps its focus
 export const TeamOverviewPage = (props) => (
   <section class='page'>
     <h3>{props.params.tab[0].toUpperCase() + props.params.tab.slice(1)}</h3>

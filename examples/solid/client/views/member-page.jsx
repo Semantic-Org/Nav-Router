@@ -1,3 +1,4 @@
+import { href } from '@nav-router/solid';
 import { Show } from 'solid-js';
 
 import { removeMember, renameMember } from '../store.js';
@@ -11,8 +12,8 @@ const Profile = (props) => (
       <input value={props.data.member.name} onInput={(event) => renameMember(props.params.id, event.target.value)} />
     </label>
     <nav class='sub'>
-      <a href={`/team/${props.params.org}/m/${props.params.id}`}>Profile</a>
-      <a href={`/team/${props.params.org}/m/${props.params.id}?section=activity`}>Activity</a>
+      <a href={href('member', props.params)}>Profile</a>
+      <a href={href('member', { ...props.params, section: 'activity' })}>Activity</a>
     </nav>
     <button type='button' class='danger' onClick={() => removeMember(props.params.id)}>
       Remove {props.data.member.name}
@@ -25,7 +26,7 @@ const Activity = (props) => (
     <li>{props.data.member.name} pushed three commits</li>
     <li>Reviewed two pull requests</li>
     <li>
-      <a href={`/team/${props.params.org}/m/${props.params.id}`}>Back to profile</a>
+      <a href={href('member', props.params)}>Back to profile</a>
     </li>
   </ul>
 );

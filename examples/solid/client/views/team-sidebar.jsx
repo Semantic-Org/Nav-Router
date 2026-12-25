@@ -1,3 +1,4 @@
+import { href } from '@nav-router/solid';
 import { For, Repeat } from 'solid-js';
 
 import { addMember, removed, restoreMember } from '../store.js';
@@ -11,7 +12,7 @@ export const TeamSidebar = (props) => (
       <For each={props.data.members}>
         {(member) => (
           <li>
-            <a href={`/team/${member.org}/m/${member.id}`} class='item'>
+            <a href={href('member', { org: member.org, id: member.id })} class='item'>
               <span class='dot' data-access={member.access}></span>
               {member.name}
             </a>
