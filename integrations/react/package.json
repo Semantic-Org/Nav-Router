@@ -32,6 +32,14 @@
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
+    },
+    "./hydrate": {
+      "types": "./hydrate.d.ts",
+      "default": "./hydrate.js"
+    },
+    "./server": {
+      "types": "./server.d.ts",
+      "default": "./server.js"
     }
   },
   "peerDependencies": {
@@ -42,6 +50,11 @@
   "files": [
     "index.js",
     "index.d.ts",
+    "hydrate.js",
+    "hydrate.d.ts",
+    "internal.js",
+    "server.js",
+    "server.d.ts",
     "README.md",
     "LICENSE"
   ]
