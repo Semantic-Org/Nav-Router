@@ -79,6 +79,10 @@
       "development": "./src/development/environment.js",
       "default": "./src/internal-helpers/environment.js"
     },
+    "./internal/nav-link": {
+      "development": "./src/development/nav-link.js",
+      "default": "./src/internal-helpers/nav-link.js"
+    },
     "./internal/*": "./src/internal-helpers/*.js"
   },
   "files": [

@@ -442,7 +442,7 @@ export const useView = (name) => {
 // a link that says when it leads to this page, or to a section this page is in:
 // <NavLink to='member' args={{ id: 'ada' }}>. ref is a prop only from react 19 on
 export const NavLink = /* @__PURE__ */ forwardRef(({ to, args, ...props }, ref) => {
-  const link = useRouter((router) => navLinkProps(router, to, args));
+  const link = useRouter((router) => navLinkProps(router, to, args, props));
   return createElement('a', { ...link, ...props, ref });
 });
 

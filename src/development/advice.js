@@ -3,18 +3,12 @@ import { Navigator } from '../navigator.js';
 import { Route } from '../route.js';
 import { Router } from '../router.js';
 import { View } from '../view.js';
+import { warnOnce } from './warn-once.js';
 
 // development warnings for mistakes the router can see
 // * wraps router methods the way a plugin does, so the router itself ships none of this
 // * only watches and never changes a result, so an app behaves the same once built
 // * loaded through package.json's development condition, never by a production build
-const said = new Set();
-const warnOnce = (message) => {
-  if (!said.has(message)) {
-    said.add(message);
-    console.warn(`[nav-router] ${message}`);
-  }
-};
 
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
