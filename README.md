@@ -76,6 +76,21 @@ npm run solid    # Solid 2 components
 npm run preact   # Preact components
 ```
 
+## About This Library
+
+Hi, I'm Jack. 15 years ago I built a project called Semantic UI. Between then and now I helped build a company from 0 to 600 employees, a system of record for home closings. There I worked with some pretty complex routers, so I'm excited today to release something to make routing simpler for some people.
+
+For the last three years I've been working full-time on a new full-stack JavaScript framework, not Semantic UI 2, but a web dev platform built on web standards like web components with a db agnostic data-sync layer using WebTransport and datagrams.
+
+I first built this router inside that framework, which narrowed it to what the framework needed. So I started over from the smallest router that worked, and added a part only when nearly every app needs it. The rest are plugins. This is about the fourth time I've written it from scratch, and it stands apart from the framework, so anyone can use it.
+
+It comes after [native-dates](https://github.com/Semantic-Org/Native-Dates), and is held to the same principles:
+
+- **Byte Budget** - Ship the smallest thing that covers the feature set you need, and spend every byte cautiously.
+- **Web Standards** - Use the best parts of the platform as they ship, help people adopt the parts that are difficult to notice for their value and make them easier to use.
+- **Agent Collaboration** - Clear, public processes for [adjudicating design decisions](ai/contributing/decisions.md) that both humans and agents can participate in.
+- **Legibility** - Let code explain itself simply, so reading it feels obvious and unadorned, so that it disappears so you can think about intent.
+
 ## License
 
 [ISC](LICENSE)
