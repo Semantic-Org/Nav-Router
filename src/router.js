@@ -889,6 +889,9 @@ export class Router {
     let loadingShownAt = null;
 
     if (!active.settled) {
+      if (!this.getStatusView(matched.route, 'loading') && this.mountPage?.status === 'loading') {
+        this.clearMountView();
+      }
       if (delayMs > 0) {
         await Promise.race([
           active.ready.catch(noop),
@@ -918,6 +921,9 @@ export class Router {
           }
         }
         else {
+          if (!this.isAborted(event.signal) && this.mountPage?.status === 'loading') {
+            this.clearMountView();
+          }
           this.notify();
         }
       }
@@ -962,7 +968,7 @@ export class Router {
     }
     finally {
       // a cold boot's loading view, shown at the mount, leaves with a navigation that was aborted
-      if (event.signal.aborted) {
+      if (this.isAborted(event.signal) && (this.pending?.signal ?? event.signal) === event.signal) {
         this.clearMountView();
       }
     }
@@ -1589,6 +1595,7 @@ export class Router {
     if (this.mountView) {
       this.destroyView({ rendered: this.mountView });
       this.mountView = null;
+      this.mountPage = null;
     }
   }
 
