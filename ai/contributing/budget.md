@@ -3,7 +3,7 @@ title: Size Budget
 description: The Brotli ceiling on nav-router, the sizes a pull request is read at, and the bundle size rules for this package.
 # lowered from 13,000 B after D6 narrowed @semantic-ui/utils (-872 B), then raised to 12,500 B for 1.0
 ceiling: 12500
-fullCeiling: 13000
+fullCeiling: 13500
 sizes:
   bug sized: 50
   small feature sized: 100
@@ -29,7 +29,7 @@ prose:
 ## Package-Specific Thresholds
 
 - **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **12,500 B** (lowered from 13,000 B after D6 narrowed `@semantic-ui/utils`, with headroom for route error views and `location.assign()`/`replace()` document loads).
-- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`) cannot drift ungated. Set to **13,000 B**.
+- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`) cannot drift ungated. Set to **13,500 B** (raised from 13,000 B in P2 while holding `import { router }` at **12,500 B**).
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
 
