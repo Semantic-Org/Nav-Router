@@ -95,16 +95,15 @@ app.subscribe(() => {
 ```
 
 ```jsx for="react" label="routes.jsx"
-import { href, isActive, useRouter } from '@nav-router/react';
+import { NavLink } from '@nav-router/react';
 
-export function NavLink({ to, args, children }) {
-  const active = useRouter(() => isActive(to, args));
-  return (
-    <a href={href(to, args)} className={active ? 'active' : undefined}>
-      {children}
-    </a>
-  );
-}
+// aria-current="page" on that page, and "true" on a page inside the section
+export const Menu = () => (
+  <nav>
+    <NavLink to="team" args={{ org: 'acme' }}>Team</NavLink>
+    <NavLink to="settings">Settings</NavLink>
+  </nav>
+);
 ```
 
 ```tsx for="solid" label="routes.tsx"
@@ -119,20 +118,17 @@ export function NavLink(props) {
 }
 ```
 
-In TypeScript, give the component `LinkTo` as the type of its two props. `to` and `args` are then checked together against your routes, so a name that isn't a route, or a route's missing param, is an error where the link is written:
+In TypeScript, give a link component of your own `LinkTo` as the type of its two props. `to` and `args` are then checked together against your routes, so a name that isn't a route, or a route's missing param, is an error where the link is written:
 
 ```tsx for="react" label="React"
-import { href, isActive, type LinkTo, useRouter } from '@nav-router/react';
-import type { ReactNode } from 'react';
+import { NavLink, type NavLinkProps } from '@nav-router/react';
 
-export function NavLink({ to, args, children }: LinkTo & { children?: ReactNode }) {
-  const active = useRouter(() => isActive(to, args));
-  return (
-    <a href={href(to, args)} className={active ? 'active' : undefined}>
-      {children}
-    </a>
-  );
-}
+// NavLinkProps is LinkTo and the attributes of an <a>
+export const Tab = (props: NavLinkProps) => (
+  <li className="tab">
+    <NavLink {...props} />
+  </li>
+);
 ```
 
 ```tsx for="solid" label="Solid"
@@ -148,7 +144,7 @@ export function NavLink(props: LinkTo & { children?: JSX.Element }) {
 }
 ```
 
-A component generic over the route's name, `NavLink<To extends RouteName>`, can't hand its `args` on to `href()`: TypeScript refuses it with TS2345. `LinkTo` is the form that works.
+A component generic over the route's name, `MyLink<To extends RouteName>`, can't hand its `args` on to `href()`: TypeScript refuses it with TS2345. `LinkTo` is the form that works.
 
 ## Scroll and focus
 

@@ -627,21 +627,20 @@ await hydrate(createApp({ user }), { data });
 Call `hydrate()` in place of `start()`.
 
 :::for[react]
-An app with a root of its own and a `<RouterView>` gives the server the app around it, as `shell`, and takes the page over with its own `hydrateRoot`:
+An app of your own with a `<RouterView>` in it is a function from the router to that app. Give the same `shell` to both sides. `hydrate()` mounts it at the router's `mount`, and `app.stop()` unmounts it:
 
 ```jsx
+// shell.jsx
+export const shell = (app) => <App router={app} />;
+
 // server.js
-const page = await renderPage(request.url, () => createApp({ user }), {
-  shell: (app) => <App router={app} />,
-});
+const page = await renderPage(request.url, () => createApp({ user }), { shell });
 
 // client.js
-const app = createApp({ user });
-await hydrate(app, { data, mount: false });
-hydrateRoot(document.querySelector('#app'), <App router={app} />);
+await hydrate(createApp({ user }), { data, shell });
 ```
 
-Where the browser's page isn't the server's, as when a session has ended, React reports a hydration error that names `<router-view>`, or error #418 in production. That is how the server's page is cleared in an app with a root of its own, and there is nothing to fix. Without `<router-view>` in it, the error is a real mismatch in your views.
+Where the browser's page isn't the server's, as when a session has ended, the server's page is cleared and the browser's own is drawn.
 :::
 
 :::for[preact]

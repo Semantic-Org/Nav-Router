@@ -19,11 +19,12 @@ rendering.End = ({ view }) => {
 
 // what threw in a page that react rendered all the same, since a <Suspense> above it sent its fallback.
 // renderToString() says nothing of that, so the page is rendered once more where react tells of its errors
-const findError = (tree, views) =>
+const findError = (tree, views, options) =>
   new Promise((resolve) => {
     const onError = (error) => resolve({ error, view: views.at(-1) });
     if (Server.renderToPipeableStream) {
       const { abort } = Server.renderToPipeableStream(tree, {
+        ...options,
         onError,
         onShellReady() {
           resolve({});
@@ -34,7 +35,7 @@ const findError = (tree, views) =>
     }
     else {
       const controller = new AbortController();
-      Server.renderToReadableStream(tree, { onError, signal: controller.signal }).then(() => {
+      Server.renderToReadableStream(tree, { ...options, onError, signal: controller.signal }).then(() => {
         resolve({});
         controller.abort();
       }, onError);
@@ -43,7 +44,7 @@ const findError = (tree, views) =>
 
 // renders the place on a server, where react has no error boundaries. a view that threw fails as it would
 // in a browser, or if that one had failed already, the layout around it, and the page renders again
-const renderPlace = async (router, render) => {
+const renderPlace = async (router, render, options) => {
   const place = places.get(router);
   const views = [];
   open.set(router, views);
@@ -53,10 +54,10 @@ const renderPlace = async (router, render) => {
     let html;
     let failed;
     try {
-      html = Server.renderToString(makeTree());
+      html = Server.renderToString(makeTree(), options);
       if (views.length) {
         views.length = 0;
-        failed = await findError(makeTree(), views);
+        failed = await findError(makeTree(), views, options);
       }
     }
     catch (error) {
@@ -65,7 +66,7 @@ const renderPlace = async (router, render) => {
       const { fills } = place;
       place.fills = {};
       try {
-        Server.renderToString(render(null));
+        Server.renderToString(render(null), options);
       }
       finally {
         place.fills = fills;
@@ -88,9 +89,9 @@ const renderPlace = async (router, render) => {
 };
 
 // renders one request's page with a router of its own. shell is for an app with a RouterView: a function
-// of the router that returns the whole app around it
-export const renderPage = (url, createApp, { shell } = {}) =>
+// of the router that returns the whole app around it. identifierPrefix is react's, the same as hydrate() is given
+export const renderPage = (url, createApp, { shell, identifierPrefix } = {}) =>
   resolvePage(url, createApp, {
     prepare: makePlace,
-    render: (router) => renderPlace(router, (page) => shell ? shell(router) : page),
+    render: (router) => renderPlace(router, (page) => shell ? shell(router) : page, { identifierPrefix }),
   });

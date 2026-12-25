@@ -96,7 +96,7 @@ Use `useRouter()` inside persistent layouts or standalone components (such as na
 - name: read
   type: "(router: ReactRouter) => T"
   required: true
-  description: Selector function called with the active router from [`getRouter()`](/api/router/#getrouter). Required — calling `useRouter()` without `read` throws.
+  description: Selector function called with the router of the page the component is in, or with the active router from [`getRouter()`](/api/router/#getrouter) for a component beside a [`RouterView`](#routerview). Required — calling `useRouter()` without `read` throws.
 ```
 
 **Returns**
@@ -108,17 +108,8 @@ description: Current value returned by `read(router)`.
 
 **Example**
 
-```jsx title="nav-link.jsx"
-import { href, isActive, useRouter } from '@nav-router/react';
-
-export function NavLink({ to, args, children }) {
-  const active = useRouter(() => isActive(to, args));
-  return (
-    <a href={href(to, args)} className={active ? 'active' : undefined}>
-      {children}
-    </a>
-  );
-}
+```jsx title="loading-bar.jsx"
+import { useRouter } from '@nav-router/react';
 
 export function LoadingBar() {
   const loading = useRouter((r) => Boolean(r.pending?.loading));
@@ -132,13 +123,81 @@ export function LoadingBar() {
 :::
 
 :::entry
+### `useView()` :kind[function]
+
+```js signature
+useView(name)
+```
+
+Gives a component what the view around it was given as its props: `params`, `query`, `data`, `user`, `page`, `route` and `router`. The component can be any number of levels below the view.
+
+**Parameters**
+
+```params
+- name: name
+  type: string
+  required: true
+  description: The page's route, or a section the page is in.
+```
+
+**Example**
+
+```jsx title="remove-button.jsx"
+import { useView } from '@nav-router/react';
+
+export function RemoveButton() {
+  const { params, data } = useView('member');
+  return <button onClick={() => removeMember(params.id)}>Remove {data.member.name}</button>;
+}
+```
+
+- **While the next page loads**, it goes on saying what the page on screen is. `useRouter((r) => r.current)` is the address, which moves on first.
+- **In a layout or a slot**, the names are the layout's own route and the sections above it.
+- **A wrong name throws**, as does a component that is in no page. The error goes to `onError` like any other of that view, so a page never works with another page's params.
+- **In a not-found, forbidden or error view** the page's own route isn't there, so read `params` from that view's props.
+:::
+
+:::entry
+### `NavLink` :kind[component]
+
+```jsx signature
+<NavLink to="member" args={{ org: 'acme', id: 1 }}>Ada</NavLink>
+```
+
+An `<a>` for a menu, which says when somebody is there. On its page it has `aria-current="page"`, and on a page inside its section `aria-current="true"`. Any other link is an `<a>` with [`href()`](/api/router/#href).
+
+**Props**
+
+- `to` — The name of a route or a section.
+- `args` — Its params and query values, as for `href()`. Without them the link is current for any.
+- Any attribute of an `<a>`, and `ref`. One you give wins over the link's own.
+
+**Example**
+
+```jsx title="menu.jsx"
+import { NavLink } from '@nav-router/react';
+
+export const Menu = () => (
+  <nav>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" args={{ org: 'acme' }} className="tab">Team</NavLink>
+  </nav>
+);
+```
+
+```css
+nav a[aria-current] { font-weight: 600; }
+```
+:::
+
+:::entry
 ### `RouterView` :kind[component]
 
 ```jsx signature
 <RouterView router={app} />
 ```
 
-Shows a router's pages inside an app that has its own React root, in place of `mount`. It starts the router when it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components, without `mount`, and export it.
+Shows a router's pages inside an app that has its own React root, in place of `mount`. It starts the router when it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components and export it.
 
 **Example**
 
@@ -192,6 +251,7 @@ Renders the page at `url` to HTML on a server. `createApp` returns a router for 
 **Options**
 
 - `shell` — A function of the router that returns the whole app around a [`RouterView`](#routerview). Leave it out for an app that renders into `mount`.
+- `identifierPrefix` — React's prefix for the ids of `useId`. Give `hydrate()` the same one.
 
 **Example**
 
@@ -220,8 +280,9 @@ Starts a router on a page the server rendered. React takes the HTML over as it i
 **Options**
 
 - `data` — The `data` from [`renderPage()`](#renderpage), after a trip through JSON.
-- `mount` — `false` when the app has a [`RouterView`](#routerview). The app then calls React's own `hydrateRoot`.
+- `shell` — The function given to [`renderPage()`](#renderpage), for an app with a [`RouterView`](#routerview). The app is mounted at the router's `mount`, and unmounted by `app.stop()`.
 - `url` — The page's address, when it isn't `location.href`.
+- `onRecoverableError`, `onCaughtError`, `onUncaughtError`, `identifierPrefix` — The options of React's own `hydrateRoot`.
 
 **Example**
 
@@ -231,11 +292,10 @@ const data = JSON.parse(document.getElementById('data').textContent);
 await hydrate(app, { data });
 
 // an app with its own React root
-await hydrate(app, { data, mount: false });
-hydrateRoot(document.getElementById('app'), <App router={app} />);
+await hydrate(app, { data, shell: (app) => <App router={app} /> });
 ```
 
-- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. In an app with a `RouterView`, React reports this as a failed hydration, and there is nothing to fix. In development its message names `<router-view>`. In production it is error #418, which a real mismatch gives too, and `onRecoverableError` on your `hydrateRoot` hears both.
+- **Another page than the server's:** When a guard refuses in the browser, or a load that failed on the server works, the server's page is cleared and the browser's own is drawn. Nothing is reported. A failed hydration in the console, error #418 in production, is a mismatch in your views.
 - **Private pages need a guard:** The page is taken over as the server drew it, for whoever the server read. A page with no guard that shows less to somebody signed out is still the same page.
 - **A click before the page is taken over** goes to the page clicked. The server's page stays on screen until that one is ready.
 :::

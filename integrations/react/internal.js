@@ -2,8 +2,11 @@
 import { getRouter, Router, setRouter, View } from 'nav-router';
 import {
   Component,
+  createContext,
   createElement,
+  forwardRef,
   memo,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -16,6 +19,12 @@ import { createRoot } from 'react-dom/client';
 // active react roots, and the views leaving during a batch. kept here so they stay off window.router
 export const rootViews = new Set();
 let endedViews = null;
+
+// the react root of an app that hydrate() mounted around its RouterView, which leaves with the router
+export const shells = new WeakMap();
+
+// what the view around a component was given, for useView and useRouter
+const Scope = createContext(null);
 
 // react 18 warns about a layout effect on a server
 const useScreenEffect = globalThis.document ? useLayoutEffect : useEffect;
@@ -55,7 +64,9 @@ const Outlet = memo(({ view }) => {
   return createElement(
     Boundary,
     { view },
-    view.ended ? null : createElement(view.view, props),
+    view.ended
+      ? null
+      : createElement(Scope.Provider, { value: view.context ?? null }, createElement(view.view, props)),
     End ? createElement(End, { view }) : null,
   );
 });
@@ -218,16 +229,23 @@ export class ReactRouter extends Router {
     }
   }
 
+  // a component in a page of this router reads it, also when the helpers read another
   notify() {
     super.notify();
-    if (getRouter() === this) {
-      tellReaders();
-    }
+    tellReaders();
   }
 
   stop() {
     super.stop();
     const place = places.get(this);
+    const shell = shells.get(this);
+    if (shell) {
+      shells.delete(this);
+      places.delete(this);
+      rootViews.delete(place);
+      shell.unmount();
+      return;
+    }
     // a header beside a RouterView is still there, so the helpers go on reading the router it had
     if (place?.root && !place.root.unmount) {
       setRouter(getRouter() ?? this);
@@ -294,7 +312,13 @@ export const makePlace = (router) => {
 const leavePlace = (router) => {
   const place = places.get(router);
   if (place) {
+    // the app around the RouterView stays
+    const shell = shells.get(router);
+    shells.delete(router);
     router.stop();
+    if (shell) {
+      shells.set(router, shell);
+    }
     places.set(router, null);
     rootViews.delete(place);
     // a page still suspended is waited for no longer
@@ -327,7 +351,9 @@ export const RouterView = ({ router }) => {
       return;
     }
     if (router.navigator.attached && (!place || place.root.unmount)) {
-      throw new Error('RouterView: it starts the router, so remove start(), or give hydrate() { mount: false }');
+      throw new Error(
+        'RouterView: it starts the router, so remove start(), or give hydrate() the app around it, as `shell`',
+      );
     }
     // the same router in another RouterView moves here
     leavePlace(router);
@@ -365,22 +391,22 @@ const tellReaders = () => {
   }
 };
 
-// subscribing counts too, to pick up what changed since the component rendered
 const subscribe = (listener) => {
-  changes++;
   readers.add(listener);
   return () => readers.delete(listener);
 };
 
 // the router's state, read in a component and kept current: useRouter((router) => router.pending).
 // read runs once per change, so it may build a new object or list. a result equal to the last
-// is returned as the last, so the component doesnt re-render
+// is returned as the last, so the component doesnt re-render. inside a page it is that page's router, and
+// beside one the router the helpers read
 export const useRouter = (read) => {
   const last = useRef({});
+  const router = useContext(Scope)?.router;
   const getSnapshot = () => {
     const { current } = last;
     if (current.read !== read || current.changes !== changes) {
-      const value = read(getRouter());
+      const value = read(router ?? getRouter());
       last.current = { read, changes, value: isSame(value, current.value) ? current.value : value };
     }
     return last.current.value;
@@ -399,5 +425,45 @@ const isSame = (value, other) => {
   return keys.length === Object.keys(other).length
     && keys.every((key) => key in other && Object.is(value[key], other[key]));
 };
+
+// what the page or the section around a component was given as its props: const { params } = useView('member')
+export const useView = (name) => {
+  const view = useContext(Scope);
+  if (!view) {
+    throw new Error('useView: this component is in no page. Beside one, read useRouter((router) => router.page)');
+  }
+  if (!view.activeRoutes.some(({ route }) => route.name === name)) {
+    throw new Error(`useView: '${name}' is not a route this component is in`);
+  }
+  return view;
+};
+
+// a link that says when it leads to this page, or to a section this page is in:
+// <NavLink to='member' args={{ id: 'ada' }}>. ref is a prop only from react 19 on
+export const NavLink = /* @__PURE__ */ forwardRef(({ to, args, ...props }, ref) => {
+  const link = useRouter((router) => {
+    // no app yet, or one that has stopped
+    if (!router) {
+      return {};
+    }
+    const { current } = router;
+    const href = router.href(to, args);
+    let route = router.routesByName.get(to) ?? router.routeFor(to);
+    let values = args;
+    if (!route) {
+      // a path is the page it leads to, with its params and the query keys written in it
+      const matched = router.match(href);
+      ({ route } = matched ?? {});
+      values = { ...matched?.params };
+      for (const key of new URL(href, 'http://localhost').searchParams.keys()) {
+        values[key] = matched?.query[key];
+      }
+    }
+    const isActive = route && current?.routes.includes(route) && (!values || router.argsMatch(route, values));
+    const isPage = current?.route === (route?.indexRoute ?? route);
+    return { href, 'aria-current': isActive ? (isPage ? 'page' : 'true') : undefined };
+  });
+  return createElement('a', { ...link, ...props, ref });
+});
 
 export const reactRouter = (options) => new ReactRouter(options);

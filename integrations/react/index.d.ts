@@ -1,6 +1,6 @@
-import type { AnyRoutes, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
+import type { AnyRoutes, LinkTo, RegisteredRouter, RouteName, RouterOptions, RoutesOf, ViewContext } from 'nav-router';
 import { Router, View } from 'nav-router';
-import type { Component, ReactElement, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, Component, ReactElement, ReactNode, RefAttributes } from 'react';
 
 export * from 'nav-router';
 
@@ -102,7 +102,7 @@ export function RouterView(props: { router: ReactRouter<any> }): ReactElement | 
 
 /**
  * Reads the router's state in a component and keeps it current. The component renders again
- * only when what `read` returns has changed.
+ * only when what `read` returns has changed. In a page it reads that page's router.
  *
  * @param read - Reads what the component needs from the router. An object or a list with the same values as last time is no change
  *
@@ -114,3 +114,50 @@ export function RouterView(props: { router: ReactRouter<any> }): ReactElement | 
  * @see {@link https://navrouter.dev/api/react/#userouter useRouter}
  */
 export function useRouter<Selected>(read: (router: RegisteredRouter) => Selected): Selected;
+
+/**
+ * Gives a component what the view around it was given as its props: `params`, `query`, `data`, `user`,
+ * `page`, `route` and `router`. While the next page loads, it goes on saying what this one is.
+ *
+ * It throws for a component that is in no view of that route, so a page never works with another
+ * page's params.
+ *
+ * @param name - The page's route, or a section it is in
+ *
+ * @example
+ * ```tsx
+ * const RemoveButton = () => {
+ *   const { params } = useView('member');
+ *   return <button onClick={() => removeMember(params.id)}>Remove</button>;
+ * };
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/react/#useview useView}
+ */
+export function useView<Name extends RouteName>(name: Name): ViewContext<Name>;
+
+/**
+ * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ *
+ * @see {@link https://navrouter.dev/api/react/#navlink NavLink}
+ */
+export type NavLinkProps =
+  & LinkTo
+  & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>
+  & RefAttributes<HTMLAnchorElement>;
+
+/**
+ * A link to a route that says when somebody is there, for a menu. On that page it has
+ * `aria-current="page"`, and on a page inside that section `aria-current="true"`, so `a[aria-current]`
+ * styles both. Any other link is an `<a>` with `href()`.
+ *
+ * @param props - `to` and `args`, and any attribute of an `<a>`
+ *
+ * @example
+ * ```tsx
+ * <NavLink to='team' args={{ org: 'acme' }} className='tab'>Team</NavLink>
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/react/#navlink NavLink}
+ */
+export function NavLink(props: NavLinkProps): ReactElement;

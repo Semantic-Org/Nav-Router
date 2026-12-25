@@ -1,5 +1,6 @@
 export * from 'nav-router';
 export {
+  NavLink,
   ReactRouter,
   reactRouter,
   reactRouter as createRouter,
@@ -7,4 +8,5 @@ export {
   ReactView,
   RouterView,
   useRouter,
+  useView,
 } from './internal.js';

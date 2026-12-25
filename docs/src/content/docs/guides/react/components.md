@@ -85,21 +85,42 @@ app.section({
 - **React Context flows into child routes.** Because `sidebar` and `children` render inside `<ThemeContext.Provider>`, `MemberPage` and `TeamSidebar` can call `useTheme()` directly.
 - **Layouts stay mounted across child navigations.** Moving from `/teams/acme/members/1` to `/teams/acme/members/2` swaps `{children}` in place while `TeamLayout` keeps its local `theme` state. It renders once at each navigation, so its `params`, `query` and `page` are those of the page on screen.
 
+## Reading the page with `useView()`
+
+A component below a view gets what the view was given with [`useView()`](/api/react/#useview), without passing props down:
+
+```jsx title="RemoveButton.jsx"
+import { useView } from '@nav-router/react';
+
+export function RemoveButton() {
+  const { params, data } = useView('member');
+  return <button onClick={() => removeMember(params.id)}>Remove {data.member.name}</button>;
+}
+```
+
+The name is the page's own, or a section's, as in `useView('team')` on every page of the team.
+
+## Links that light up
+
+In a menu, [`<NavLink>`](/api/react/#navlink) is an `<a>` that has `aria-current` while somebody is on its page or in its section:
+
+```jsx title="Menu.jsx"
+import { NavLink } from '@nav-router/react';
+
+export const Menu = () => (
+  <nav>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" args={{ org: 'acme' }}>Team</NavLink>
+  </nav>
+);
+```
+
 ## Reading router state with `useRouter()`
 
-Components outside the leaf view — such as navigation links or a loading indicator in your header — can subscribe to live router state with [`useRouter()`](/api/react/#userouter):
+Components outside the leaf view — such as a loading indicator in your header — can subscribe to live router state with [`useRouter()`](/api/react/#userouter):
 
-```jsx title="HeaderNav.jsx"
-import { href, isActive, useRouter } from '@nav-router/react';
-
-export function SectionLink({ route, label }) {
-  const active = useRouter(() => isActive(route));
-  return (
-    <a href={href(route)} aria-current={active ? 'page' : undefined}>
-      {label}
-    </a>
-  );
-}
+```jsx title="LoadingBadge.jsx"
+import { useRouter } from '@nav-router/react';
 
 export function LoadingBadge() {
   const loading = useRouter((r) => Boolean(r.pending?.loading));
