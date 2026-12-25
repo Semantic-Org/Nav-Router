@@ -26,6 +26,20 @@ export class SignalsView extends PreactView {
 export class SignalsRouter extends ReactiveRouter {
   static View = SignalsView;
 
+  constructor(options) {
+    super(options);
+    PreactView.register(this);
+  }
+
+  notify() {
+    super.notify();
+    PreactView.tell(this);
+  }
+
+  stop() {
+    PreactView.stop(this, () => super.stop());
+  }
+
   // a preact signal compares by identity only, so equals is checked before the write
   createSignal(initialValue, { equals }) {
     const cell = signal(initialValue);

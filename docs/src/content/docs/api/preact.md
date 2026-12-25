@@ -125,6 +125,38 @@ export function LoadingBar() {
 ```
 :::
 
+:::entry
+### `RouterView` :kind[component]
+
+```jsx signature
+<RouterView router={app} />
+```
+
+Shows a router's pages inside an app that has its own Preact root, in place of `mount` (re-exported by `@nav-router/preact/signals` as well). It starts the router when it mounts and stops it when it is removed, so the app never calls `start()`. Create the router outside your components, without `mount`, and export it.
+
+**Example**
+
+```jsx title="main.jsx"
+import { render } from 'preact';
+import { RouterView } from '@nav-router/preact';
+import { app } from './app.jsx';
+import { Header } from './header.jsx';
+import { ThemeProvider } from './theme.jsx';
+
+render(
+  <ThemeProvider>
+    <Header />
+    <RouterView router={app} />
+  </ThemeProvider>,
+  document.getElementById('app'),
+);
+```
+
+- **Context:** Context from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
+- **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
+- **Tests:** `render(<RouterView router={app} />)` from `@testing-library/preact` works in a real browser, such as Vitest's browser mode.
+:::
+
 ## View adapter
 
 :::entry
