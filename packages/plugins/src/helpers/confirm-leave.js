@@ -185,7 +185,8 @@ export const install = () => {
     }
 
     const fromKey = this.entry?.key ?? null;
-    const fromUrl = this.entry?.url ?? router.page?.url ?? null;
+    // the address and not the entry's url, which can stand still in safari 26.x private browsing (webkit 314976)
+    const fromUrl = globalThis.location?.href ?? router.page?.url ?? null;
     // a guard or a confirm that throws has not said yes. it is taken as a promise that rejects, which
     // keeps the page and tells onError, where an error left to escape here would hand the browser
     // the navigation to do by itself
@@ -264,9 +265,14 @@ export const install = () => {
     const pending = !precommitRan ? this.pendingLeave : null;
     if (pending && (!event?.signal || pending.signal === event.signal)) {
       this.pendingLeave = null;
+      const askedAt = globalThis.location?.href;
       if (!(await pending.decision)) {
         const timer = setTimeout(() => {
           this.timers.delete(timer);
+          // somebody who has gone on to another page before answering stays there
+          if (globalThis.location?.href !== askedAt) {
+            return;
+          }
           if (pending.fromKey && pending.fromKey !== this.entry?.key) {
             this.navigator.traverseTo(pending.fromKey, { info: { [bypassKey]: true } });
           }
