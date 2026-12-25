@@ -13,19 +13,19 @@ updated: 2026-12-25
    npm install nav-router @nav-router/vue vue
    ```
 
-2. **Write a root layout.** A layout is a Vue component that renders `<slot />` where the active page belongs. Build URLs with [`href()`](/api/router/#href) on standard anchor elements:
+2. **Write a root layout.** A layout is a Vue component that renders `<slot />` where the active page belongs. Use [`<NavLink>`](/api/vue/#navlink) for menu items that mark the active route:
 
    ```vue title="src/Layout.vue"
    <script setup>
-   import { href } from '@nav-router/vue';
+   import { NavLink } from '@nav-router/vue';
    </script>
 
    <template>
      <div class="app">
        <header>
          <nav>
-           <a :href="href('home')">Home</a>
-           <a :href="href('post', { slug: 'hello-world' })">Hello World</a>
+           <NavLink to="home">Home</NavLink>
+           <NavLink to="post" :args="{ slug: 'hello-world' }">Hello World</NavLink>
          </nav>
        </header>
        <main><slot /></main>
@@ -33,7 +33,7 @@ updated: 2026-12-25
    </template>
    ```
 
-   Clicks on same-origin links are intercepted through the browser Navigation API, so no custom link component is needed.
+   Every other link is a standard anchor built with [`href()`](/api/router/#href), since the browser Navigation API intercepts clicks on same-origin links.
 
 3. **Write your page components.** Each route view receives the props it declares with `defineProps()`, such as URL parameters and loaded route data:
 
@@ -112,4 +112,4 @@ Try this setup live in the [Vue example](/examples/vue/).
 
 - **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and coerce parameters and query keys.
 - **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
-- **[Vue API reference](/api/vue/):** reference for `VueRouter`, `RouterView`, and the `setupApp` plugin hook.
+- **[Vue API reference](/api/vue/):** reference for `VueRouter`, `RouterView`, `NavLink`, and the `setupApp` plugin hook.

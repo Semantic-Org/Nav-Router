@@ -1,4 +1,5 @@
 import { getRouter, setRouter, View } from 'nav-router';
+import { navLinkProps } from 'nav-router/internal/nav-link';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
   computed,
@@ -7,6 +8,7 @@ import {
   effectScope,
   getCurrentInstance,
   h,
+  inject,
   markRaw,
   nextTick,
   onActivated,
@@ -14,6 +16,7 @@ import {
   onBeforeUnmount,
   onErrorCaptured,
   onMounted,
+  provide,
   queuePostFlushCb,
   ReactiveEffect,
   shallowReactive,
@@ -79,8 +82,12 @@ const catchErrors = (router, around) => {
   });
 };
 
+// the router whose page a component is in, for a NavLink where two routers share a document
+const pageRouter = Symbol('nav-router');
+
 // the setup of whatever shows a router's top view, an app the router makes or a RouterView in an app of your own
 const setupTop = (router, fills, name) => {
+  provide(pageRouter, router);
   catchErrors(router);
   return () => h(Slot, { fills, name, root: true });
 };
@@ -225,7 +232,14 @@ export class VueRouter extends ReactiveRouter {
     const current = getRouter();
     if (!current || places.get(current) === null) {
       setRouter(this);
+      helpersRouter.value = this;
     }
+  }
+
+  start(options) {
+    const started = super.start(options);
+    helpersRouter.value = this;
+    return started;
   }
 
   // a vue app where a view goes. it has fills, as a layout does, for the view there now
@@ -255,6 +269,7 @@ export class VueRouter extends ReactiveRouter {
     if (places.get(this)) {
       setRouter(getRouter() ?? this);
     }
+    helpersRouter.value = getRouter();
   }
 
   /*******************************
@@ -421,6 +436,20 @@ export const RouterView = {
     return h(Place, { key: props.router, router: props.router });
   },
 };
+
+// the router that the helpers read, for a NavLink beside a RouterView: getRouter() can't tell vue when another takes over
+const helpersRouter = shallowRef(null);
+
+// a link that says when it leads to this page, or to a section this page is in:
+// <NavLink to="member" :args="{ id: 'ada' }">. whatever else it is given goes on the <a>, and a ref is that <a>
+export const NavLink = /* @__PURE__ */ Object.assign(
+  ({ to, args }, { attrs, slots }) => {
+    // on a server each request has a router of its own, which getRouter() knows
+    const router = inject(pageRouter, null) ?? (helpersRouter.value && getRouter());
+    return h('a', navLinkProps(router, to, args, attrs), slots.default?.());
+  },
+  { displayName: 'NavLink', props: ['to', 'args'] },
+);
 
 export * from 'nav-router';
 export const vueRouter = (options) => new VueRouter(options);

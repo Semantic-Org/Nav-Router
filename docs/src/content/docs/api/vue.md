@@ -87,6 +87,43 @@ await app.start();
 :::
 
 :::entry
+### `NavLink` :kind[component]
+
+```vue signature
+<NavLink to="member" :args="{ org: 'acme', id: 1 }">Ada</NavLink>
+```
+
+Renders an anchor link for navigation menus that sets `aria-current="page"` on exact matches and `aria-current="true"` on active parent sections.
+
+For regular content links, render a standard anchor with [`href()`](/api/router/#href).
+
+**Props**
+
+- `to` — Name of the target route or section.
+- `args` — Route parameters and query values, matching `href()`. When omitted, matches any parameter values on that route.
+- Standard anchor attributes and listeners, overriding generated attributes when supplied. A template `ref` is the `<a>` element itself.
+
+**Example**
+
+```vue title="menu.vue"
+<script setup>
+import { NavLink } from '@nav-router/vue';
+</script>
+
+<template>
+  <nav>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" :args="{ org: 'acme' }" class="tab">Team</NavLink>
+  </nav>
+</template>
+
+<style scoped>
+a[aria-current] { font-weight: 600; }
+</style>
+```
+:::
+
+:::entry
 ### `RouterView` :kind[component]
 
 ```vue signature

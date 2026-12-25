@@ -1,14 +1,14 @@
 <script setup>
-import { href, isActive, isCurrent, RouterView } from '@nav-router/vue';
+import { NavLink, RouterView } from '@nav-router/vue';
 
 import { router } from './router.js';
 </script>
 
 <template>
   <nav :class="['menu', { 'is-loading': router.pending }]">
-    <a :href="href('home')" :class="{ active: isCurrent('home') }">Home</a>
-    <a :href="href('team', { org: 'acme' })" :class="{ active: isActive('team', { org: 'acme' }) }">Acme</a>
-    <a :href="href('team', { org: 'globex' })" :class="{ active: isActive('team', { org: 'globex' }) }">Globex</a>
+    <NavLink to="home">Home</NavLink>
+    <NavLink to="team" :args="{ org: 'acme' }">Acme</NavLink>
+    <NavLink to="team" :args="{ org: 'globex' }">Globex</NavLink>
   </nav>
   <main>
     <RouterView :router="router" />

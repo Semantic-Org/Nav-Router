@@ -105,6 +105,7 @@ await hydrate(createAppRouter(), { data });
 
 ## Good to know
 
+- **Links.** A link is an `<a>` with `href()`. In a menu, `<NavLink to="member" :args="{ id: 'ada' }">` is one that has `aria-current="page"` on its page, and `aria-current="true"` on a page inside its section, so `a[aria-current]` styles both. A class, a `title` or a click handler goes on the `<a>`, and a template ref is the `<a>` itself.
 - A view is handed the props it declares: `params`, `query`, `data`, `user`, `page`, `route` and `router`.
 - `provide` in a layout reaches the page and the slots inside it.
 - Plugins go in `setupApp: (app) => app.use(pinia)`. Create the store outside it: a layout that is plain DOM gets a Vue app for each of its slots.

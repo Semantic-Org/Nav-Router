@@ -19,7 +19,6 @@ import TeamOverviewPage from './views/team-overview-page.vue';
 import TeamSidebar from './views/team-sidebar.vue';
 
 export const app = createRouter({
-  name: 'home',
   mount: '#app',
   title: 'Acme Console',
   layout: RootLayout,
@@ -37,6 +36,7 @@ export const app = createRouter({
   meta: { description: 'Acme Console, a Vue app on nav-router' },
 
   index: {
+    name: 'home',
     path: '/',
     title: 'Overview',
     data: () => ({ memberCount: members.value.length }),
@@ -60,6 +60,7 @@ export const app = createRouter({
       data: ({ params }) => ({ members: members.value.filter((member) => member.org === params.org) }),
 
       index: {
+        name: 'roster',
         path: '/team/:org/:tab',
         params: { tab: { default: 'overview', allowed: ['overview', 'members', 'activity'] } },
         title: ({ params }) => params.tab[0].toUpperCase() + params.tab.slice(1),
