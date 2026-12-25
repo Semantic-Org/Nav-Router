@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -31,7 +31,8 @@ export const routes = {
         await wait(DELAY[params.speed]);
         return { speed: params.speed, ms: DELAY[params.speed] };
       },
-      view: ({ data }) => `
+      view: ({ data }) =>
+        html`
         <h1>The ${data.speed} report</h1>
         <p>Its data took ${data.ms}ms.</p>`,
     },

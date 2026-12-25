@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const GUIDES = {
   routing: { title: 'Routing', summary: 'Match paths, coerce params, and build links by name.' },
@@ -37,7 +37,7 @@ export const routes = {
         description: data.summary,
         canonical: `https://acme.example/guides/${data.slug}`,
       }),
-      view: ({ data }) => `<h1>${data.title}</h1><p>${data.summary}</p>`,
+      view: ({ data }) => html`<h1>${data.title}</h1><p>${data.summary}</p>`,
     },
   },
 };

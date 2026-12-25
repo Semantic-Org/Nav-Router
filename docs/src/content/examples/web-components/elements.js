@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 class TeamShell extends HTMLElement {
   connectedCallback() {
@@ -21,7 +21,7 @@ class TeamShell extends HTMLElement {
 
 class MemberCard extends HTMLElement {
   set member({ name, role, handle }) {
-    this.innerHTML = `<h1>${name}</h1><p>${role} · <code>@${handle}</code></p>`;
+    this.innerHTML = html`<h1>${name}</h1><p>${role} · <code>@${handle}</code></p>`;
   }
 }
 

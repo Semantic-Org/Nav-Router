@@ -32,7 +32,7 @@ Create a two-page app with a shared header for `/` and `/people/:userId`.
    Define a layout with links built from route names and an outlet for the active page:
 
    ```js for="core" title="routes.js"
-   import { href } from 'nav-router';
+   import { href, html } from 'nav-router';
 
    export const Layout = () => `
      <header>
@@ -150,7 +150,7 @@ Create a two-page app with a shared header for `/` and `/people/:userId`.
      routes: {
        member: {
          path: '/people/:userId',
-         view: ({ params }) => `<h1>${PEOPLE[params.userId] ?? 'Unknown member'}</h1>`,
+         view: ({ params }) => html`<h1>${PEOPLE[params.userId] ?? 'Unknown member'}</h1>`,
        },
      },
    };

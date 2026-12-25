@@ -53,10 +53,8 @@ Compile server and client bundles with `solid({ ssr: true })` in Vite. Solid 1 a
 Export a factory function that builds a fresh router for each server request so concurrent users never share state. The browser calls the same factory once at startup:
 
 ```js for="core" title="app.js"
-import { createRouter } from 'nav-router';
+import { createRouter, html } from 'nav-router';
 import { loadMember } from './members.js';
-
-export const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const createApp = ({ user = null } = {}) =>
   createRouter({
@@ -79,12 +77,12 @@ export const createApp = ({ user = null } = {}) =>
           return member ? { member } : notFound();
         },
         title: ({ data }) => data.member.name,
-        view: ({ data }) => `<h1>${text(data.member.name)}</h1>`,
+        view: ({ data }) => html`<h1>${data.member.name}</h1>`,
       },
       account: {
         path: '/account',
         permission: ({ user }) => Boolean(user),
-        view: ({ user }) => `<h1>Account of ${text(user.name)}</h1>`,
+        view: ({ user }) => html`<h1>Account of ${user.name}</h1>`,
       },
       people: { path: '/people/:id', redirect: ({ params }) => `/members/${Number(params.id)}` },
     },
@@ -308,8 +306,10 @@ Call `renderPage()` with the request URL and your router factory to run guards, 
 ```js for="core" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from 'nav-router/server';
-import { createApp, text } from './app.js';
+import { createApp } from './app.js';
 import { readSession } from './session.js';
+
+const text = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const document = ({ title, html, data }, user) =>
   `<!doctype html>

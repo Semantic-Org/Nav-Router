@@ -41,17 +41,15 @@ description: A boolean when every guard along the route is synchronous, or a Pro
 **Example**
 
 ```js for="core" title="nav.js"
-import { canAccess, href } from 'nav-router';
+import { canAccess, href, html } from 'nav-router';
 
 // Given a `billing` route with:
 // permission: ({ user, params }) => user?.roles?.[params.org] === 'owner'
 export function SettingsNav({ org }) {
-  return `
+  return html`
     <nav>
       <a href="${href('profile', { org })}">Profile</a>
-      ${canAccess('billing', { org })
-        ? `<a href="${href('billing', { org })}">Billing</a>`
-        : ''}
+      ${canAccess('billing', { org }) && html`<a href="${href('billing', { org })}">Billing</a>`}
     </nav>
   `;
 }

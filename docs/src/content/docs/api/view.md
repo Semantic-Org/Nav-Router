@@ -124,7 +124,7 @@ Default browser view adapter. Renders an HTML string, `<template>` element, DOM 
 Passing a `<template>` element clones its content on each render, leaving the template in the document. Updates re-render in place and restore focus and text selection on controls with an `id`.
 
 ```js
-import { createRouter, href } from 'nav-router';
+import { createRouter, href, html } from 'nav-router';
 
 const app = createRouter({
   mount: '#app',
@@ -137,7 +137,7 @@ const app = createRouter({
       name: 'team',
       path: '/teams/:org',
       slots: {
-        sidebar: ({ params }) => `<nav><a href="${href('team', { org: params.org })}">${params.org}</a></nav>`,
+        sidebar: ({ params }) => html`<nav><a href="${href('team', { org: params.org })}">${params.org}</a></nav>`,
       },
       view: document.querySelector('#team-template'),
     },

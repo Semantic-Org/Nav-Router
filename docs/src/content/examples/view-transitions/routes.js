@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const COLORS = {
   coral: { name: 'Coral', hex: '#ff7b72' },
@@ -8,7 +8,8 @@ const COLORS = {
 
 const swatch = (id, hex) => `background:${hex}; view-transition-name:swatch-${id}`;
 
-const SwatchCard = ([id, c]) => `
+const SwatchCard = ([id, c]) =>
+  html`
   <a class="card" href="${href('swatch', { id })}"
      style="${swatch(id, c.hex)}">${c.name}</a>`;
 
@@ -16,17 +17,18 @@ export const routes = {
   name: 'palette',
   index: {
     path: '/',
-    view: () => `
+    view: () =>
+      html`
       <h1>Palette</h1>
       <p>Pick a swatch to morph it into the detail header.</p>
-      <div class="grid">${Object.entries(COLORS).map(SwatchCard).join('')}</div>`,
+      <div class="grid">${Object.entries(COLORS).map(SwatchCard)}</div>`,
   },
   routes: {
     swatch: {
       path: '/colors/:id',
       view: ({ params }) => {
         const c = COLORS[params.id];
-        return `
+        return html`
           <div class="banner" style="${swatch(params.id, c.hex)}">
             <h1>${c.name}</h1>
           </div>

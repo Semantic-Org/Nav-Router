@@ -13,7 +13,7 @@ Core routing updates `document.title` from each route. Import the plugin before 
 
 ```js for="core" title="app.js"
 import '@nav-router/plugins/head';
-import { createRouter } from 'nav-router';
+import { createRouter, html } from 'nav-router';
 
 export const router = createRouter({
   mount: '#app',
@@ -35,7 +35,7 @@ export const router = createRouter({
         'og:image': data.post.coverUrl,
         canonical: page.url,
       }),
-      view: ({ data }) => `<article><h1>${data.post.title}</h1></article>`,
+      view: ({ data }) => html`<article><h1>${data.post.title}</h1></article>`,
     },
   },
 });

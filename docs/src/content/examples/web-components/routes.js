@@ -1,3 +1,4 @@
+import { html } from 'nav-router';
 import './elements.js';
 
 const PEOPLE = {
@@ -22,7 +23,7 @@ export const routes = {
         return card;
       },
       slots: {
-        role: ({ data }) => `<span>${data.member.role}</span>`,
+        role: ({ data }) => html`<span>${data.member.role}</span>`,
       },
     },
   },

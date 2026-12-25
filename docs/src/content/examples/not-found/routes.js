@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 
@@ -26,7 +26,7 @@ export const routes = {
     member: {
       path: '/people/:userId',
       data: ({ params, notFound }) => (PEOPLE[params.userId] ? { name: PEOPLE[params.userId] } : notFound()),
-      view: ({ data }) => `<h1>${data.name}</h1><p>Found.</p>`,
+      view: ({ data }) => html`<h1>${data.name}</h1><p>Found.</p>`,
     },
   },
 };
