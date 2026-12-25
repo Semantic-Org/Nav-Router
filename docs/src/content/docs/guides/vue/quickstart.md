@@ -65,6 +65,8 @@ updated: 2026-12-25
    import AppLayout from './Layout.vue';
    import Post from './Post.vue';
 
+   const posts = { 'hello-world': { title: 'Hello World', body: 'The first post.' } };
+
    export const router = createRouter({
      layout: AppLayout,
      index: {
@@ -74,10 +76,7 @@ updated: 2026-12-25
      routes: {
        post: {
          path: '/blog/:slug',
-         async data({ params, signal }) {
-           const res = await fetch(`/api/posts/${params.slug}`, { signal });
-           return { post: await res.json() };
-         },
+         data: ({ params }) => ({ post: posts[params.slug] }),
          view: Post,
        },
      },
@@ -102,7 +101,7 @@ updated: 2026-12-25
    createApp(App).mount('#app');
    ```
 
-   Mounting `<RouterView>` starts the router, shares any plugins registered on your Vue app across every route, and keeps your layout mounted across navigations.
+   Mounting `<RouterView>` starts the router, shares any plugins registered on your Vue app across every route, and keeps your layout mounted across navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
 
    If you do not need custom root providers or Vue plugins, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::

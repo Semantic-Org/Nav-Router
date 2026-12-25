@@ -65,6 +65,8 @@ updated: 2026-12-25
    import { AppLayout } from './Layout.jsx';
    import { Home, Member } from './pages.jsx';
 
+   const people = { ada: { name: 'Ada Park', bio: 'Keeps the build green.' } };
+
    export const router = createRouter({
      layout: AppLayout,
      index: {
@@ -74,10 +76,7 @@ updated: 2026-12-25
      routes: {
        member: {
          path: '/people/:userId',
-         async data({ params, signal }) {
-           const res = await fetch(`/api/people/${params.userId}`, { signal });
-           return { member: await res.json() };
-         },
+         data: ({ params }) => ({ member: people[params.userId] }),
          view: Member,
        },
      },
@@ -97,7 +96,7 @@ updated: 2026-12-25
    );
    ```
 
-   Mounting `<RouterView>` starts the router, runs any matching route loader, and keeps your layout mounted across page navigations.
+   Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
 
    If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::

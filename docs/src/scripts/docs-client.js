@@ -1,6 +1,7 @@
 // what the docs do in the browser once the page is built: the toc follows the reader, the drawer
 // opens on small screens, copy page hands over the markdown source, the import line is highlighted.
 
+import { fwById } from '../lib/frameworks.js';
 import { highlight } from './site.js';
 import { ui } from './strings.js';
 
@@ -190,6 +191,21 @@ function copyPage() {
   });
 }
 
+// a block that every framework shares imports from the reader's own package: createRouter() from nav-router
+// makes a router that can't show their components. pages about writing a view or a plugin mean nav-router itself
+function ownImports() {
+  if (/\/(guides\/writing-|api\/view\/)/.test(location.pathname)) { return; }
+  // declare module 'nav-router' stays as it is: that's where the types are, for every framework
+  const names = [...document.querySelectorAll('main pre code span')].filter((span) =>
+    !span.childElementCount && span.textContent.trim() === "'nav-router'"
+    && span.previousElementSibling?.textContent.trim() === 'from'
+    && !span.closest('[data-variants], [data-fw-slot]')
+  );
+  const name = (fw) => names.forEach((span) => (span.textContent = ` '${fwById(fw).pkg ?? 'nav-router'}'`));
+  name(document.documentElement.dataset.framework);
+  document.addEventListener('nr:framework', (e) => name(e.detail));
+}
+
 export function mountDocs() {
   document.querySelectorAll('.import-chip code').forEach((c) => {
     c.dataset.raw = c.textContent;
@@ -200,4 +216,5 @@ export function mountDocs() {
   drawer();
   tocBar();
   copyPage();
+  ownImports();
 }
