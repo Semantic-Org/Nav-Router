@@ -42,6 +42,7 @@ import Header from './header.vue';
 ```
 
 - **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
+- **Another shell.** When your app puts the same router in another `<RouterView>`, as one with a shell for phones does, the page moves there and nothing loads again. What its components keep in state starts over.
 - **Your app reaches every view.** Its plugins, its global components and what it provides are there in each layout, slot and page.
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `getRouter()`. `router.page` is `null` until the first page is ready.
 - **It isn't vue-router's.** It goes in your app once, and takes your router. Layouts write `<slot />`. It has no element of its own, so put a class on an element around it.

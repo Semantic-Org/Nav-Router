@@ -120,6 +120,7 @@ createApp(Shell).use(createPinia()).mount('#app');
 
 - **Your app reaches every view:** Its plugins, its global components and what it provides are there in each layout, slot and page, and in the loading, error and not-found views of a first visit too. `setupApp` isn't called for it.
 - **Components beside it:** A component like `Header` can use `href()`, `navigate()` and `getRouter()`. `router.page` is `null` until the first page is ready. With more than one router, import the one it should read, since `getRouter()` answers with one of them.
+- **One place for each router:** A second `RouterView` with the same router takes the page over, and the first shows nothing. The router goes on, so `data` isn't loaded again. What the page's components keep in state starts over.
 - **Not vue-router's:** `vue-router` has a component of the same name that goes in every layout. This one goes in your app once and takes your router, and layouts write `<slot />`. It has no element of its own, so put a class on an element around it.
 - **Errors:** A page that throws shows its error view and is told to `onError`. An error in a hook, a watcher or a handler goes to your app's `errorHandler` if it has one, and to `onError` if it doesn't.
 :::

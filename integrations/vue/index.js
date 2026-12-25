@@ -9,10 +9,12 @@ import {
   h,
   markRaw,
   nextTick,
+  onActivated,
   onBeforeMount,
   onBeforeUnmount,
   onErrorCaptured,
   onMounted,
+  queuePostFlushCb,
   ReactiveEffect,
   shallowReactive,
   shallowRef,
@@ -337,32 +339,44 @@ const Place = {
   props: ['router'],
   setup({ router }) {
     const found = findPlace(router);
-    const place = found?.isWaiting ? found : { fills: shallowReactive({}) };
+    const place = found ?? { fills: shallowReactive({}) };
     const isStarted = place.isWaiting && router.navigator.attached;
 
-    // before any onMounted in the app, so one that navigates finds the router started
-    // vue runs neither hook on a server, so nothing starts there
-    onBeforeMount(() => {
+    // the page is in one RouterView at a time, the last to ask for it. on a server nobody asks
+    const owner = place.owner ??= shallowRef(null);
+    const me = {};
+    const takePage = () => {
       place.isWaiting = false;
-      if (isStarted) {
-        return;
-      }
+      owner.value = me;
       if (router.navigator.attached) {
-        if (!places.get(router)) {
+        const current = places.get(router);
+        if (current === place) {
+          return;
+        }
+        if (!current) {
           throw new Error('RouterView: it starts the router itself, so remove the call to start()');
         }
-        // the same router in another RouterView moves here
+        // it went on in a newer place while a KeepAlive held this one
         router.stop();
       }
       places.set(router, place);
       router.start();
-    });
+    };
 
+    // before any onMounted in the app, so one that navigates finds the router started
+    // vue runs neither hook on a server, so nothing starts there
+    onBeforeMount(takePage);
+    onActivated(takePage);
+
+    // an app that changes its shell takes this RouterView away and adds one for the same router in one update, and
+    // the page moves there. so the router stops when the update is over, unless another RouterView has the page
     onBeforeUnmount(() => {
-      if (places.get(router) === place) {
-        router.stop();
-        places.set(router, null);
-      }
+      queuePostFlushCb(() => {
+        if (places.get(router) === place && owner.value === me) {
+          router.stop();
+          places.set(router, null);
+        }
+      });
     });
 
     // vue has an element here when it takes over html, and it doesnt compare fixed text or attributes. so html
@@ -374,7 +388,7 @@ const Place = {
     });
 
     const renderTop = setupTop(router, place.fills, 'default');
-    return () => isDrawn.value ? renderTop() : null;
+    return () => isDrawn.value && (owner.value ?? me) === me ? renderTop() : null;
   },
 };
 
