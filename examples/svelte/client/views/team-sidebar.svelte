@@ -1,4 +1,6 @@
 <script>
+  import { href } from '@nav-router/svelte';
+
   import { addMember, restoreMember, store } from '../store.svelte.js';
 
   let { data, params } = $props();
@@ -11,7 +13,7 @@
   <ul class="list">
     {#each data.members as member (member.id)}
       <li>
-        <a href={`/team/${member.org}/m/${member.id}`} class="item">
+        <a href={href('member', { org: member.org, id: member.id })} class="item">
           <span class="dot" data-access={member.access}></span>
           {member.name}
         </a>

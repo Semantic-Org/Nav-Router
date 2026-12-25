@@ -1,5 +1,5 @@
-// the app's own state as svelte state: the routes' data() and guards read it, so a change
-// reaches the page through the router's reactive seams rather than through a reload
+// the app's own state as svelte $state: routes read it in data() and guards, so a change updates
+// the active page in place without a reload
 export const orgs = {
   acme: { name: 'Acme Corporation', region: 'us-east' },
   globex: { name: 'Globex', region: 'eu-west' },

@@ -1,5 +1,7 @@
 <!-- the view's root changes with the query: an article for the profile, a list for the activity -->
 <script>
+  import { href } from '@nav-router/svelte';
+
   import { removeMember, renameMember } from '../store.svelte.js';
 
   let { data, params, query } = $props();
@@ -10,7 +12,7 @@
     <li>{data.member.name} pushed three commits</li>
     <li>Reviewed two pull requests</li>
     <li>
-      <a href={`/team/${params.org}/m/${params.id}`}>Back to profile</a>
+      <a href={href('member', { org: params.org, id: params.id })}>Back to profile</a>
     </li>
   </ul>
 {:else}
@@ -22,8 +24,8 @@
       <input value={data.member.name} oninput={(event) => renameMember(params.id, event.target.value)} />
     </label>
     <nav class="sub">
-      <a href={`/team/${params.org}/m/${params.id}`}>Profile</a>
-      <a href={`/team/${params.org}/m/${params.id}?section=activity`}>Activity</a>
+      <a href={href('member', { org: params.org, id: params.id })}>Profile</a>
+      <a href={href('member', { org: params.org, id: params.id, section: 'activity' })}>Activity</a>
     </nav>
     <button type="button" class="danger" onclick={() => removeMember(params.id)}>
       Remove {data.member.name}
