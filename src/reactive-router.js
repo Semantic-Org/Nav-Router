@@ -545,10 +545,17 @@ export class ReactiveRouter extends Router {
           this.attachRuns(route, 'guard');
         }
       });
-      // an unresolved route's runs are the page's: they watch for it to resolve, and end with the page
-      each(page.unresolvedRoutes ?? [], ({ route }) => this.attachRuns(route));
+      // an unresolved route's runs are the page's: they watch for it to resolve, and end with the page. below
+      // the first one no route was entered, so their guards watch and their data does not
+      each(page.unresolvedRoutes ?? [], ({ route }, index) => {
+        this.stopRuns(route);
+        this.attachRuns(route, index ? 'guard' : null);
+      });
       each(this.pendingRuns, (run) => run.stop());
       this.pendingRuns = [];
+    }
+    else {
+      each(page.unresolvedRoutes.slice(1), ({ route }) => this.stopRuns(route));
     }
     each(previous?.unresolvedRoutes ?? [], ({ route }) => {
       if (!inArray(route, this.matchedRoutes(page))) {

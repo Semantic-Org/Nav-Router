@@ -451,13 +451,13 @@ export class Router {
       const values = searchParams.getAll(key)
         // the return address is a path on this origin, declared or not
         .filter((rawValue) => key !== 'returnTo' || (rawValue.startsWith('/') && this.sameOrigin(rawValue)))
-        // one that can't be read, or that the spec refuses, is left out
+        // one that can't be read, or that the spec refuses, is left out, and an empty one of a list
         .map((rawValue) => this.readValue(rawValue, spec))
-        .filter((value) => value !== null);
+        .filter((value) => value !== null && (value !== '' || !spec?.isList));
       const value = values.at(-1) ?? spec?.default;
       if (spec?.isList) {
-        // the default is copied, so a page may change the list it has
-        query[key] = values.length ? values : [...spec.default];
+        // ?tags= is a list with nothing in it. the default is copied, so a page may change the list it has
+        query[key] = values.length || searchParams.get(key) === '' ? values : [...spec.default];
       }
       else if (value !== undefined) {
         query[key] = value;
@@ -560,8 +560,9 @@ export class Router {
       }
       const name = encodeURIComponent(key);
       const isBare = value === true && spec?.type === Boolean;
-      // a list is its key once for each item
-      each(isArray(value) ? value : [value], (item) => {
+      // a list is its key once for each item, and once with none where its default has some
+      const items = isArray(value) ? value : [value];
+      each(spec?.isList && !items.length ? [''] : items, (item) => {
         pairs.push(isBare ? name : `${name}=${encodeURIComponent(this.formatParamValue(item))}`);
       });
     });
@@ -694,9 +695,12 @@ export class Router {
   invalidate(target = this.root) {
     const route = this.routesByName.get(target) ?? target;
     this.forget(route);
-    return !this.pending && inArray(route, this.matchedRoutes(this.page).flatMap(({ ancestors }) => ancestors))
-      ? this.navigator.reload()
-      : this.navigator.catchNavigation();
+    // called inside data(), it does not make data() follow the page
+    return this.untrack(() =>
+      !this.pending && inArray(route, this.matchedRoutes(this.page).flatMap(({ ancestors }) => ancestors))
+        ? this.navigator.reload()
+        : this.navigator.catchNavigation()
+    );
   }
 
   // what a route and those below it loaded no longer stands
@@ -1143,12 +1147,13 @@ export class Router {
   }
 
   // whether what a route loaded before stands for this visit. by default it does while the route stays on the
-  // page and nothing changed for it
+  // page and nothing changed for it. loading in place asks only for what was forgotten, whatever a cache says
   isReused(route, matched, previous) {
     const { active } = route;
     const changes = this.getChanges(route, previous, matched);
     const changed = inArray(true, Object.values(changes));
-    const cache = this.getCache(route) ?? active;
+    const { navigationType } = this.pending ?? {};
+    const cache = navigationType === 'reload' || (this.getCache(route) ?? active);
     if (!isFunction(cache)) {
       return cache && !changed;
     }
@@ -1158,7 +1163,7 @@ export class Router {
       route,
       router: this,
       active,
-      navigationType: this.pending?.navigationType,
+      navigationType,
       changed,
       changes,
       previous,
