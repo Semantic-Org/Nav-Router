@@ -87,6 +87,10 @@ updated: 2026-12-24
    `app.start()` matches the current browser URL, runs `data` when the matched route defines it, mounts `AppLayout` into `#app`, and resolves once the first page has rendered. Navigating between `/` and `/blog/hello-world` keeps `AppLayout` mounted and changes only what `children` renders. The router mounts the components, so there is no `mount()` call of your own.
 :::
 
+## Testing with Vitest
+
+Run navigation tests in a real browser (Vitest browser mode or Playwright), since `jsdom` and `happy-dom` do not implement `window.navigation`. In Vitest, set `resolve: { conditions: ['browser'] }` in your config so Vite loads Svelte's browser runtime instead of its server build, where `flushSync` is a no-op (`@nav-router/svelte` throws an explicit error if the server entry runs during a commit).
+
 ## Next steps
 
 - **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and give params and query keys a type.

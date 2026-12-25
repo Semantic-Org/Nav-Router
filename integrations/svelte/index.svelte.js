@@ -124,8 +124,20 @@ export class SvelteRouter extends ReactiveRouter {
   // synchronous flush inside the outermost batch, each isolated so one error never drops the rest
   batch(fn) {
     batchDepth++;
+    let ran = false;
+    let result;
     try {
-      return flushSync(fn);
+      flushSync(() => {
+        ran = true;
+        result = fn();
+      });
+      // svelte's server entry ships flushSync as a no-op, leaving views unmounted in Vitest without the browser condition
+      if (!ran) {
+        throw new Error(
+          "@nav-router/svelte: Svelte loaded its server build. Set resolve.conditions: ['browser'] in Vitest.",
+        );
+      }
+      return result;
     }
     finally {
       if (--batchDepth === 0 && after.length) {

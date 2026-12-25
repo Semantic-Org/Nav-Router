@@ -83,4 +83,4 @@ In a route view or layout `.svelte` file, type `$props()` by the route's name us
 
 ## Testing
 
-Run navigation tests in a real browser (Vitest browser mode or Playwright), since jsdom and happy-dom do not implement `window.navigation`. In Vitest, set `resolve: { conditions: ['browser'] }` so Vite loads Svelte's browser runtime instead of its server build.
+Run navigation tests in a real browser (Vitest browser mode or Playwright), since jsdom and happy-dom do not implement `window.navigation`. In Vitest, set `resolve: { conditions: ['browser'] }` so Vite loads Svelte's browser runtime instead of its server build (whose `flushSync` is a no-op; `@nav-router/svelte` throws an explicit error if the server entry runs during a commit).
