@@ -1,24 +1,24 @@
 ---
 title: Quickstart
 lede: This guide walks through installing `@nav-router/solid` and building your first reactive layout and page routes.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 `@nav-router/solid` connects `nav-router` to Solid's fine-grained signals, mounting route components once and updating `props` in place as you navigate.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside `solid-js` (`1.9` or later):
+1. **Install the packages.** Add `nav-router` and `@nav-router/solid` alongside `solid-js` and `@solidjs/web` (`2.0` or later):
 
    ```sh
    npm install nav-router @nav-router/solid
    ```
 
-2. **Write a root layout.** Layouts are Solid components that place a `<slot />` element where child views render. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:
+2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views go. Build URLs with [`href()`](/api/router/#href) on standard `<a>` elements:
 
    ```tsx title="src/Layout.tsx"
    import { href, isActive } from '@nav-router/solid';
 
-   export function AppLayout() {
+   export function AppLayout(props) {
      return (
        <div class="app">
          <header>
@@ -33,7 +33,7 @@ updated: 2026-11-12
            </nav>
          </header>
          <main>
-           <slot />
+           {props.children}
          </main>
        </div>
      );
@@ -97,6 +97,6 @@ updated: 2026-11-12
 
 ## Next steps
 
-- **[Views and props](/guides/solid/views/)** — learn how per-key reactive props and `<slot>` outlets work in Solid views.
+- **[Views and props](/guides/solid/views/)** — learn how per-key reactive props and slots as props work in Solid views.
 - **[Reactive state](/guides/solid/state/)** — track Solid signals inside `data` and `permission` hooks and read live router fields in JSX.
 - **[`@nav-router/solid` API](/api/solid/)** — reference for `SolidRouter` and `SolidView`.

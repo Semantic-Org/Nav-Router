@@ -1,15 +1,15 @@
 ---
 title: '@nav-router/solid'
-lede: Renders Solid components with fine-grained reactive props and signal-tracked route hooks on nav-router.
+lede: Renders Solid 2 components with fine-grained reactive props and signal-tracked route hooks on nav-router.
 import: import { router } from '@nav-router/solid'
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ```bash
 npm install nav-router @nav-router/solid
 ```
 
-Requires `nav-router` (`^0.1.0`) and `solid-js` (`>=1.9`) as peer dependencies.
+Requires the same version of `nav-router`, and `solid-js` (`>=2.0`) and `@solidjs/web` (`>=2.0`), as peer dependencies. Solid 1 won't work.
 
 `@nav-router/solid` re-exports every class and helper from `nav-router` — including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/) — while replacing `router` with `solidRouter`.
 
@@ -30,16 +30,16 @@ Creates a [`SolidRouter`](#solidrouter) from root [route options](/api/route-opt
 ```tsx title="app.tsx"
 import { href, isActive, router } from '@nav-router/solid';
 
-function AppLayout() {
+function AppLayout(props) {
   return (
     <div class="shell">
       <nav>
-        <a href={href('team', { org: 'acme' })} classList={{ active: isActive('team') }}>
+        <a href={href('team', { org: 'acme' })} class={{ active: isActive('team') }}>
           Acme
         </a>
       </nav>
       <main>
-        <slot />
+        {props.children}
       </main>
     </div>
   );
@@ -100,5 +100,5 @@ class SolidView extends View
 [`View`](/api/view/) adapter that mounts Solid components for `view`, `layout`, `slots`, and `statusViews`:
 
 - **Fine-grained `props`** — Mounts each component once and updates `props` (`params`, `query`, `data`, `user`, `page`, `route`, `router`, `signal`, `activeRoutes`) through per-key signal getters. Navigating from `/teams/acme` to `/teams/globex` updates only the DOM expressions reading `props.params.org` or `props.data.team`.
-- **Native `<slot>` outlets** — Layouts place child views and named slots with `<slot />` and `<slot name="sidebar" />`. Each view disposes its Solid root automatically when its route leaves.
+- **Slots as props** — A layout places its child view with `props.children` and each named slot with a prop of the slot's name, such as `props.sidebar`. Solid disposes a view when its route leaves.
 :::

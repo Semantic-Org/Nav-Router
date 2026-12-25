@@ -11,6 +11,8 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'src/**'
+      - 'integrations/**'
       - 'packages/**'
       - 'package-lock.json'
       - '.github/workflows/staging-deploy.yml'

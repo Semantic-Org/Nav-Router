@@ -4,7 +4,7 @@ kind: plugin
 lede: "Wraps settled page renders in `document.startViewTransition()` so outgoing and incoming views animate with CSS."
 import: import '@nav-router/plugins/view-transitions'
 size: view-transitions
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Usage
@@ -59,11 +59,11 @@ await app.start();
 import '@nav-router/plugins/view-transitions';
 import { router } from '@nav-router/solid';
 
-function Layout() {
+function Layout(props) {
   return (
     <>
       <header class="site-header"><a href="/projects">Projects</a></header>
-      <main><slot /></main>
+      <main>{props.children}</main>
     </>
   );
 }
@@ -100,6 +100,7 @@ By default browsers cross-fade the root document. Assign `view-transition-name` 
 - **No double animations** — skipped on the initial `start()` render and when the browser already animated a swipe gesture (`hasUAVisualTransition`).
 - **Automatic fallback** — renders normally in browsers without `document.startViewTransition`.
 - **Fast clicks cancel cleanly** — starting another navigation mid-animation calls `skipTransition()` right away.
+- **Slow pages skip the animation** — a page that takes more than 100 ms to render, such as one that suspends in its own view, is shown without its animation, so the browser doesn't hold the screen and drop clicks while it waits. Time spent in `data` doesn't count, because `data` loads before the transition starts.
 
 ## Settings
 

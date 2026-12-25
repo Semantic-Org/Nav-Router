@@ -1,13 +1,13 @@
 ---
 title: Quickstart
 lede: This guide walks through installing `@nav-router/react` and rendering your first layout and page routes.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
-`@nav-router/react` connects `nav-router` to React 19+ components without wrapping your app in a top-level provider or custom link components.
+`@nav-router/react` connects `nav-router` to React 18 and 19 components without wrapping your app in a top-level provider or custom link components.
 
 :::steps
-1. **Install the packages.** Add `nav-router` and `@nav-router/react` alongside `react` and `react-dom` (`19` or later):
+1. **Install the packages.** Add `nav-router` and `@nav-router/react` alongside `react` and `react-dom` (`18` or later):
 
    ```sh
    npm install nav-router @nav-router/react

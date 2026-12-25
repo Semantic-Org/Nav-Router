@@ -52,7 +52,6 @@ const fetchPosts = (id) => new Promise((resolve) => setTimeout(resolve, 300, [`H
 export const app = router({
   mount: '#app',
   layout: Layout,
-  slots: { sidebar: null }, // a named slot the layout takes, with nothing in it until a route fills it
   index: { name: 'home', path: '/', view: () => <h1>Home</h1> },
   routes: {
     member: {
@@ -75,9 +74,13 @@ app.start();
 
 - **Solid 2 only.** It needs `solid-js` and `@solidjs/web` 2.0 or later, and JSX compiled by `@solidjs/vite-plugin`. Solid 1 won't work.
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
+- **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
+- **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
+- **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
+- **No server rendering yet.** It renders in the browser only for now.
 - **Props.** Every component is handed `params`, `query`, `data`, `user`, `page`, `route` and `router`, and they are live. Read them where you use them, as `props.params.id`, and don't destructure them. `({ data }) => ...` keeps the data it first had, and a layout written `({ children }) => ...` never shows the next page.
 - **Layouts.** The view is `props.children`. The layout stays mounted while the views under it change, so it keeps its state, and context it provides reaches everything inside it.
-- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. The route with the layout lists the slot, with `null` when there is no default, and any route below can fill it or clear it with `null`. Filling a name that no route lists is an error. A name is one place on the page, so nested layouts need different names. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Reading a slot twice makes it twice, so use Solid's `children()` if you test it and then show it.
 - **Signals.** `data`, `permission`, `redirect`, `title` and `identity` can read signals, and run again when one changes.
 - **Async memos.** To wait for a memo that is still loading, read it in a plain function and pass its value to the async one: `data: ({ params }) => loadTeam(params.id, session())`. Solid can run a plain function again once the memo has loaded, and can't do that for an async one, so `data: async () => loadTeam(session())` is an error while `session` loads.
 - **A view's own data.** A view that reads an async memo with no `<Loading>` around it leaves the previous page on screen until the memo has loaded.

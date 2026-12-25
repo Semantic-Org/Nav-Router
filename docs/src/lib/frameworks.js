@@ -9,7 +9,6 @@ export const FRAMEWORKS = [
   { id: 'solid', slug: 'solid', label: 'Solid', pkg: '@nav-router/solid' },
   { id: 'vue', slug: 'vue', label: 'Vue', pkg: '@nav-router/vue' },
   { id: 'svelte', slug: 'svelte', label: 'Svelte', pkg: '@nav-router/svelte' },
-  { id: 'semantic', slug: 'semantic', label: 'Semantic UI', pkg: '@nav-router/semantic' },
 ];
 
 // a code block with no variant for the reader's framework borrows one: preact's is react's, then

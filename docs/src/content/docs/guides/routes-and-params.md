@@ -1,7 +1,7 @@
 ---
 title: Routes and params
 lede: This guide covers path patterns, nested route sections, typed URL and query parameters, and match priority.
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Path patterns
@@ -52,7 +52,71 @@ routes: {
 
 - **Full child paths** — child routes always write their complete path starting with the parent's `path` (`'/teams/:org/members/:id'`, not `'members/:id'`). Every URL in your app stays greppable from a single string without piecing parent prefixes together, and `Route` throws an error if a child path omits its parent prefix.
 - **`index` routes** — a section with child `routes` is not a leaf page on its own. Defining `index` renders `TeamOverview` at `/teams/:org` inside `TeamLayout`, and `href('team', { org: 'acme' })` links directly to `'/teams/acme'`.
-- **Imperative routes** — you can also register routes imperatively with [`route()`](/api/router/#route) and [`section()`](/api/router/#section), or define the `'/'` page with [`index()`](/api/router/#index).
+- **Routes added later** — a section's routes can also be added after the router is made, one file at a time. See [Routes in files of their own](#routes-in-files-of-their-own).
+
+## Routes in files of their own
+
+A route tree doesn't have to be one object. [`section()`](/api/router/#section), [`route()`](/api/router/#route) and [`index()`](/api/router/#index) add routes to a router that already exists, so each part of an app can keep its routes in a file beside the views they show:
+
+```js title="router.js"
+import { router as defineRouter } from 'nav-router';
+
+export const router = defineRouter({
+  mount: '#app',
+  name: 'home',
+  layout: () => `
+    <nav><a href="/">Home</a> <a href="/team/acme">Acme</a></nav>
+    <main><slot></slot></main>
+  `,
+});
+```
+
+```js title="team/routes.js"
+import { router } from '../router.js';
+
+export const team = router.section({
+  name: 'team',
+  path: '/team/:org',
+  layout: ({ params }) => `<h2>Team ${params.org}</h2><section><slot></slot></section>`,
+});
+
+team.index({
+  view: () => '<p>Overview</p>',
+});
+
+export const member = team.route({
+  name: 'member',
+  path: '/team/:org/members/:id',
+  view: ({ params }) => `<p>Member ${params.id}</p>`,
+});
+```
+
+```js title="routes.js"
+import { router } from './router.js';
+
+import './team/routes.js';
+
+router.index({
+  path: '/',
+  view: () => '<h1>Home</h1>',
+});
+
+export { router };
+```
+
+```js title="app.js"
+import { href } from 'nav-router';
+import { router } from './routes.js';
+import { member } from './team/routes.js';
+
+await router.start();
+
+console.log(href(member, { org: 'acme', id: 'ada' })); // '/team/acme/members/ada'
+```
+
+- **Each file adds to the router it imports.** `routes.js` imports the section's file, and `app.js` imports `routes.js`, so every route is there before `start()` runs.
+- **A route is a value.** `team` and `member` are exported, and `href(member, { org: 'acme', id: 'ada' })` builds the URL from the route itself. The name still works: `href('member', { org: 'acme', id: 'ada' })`.
+- **In TypeScript,** a route's params are checked in its own options, and so are the args of `href(member, { ... })`. The router can't know the names of routes added after it was made, so a name written as a string can't be checked against them. Pass the route.
 
 ## Typed params and query specs
 
