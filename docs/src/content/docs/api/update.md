@@ -18,6 +18,7 @@ Navigates to the current route with `args` merged into the active `params` and `
 - **Remove a key** — Pass `undefined` for any key to delete it from the merged parameters (or reset a declared parameter to its `default`). Query values set to `null` or equal to their `default` are also omitted from the URL.
 - **Repeated keys stay** — A key the route doesn't declare keeps every value it has in the URL, as in `?tag=ui&tag=bug`, unless you pass it.
 - **Always in-place** — Runs with `history: 'replace'`, `resetScroll: false`, and `resetFocus: false` so filter inputs and tab controls keep the user's place. To push a new history entry instead, call [`navigate()`](/api/router/#navigate) with `keepQuery: true`.
+- **Text fields in React** — Bind the field to `(r.pending ?? r.current)?.query`, as in [Bind a search field to the query](/guides/react/components/#bind-a-search-field-to-the-query). A field bound to a view's `query` loses letters while `data` loads.
 
 **Parameters**
 

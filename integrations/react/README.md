@@ -68,6 +68,17 @@ In TypeScript an arrow component takes its type on the constant, `const MemberPa
 - **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
 - **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
+- **A search field.** Bind it to the address the router is on its way to, and write it with `update()`. The `query` prop waits for `data`, and React would put the old text back between two letters:
+
+```jsx
+import { update, useRouter } from '@nav-router/react';
+
+function Search() {
+  const q = useRouter((r) => (r.pending ?? r.current)?.query.q) ?? '';
+  return <input type="search" value={q} onChange={(event) => update({ q: event.target.value || undefined })} />;
+}
+```
+
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
 - **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
 - **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for its props by its route's name:
