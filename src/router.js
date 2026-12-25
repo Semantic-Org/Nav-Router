@@ -81,8 +81,8 @@ export class Router {
     // the user the guards read: a value, or a function of the navigation returning one or a promise of one
     identity: null,
     // from the click, how long the page on screen stays before the loading view takes over
-    loadingDelay: '150ms',
-    loadingMin: '200ms',
+    loadingDelay: '200ms',
+    loadingMin: '100ms',
     restoreScroll: null,
     attachGlobal: 'router',
     // the one state key declared here: the user the guards read. config keeps the last that a setting named,

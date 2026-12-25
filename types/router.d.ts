@@ -193,10 +193,10 @@ export interface RouterSettings {
   user?: NonNullable<RegisteredUser> | null;
   /**
    * How long after the click the loading view shows, when the page is not ready by then. The URL changes with
-   * whichever comes first. `'150ms'` when left out.
+   * whichever comes first. `'200ms'` when left out.
    */
   loadingDelay?: string | number;
-  /** The shortest time the loading view stays once shown, so that it does not flicker. `'200ms'` when left out. */
+  /** The shortest time the loading view stays once shown, so that it does not flicker. `'100ms'` when left out. */
   loadingMin?: string | number;
   /** A selector, or a list of them, for the scroll containers to restore on Back and Forward. The window's own scroll needs none. */
   restoreScroll?: string | string[] | null;
