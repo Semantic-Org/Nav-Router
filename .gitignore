@@ -5,3 +5,4 @@ dist
 .vercel
 # per-user scratch for agents and reference files
 ai/workspace
+.vitest

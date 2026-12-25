@@ -1,0 +1,21 @@
+{
+  "name": "nav-router-testing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nav-router/react": "0.1.0",
+    "nav-router": "0.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^5",
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "1.65.1",
+    "vitest": "^5.1.2"
+  }
+}
