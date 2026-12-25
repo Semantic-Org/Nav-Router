@@ -87,17 +87,17 @@ updated: 2026-12-25
    });
    ```
 
-   ```jsx title="src/main.jsx"
+   ```jsx title="src/index.jsx"
    import { RouterView } from '@nav-router/solid';
    import { render } from '@solidjs/web';
    import { router } from './routes.jsx';
 
-   render(() => <RouterView router={router} />, document.getElementById('app'));
+   render(() => <RouterView router={router} />, document.getElementById('root'));
    ```
 
    Mounting `<RouterView>` starts the router and keeps your layout mounted across navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
 
-   If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
+   If you do not need custom root providers, pass `mount: '#root'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
 
 Try this setup live in the [Solid example](/examples/solid/).

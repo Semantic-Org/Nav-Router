@@ -89,7 +89,7 @@ updated: 2026-12-25
    import { createRoot } from 'react-dom/client';
    import { router } from './routes.jsx';
 
-   createRoot(document.getElementById('app')).render(
+   createRoot(document.getElementById('root')).render(
      <StrictMode>
        <RouterView router={router} />
      </StrictMode>,
@@ -98,7 +98,7 @@ updated: 2026-12-25
 
    Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
 
-   If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
+   If you do not need custom root providers, pass `mount: '#root'` when creating the router and call `router.start()` to mount directly without a wrapper file.
 :::
 
 Try this setup live in the [React example](/examples/react/).
