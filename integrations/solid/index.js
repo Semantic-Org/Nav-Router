@@ -472,11 +472,19 @@ export class SolidRouter extends ReactiveRouter {
   }
 }
 
-// stops the router of a RouterView that is taken away, unless its page has moved to another
+// stops the router of a RouterView that is taken away, unless its page has moved to another. a shell around it
+// stays, and may show it again
 const leave = (router, slot) => {
-  if (router.screen.top === slot) {
-    router.stop();
-    router.screen.top = null;
+  const { screen } = router;
+  if (screen.top === slot) {
+    const { end } = screen;
+    screen.end = null;
+    try {
+      router.stop();
+    }
+    finally {
+      Object.assign(screen, { top: null, end });
+    }
   }
 };
 
