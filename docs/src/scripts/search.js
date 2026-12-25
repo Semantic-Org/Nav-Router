@@ -143,7 +143,7 @@ export function mountSearch() {
     }
     else if (!results.length) {
       html = `<div class="search-empty"><p class="search-empty-title">${esc(ui('search.none', { query: q }))}</p><p>${
-        ui('search.hint', { function: '<code>navigate</code>', setting: '<code>holdCommit</code>' })
+        ui('search.hint', { function: '<code>navigate</code>', setting: '<code>loadingDelay</code>' })
       }</p></div>`;
     }
     else {

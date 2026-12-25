@@ -6,7 +6,7 @@ updated: 2026-12-25
 
 ## The navigation timeline
 
-Showing a spinner on every click makes fast pages feel jumpy, while holding the old URL during a slow request makes links feel broken. Three timing settings on [`createRouter()`](/api/router/#settings) balance both:
+Showing a spinner on every click makes fast pages feel jumpy, while holding the old URL during a slow request makes links feel broken. Two settings on [`createRouter()`](/api/router/#settings) balance both, shown here with their defaults:
 
 ```js for="core" label="Vanilla JS"
 // app.js
@@ -16,9 +16,8 @@ import { LoadingSkeleton } from './views.js';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,
 });
@@ -31,9 +30,8 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: () => <p className="skeleton">Loading…</p> },
   routes,
 });
@@ -46,9 +44,8 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: () => <p class="skeleton">Loading…</p> },
   routes,
 });
@@ -61,9 +58,8 @@ import { routes } from './routes.jsx';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: () => <p class="skeleton">Loading…</p> },
   routes,
 });
@@ -77,9 +73,8 @@ import { routes } from './routes.js';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,
 });
@@ -93,21 +88,26 @@ import { routes } from './routes.js';
 
 const app = createRouter({
   mount: '#app',
-  holdCommit: '300ms',
   loadingDelay: '200ms',
-  loadingMin: '500ms',
+  loadingMin: '200ms',
   statusViews: { loading: LoadingSkeleton },
   routes,
 });
 ```
 
-- **Fast loads under `holdCommit`** — data finishes before the URL commits, so the address bar and new view update together with no loading state
-- **Medium loads from 300 to 500 ms** — once `holdCommit` elapses, the URL commits while the previous page stays visible, swapping directly if data arrives within `loadingDelay`
-- **Slow loads over 500 ms** — after `loadingDelay`, the loading view renders inside active parent layouts and stays visible for at least `loadingMin` so it never flickers
+- **Ready within `loadingDelay`** — the address bar and the page change together, and no loading view shows. The time counts from the click
+- **Slower than `loadingDelay`** — the address bar changes and the loading view shows, inside the layouts already on screen. It stays for at least `loadingMin`, so it never flickers
+- **Slower, and the route has no loading view** — the address bar changes when `loadingDelay` is over, and the old page stays until the new one is ready
 
-On an initial cold load there are no active layouts on screen yet, so the loading view mounts directly at `mount`. Avoid reading layout-provided context inside a root loading view.
+Some navigations don't wait for `data` before the address bar changes:
 
-Set `holdCommit: 0` if you want the URL to commit immediately on every click. Compare all three speeds side by side in the [Loading states example](/examples/loading-states/).
+- **Back and Forward** — it changes at once, and the loading view shows on the same clock
+- **A change of the query alone**, such as a filter or a tab — it changes at once, and the page stays on screen until the new `data` is there
+- **A first visit** — there is no page to keep, so the loading view shows at once and leaves as soon as the page is ready. It mounts directly at `mount`, so avoid reading layout-provided context inside a root loading view
+
+An async `permission`, `redirect` or `identity` is waited for first, with the old page and the old address on screen. A page that is refused never enters the history.
+
+Set `loadingDelay: 0` if you want the address bar and the loading view to change at once on every click. Compare all three speeds side by side in the [Loading states example](/examples/loading-states/).
 
 ## Global progress indicators
 
@@ -222,7 +222,7 @@ export const app = createRouter({
 });
 ```
 
-Check `pending?.loading` instead if you only want the bar to appear after the initial hold and loading delay expire.
+Check `pending?.loading` instead if you only want the bar to appear once the loading view is due, after `loadingDelay`.
 
 ## Status views
 

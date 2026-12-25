@@ -86,7 +86,6 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
     router.navigator.entry = { url: String(url), key: null, id: null };
   }
   router.config.attachGlobal = false;
-  router.config.loadingDelay = 0;
   if (!prepare) {
     router.config.mount = false;
   }

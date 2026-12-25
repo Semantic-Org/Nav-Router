@@ -80,9 +80,9 @@ export class Router {
     signInRoute: null,
     // the user the guards read: a value, or a function of the navigation returning one or a promise of one
     identity: null,
-    holdCommit: '300ms',
+    // from the click, how long the page on screen stays before the loading view takes over
     loadingDelay: '200ms',
-    loadingMin: '500ms',
+    loadingMin: '200ms',
     restoreScroll: null,
     attachGlobal: 'router',
     // the one state key declared here: the user the guards read. config keeps the last that a setting named,
@@ -885,7 +885,7 @@ export class Router {
   *******************************/
 
   // the guard phase answers before the url may move, the data phase may run on after commit
-  // read once per navigation, ahead of the guards and under holdCommit with them. absent, user is whatever the app set
+  // read once per navigation, ahead of the guards. absent, user is whatever the app set
   async resolveIdentity(navigation) {
     if (this.config.identity == null) {
       return;
@@ -917,6 +917,7 @@ export class Router {
     }
     const work = {
       matched,
+      isQueryOnly,
       settled: false,
       redirected: null,
       identity: identity
@@ -940,7 +941,11 @@ export class Router {
     return work;
   }
 
+  // one clock for the url and the loading view. it starts here and not at the click: a plugin that asks the user
+  // first holds this back, and the time they take to answer is no wait
   async beforeCommit(work, event, controller) {
+    const delay = toDuration(this.config.loadingDelay);
+    const due = wait(delay, { abortController: event.signal });
     let active = work;
     for (let hop = 0; hop < 5; hop++) {
       const guard = await active.guards;
@@ -966,13 +971,13 @@ export class Router {
       active = work.redirected = this.begin(redirectedMatch, event, false, active.identity);
     }
 
-    // a fast load settles before the url moves, a slow one commits into its loading state
-    const holdMs = toDuration(this.config.holdCommit) ?? 0;
-    if (!active.settled && holdMs > 0) {
-      await Promise.race([
-        active.ready.catch(noop),
-        wait(holdMs, { abortController: event.signal, rejectOnAbort: false }),
-      ]);
+    // guards can outlast the clock. a page that is ready right behind them gets a moment, and no loading view
+    work.due = Promise.all([due, wait(Math.min(delay, 50), { abortController: event.signal })]);
+
+    // the url moves with the page, or with the loading view when that comes first. a change of the query alone moves
+    // it at once, for a field that shows it, and so do back and forward: held, a second press can be lost
+    if (event.navigationType !== 'traverse' && !active.isQueryOnly) {
+      await Promise.race([active.ready.catch(noop), work.due]);
     }
   }
 
@@ -985,28 +990,29 @@ export class Router {
       this.entryChanged(matched, event);
     }
 
-    const delayMs = toDuration(this.config.loadingDelay) ?? 0;
-    const minMs = toDuration(this.config.loadingMin) ?? 0;
-    let loadingShownAt = null;
+    // on the first page there is nothing on screen to keep, so its loading view comes at once and leaves at once
+    const { loadingDelay, loadingMin } = event.initial ? {} : this.config;
+    let stay = null;
 
     if (!active.settled && !this.hydrating) {
-      if (!this.getStatusView(matched.route, 'loading') && this.mountPage?.status === 'loading') {
-        this.clearMountView();
-      }
-      if (delayMs > 0) {
-        await Promise.race([
-          active.ready.catch(noop),
-          wait(delayMs, { abortController: event.signal, rejectOnAbort: false }),
-        ]);
-      }
+      await Promise.race([
+        active.ready.catch(noop),
+        // where nothing was held, the clock starts when the guards have let somebody in, and the page on screen stays
+        // until then. a first visit has none, so it starts at once
+        work.due
+          ?? Promise.resolve(event.initial || active.guards).then(() =>
+            wait(toDuration(loadingDelay), { abortController: event.signal })
+          ),
+      ]);
       if (!active.settled && !this.isAborted(event.signal)) {
         if (this.pending) {
           this.pending = { ...this.pending, loading: true };
         }
-        const loadingView = await this.resolveStatusView(matched.route, 'loading');
+        // the page on screen is still the right one when only its query changes, so it stays
+        const loadingView = active.isQueryOnly ? null : await this.resolveStatusView(matched.route, 'loading');
         if (loadingView) {
           if (!active.settled && !this.isAborted(event.signal)) {
-            loadingShownAt = Date.now();
+            stay = wait(toDuration(loadingMin), { abortController: event.signal });
             // page stays the settled page: a loading view is rendered over it by its last active
             // route, and pending.loading says so. on a cold boot no route is active, so the render
             // shows it at the mount, where the page that lands replaces it
@@ -1032,6 +1038,7 @@ export class Router {
 
     try {
       const resolved = await active.ready;
+      await stay;
       if (this.isAborted(event.signal)) {
         return;
       }
@@ -1045,16 +1052,6 @@ export class Router {
           });
         }
         return;
-      }
-
-      if (loadingShownAt !== null && minMs > 0) {
-        const elapsed = Date.now() - loadingShownAt;
-        if (elapsed < minMs) {
-          await wait(minMs - elapsed, { abortController: event.signal });
-        }
-        if (this.isAborted(event.signal)) {
-          return;
-        }
       }
 
       await this.applyCascade(matched, resolved, event);

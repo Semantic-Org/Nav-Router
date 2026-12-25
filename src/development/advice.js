@@ -336,7 +336,6 @@ const ROUTER_TYPO_TARGETS = [
   'signInRoute',
   'loadingDelay',
   'loadingMin',
-  'holdCommit',
   'restoreScroll',
   'attachGlobal',
   'onRender',
@@ -425,6 +424,11 @@ Route.prototype.resolveId = function(routeOptions, parent) {
     else if (!parent && key === 'history') {
       warnOnce(
         "router: `history` is not a router setting; `nav-router` uses the browser's Navigation API directly. Leave it out",
+      );
+    }
+    else if (!parent && key === 'holdCommit') {
+      warnOnce(
+        'router: `holdCommit` was removed because the URL now changes together with the page or its loading view. Set `loadingDelay`, the time from the click to the loading view',
       );
     }
     else if (key === 'children' && routeOptions.routes === undefined) {

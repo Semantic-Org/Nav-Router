@@ -269,9 +269,10 @@ export class Navigator {
       return;
     }
 
-    const { current } = this.router;
-    const isSameRoute = current?.route === matched.route && isEqual(current?.params, matched.params);
-    const isQueryOnlyChange = isSameRoute && current.search !== matched.search;
+    // held against the page on screen: while another one loads, the address is already that one's
+    const { page } = this.router;
+    const isSameRoute = page?.route === matched.route && isEqual(page.params, matched.params);
+    const isQueryOnlyChange = isSameRoute && !isEqual(page.query, matched.query);
     if (event.hashChange && isSameRoute && !isQueryOnlyChange) {
       return;
     }

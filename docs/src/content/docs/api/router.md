@@ -114,17 +114,13 @@ Pass any of these settings to `createRouter(options)`:
   type: unknown
   default: "null"
   description: Initial value for `router.user`.
-- name: holdCommit
-  type: "string | number"
-  default: "'300ms'"
-  description: How long to wait for fast `data` before committing the new URL. Set `0` to commit immediately.
 - name: loadingDelay
   type: "string | number"
   default: "'200ms'"
-  description: Delay after URL commit before showing `statusViews.loading`.
+  description: How long after a click `statusViews.loading` shows, when the page isn't ready by then. The URL changes with whichever comes first.
 - name: loadingMin
   type: "string | number"
-  default: "'500ms'"
+  default: "'200ms'"
   description: Minimum time `statusViews.loading` stays visible once shown to prevent flicker.
 - name: restoreScroll
   type: "string | string[] | null"
