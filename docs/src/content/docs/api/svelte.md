@@ -1,0 +1,116 @@
+---
+title: '@nav-router/svelte'
+lede: Renders Svelte 5 components as route views and nested layouts, with router state that templates and effects track.
+import: import { router } from '@nav-router/svelte'
+updated: 2026-12-24
+---
+
+```bash
+npm install nav-router @nav-router/svelte
+```
+
+Requires the same version of `nav-router`, and `svelte` (`>=5.18`), as peer dependencies.
+
+`@nav-router/svelte` re-exports every class and helper from `nav-router`, including [`navigate()`](/api/router/#navigate), [`href()`](/api/router/#href), [`update()`](/api/update/), [`isActive()`](/api/is-active/), [`canAccess()`](/api/can-access/), and [`lazy()`](/api/lazy/), and replaces `router` with `svelteRouter`.
+
+## Router
+
+:::entry
+### `router()` :kind[function]
+
+```js signature
+router(options?)
+svelteRouter(options?)
+```
+
+Creates a [`SvelteRouter`](#svelterouter) from root [route options](/api/route-options/) and [router settings](/api/router/#settings). Also exported as `svelteRouter` when importing alongside core's `router`.
+
+**Example**
+
+```svelte title="layout.svelte"
+<script>
+  let { children, sidebar } = $props();
+</script>
+
+<div class="shell">
+  <aside>{@render sidebar?.()}</aside>
+  <main>{@render children?.()}</main>
+</div>
+```
+
+```svelte title="team.svelte"
+<script>
+  let { data, params } = $props();
+</script>
+
+<h1>{data.team.name} ({params.org})</h1>
+```
+
+```svelte title="team-sidebar.svelte"
+<script>
+  import { href } from '@nav-router/svelte';
+
+  let { params } = $props();
+</script>
+
+<a href={href('team', { org: params.org })}>Overview</a>
+```
+
+```js title="app.js"
+import { router } from '@nav-router/svelte';
+import Layout from './layout.svelte';
+import TeamSidebar from './team-sidebar.svelte';
+import Team from './team.svelte';
+
+const app = router({
+  mount: '#app',
+  layout: Layout,
+  routes: [
+    {
+      name: 'team',
+      path: '/teams/:org',
+      async data({ params, signal }) {
+        const res = await fetch(`/api/teams/${params.org}`, { signal });
+        return { team: await res.json() };
+      },
+      slots: { sidebar: TeamSidebar },
+      view: Team,
+    },
+  ],
+});
+
+await app.start();
+```
+:::
+
+:::entry
+### `SvelteRouter` :kind[class]
+
+```js signature
+new SvelteRouter(options?)
+```
+
+[`ReactiveRouter`](/api/reactive-router/) subclass on Svelte 5 runes:
+
+- **Live router state:** `router.page`, `router.pending`, `router.user`, or one key of `router.params`, read in a template, a `$derived` or an `$effect`, is tracked as `$state` would be.
+- **Reactive route options:** `data`, `permission`, and `title` track the state they read and run again when it changes.
+
+Inherits all [`Router`](/api/router/) and [`ReactiveRouter`](/api/reactive-router/) properties and methods.
+:::
+
+## View adapter
+
+:::entry
+### `SvelteView` :kind[class]
+
+```js signature
+class SvelteView extends View
+```
+
+[`View`](/api/view/) adapter that mounts Svelte 5 components for `view`, `layout`, `slots`, and `statusViews`:
+
+- **Live props:** Passes `params`, `query`, `data`, `user`, `page`, `route`, `router`, and `signal` as props. Each is live, so markup that reads `params.org` updates when the URL changes.
+- **Children and named slots:** Passes the child view to a layout as the `children` snippet, and each named slot as a snippet prop of the slot's name, such as `sidebar`. The prop is `undefined` while nothing fills the slot. A filled slot goes to the nearest layout above the route that fills it.
+- **Context:** What a layout sets with `setContext()` reaches the view and the slots inside it.
+- **Svelte 5 only:** A layout that uses Svelte 4's `<slot />` isn't supported.
+:::

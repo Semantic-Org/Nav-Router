@@ -1,7 +1,7 @@
 ---
 title: Reactive state
 lede: This guide covers tracking Solid signals inside route hooks and reading live router state directly in JSX.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Signals inside route hooks
@@ -77,7 +77,7 @@ export function TopBar() {
       <nav>
         <a
           href={href('team', { org: 'acme' })}
-          classList={{ active: isActive('team', { org: 'acme' }) }}
+          class={{ active: isActive('team', { org: 'acme' }) }}
         >
           Acme
         </a>

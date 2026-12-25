@@ -1,7 +1,12 @@
-// nav-router and its one dependency, served by the site until they are on a cdn
+// nav-router and its plugins, served by the site until they are on a cdn
 export const IMPORT_MAP = {
   imports: {
     'nav-router': '/libs/nav-router/index.js',
+    'nav-router/reactive': '/libs/nav-router/reactive-router.js',
+    ...Object.fromEntries(
+      ['deferred', 'environment', 'identity', 'utils']
+        .map((name) => [`nav-router/internal/${name}`, `/libs/nav-router/internal-helpers/${name}.js`]),
+    ),
     ...Object.fromEntries(
       [
         'announcer',

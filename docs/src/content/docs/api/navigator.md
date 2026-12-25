@@ -3,7 +3,7 @@ title: Navigator
 kind: class
 lede: Connects a router to the browser Navigation API for link interception and history traversal.
 import: import { Navigator, createNavigator } from 'nav-router'
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 :::entry
@@ -157,5 +157,5 @@ Returns `true` when `NavigateEvent` is eligible for router interception: `event.
 navigator.isExternalLink(event)
 ```
 
-Returns `true` when `event.sourceElement` carries `rel="external"`, allowing a same-origin link whose URL matches a route to leave the router for a full browser navigation.
+Returns `true` when `event.sourceElement` carries `rel="external"`, allowing a same-origin link whose URL matches a route to leave the router for a full browser navigation. Chrome and Edge before 135 have no `event.sourceElement`, so there it returns `false` and such a link stays in the app.
 :::

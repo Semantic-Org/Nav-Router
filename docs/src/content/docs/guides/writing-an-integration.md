@@ -1,7 +1,7 @@
 ---
 title: Writing an integration
 lede: This guide covers how framework packages connect component rendering and reactivity to `nav-router`.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## The extension seam
@@ -12,7 +12,7 @@ A framework integration pairs two classes:
 - **A [`Router`](/api/router/) or [`ReactiveRouter`](/api/reactive-router/) subclass** that sets `static View` and coordinates batching or signal tracking.
 
 :::note
-Official packages for Preact, Vue, Svelte, and Semantic UI are actively landing alongside `@nav-router/react` and `@nav-router/solid`. Build a custom integration when targeting another UI runtime or an internal component layer.
+There are official packages for React, Preact, Solid, Vue, and Svelte. Build a custom integration when targeting another UI runtime or an internal component layer.
 :::
 
 ## Subclassing `View`
@@ -111,6 +111,48 @@ export class SignalRouter extends ReactiveRouter {
   batch(fn) { /* batch writes in fn */ }
 }
 ```
+
+## Extension points
+
+These are the extension points an integration or plugin is meant to override. The list is not a promise yet: it can still change before 1.0, and is settled then. Any other member of these classes can change in any release. The wording of error messages and development warnings can change too, so don't match on their text.
+
+### Views
+
+Override these on your `View` subclass:
+
+- **`static place`** when your framework needs an element of its own to mount into.
+- **`create()`** to mount the component.
+- **`update()`** to give the mounted component its new context.
+- **`destroy()`** to unmount it. Call `super.destroy()` last.
+- **`findSlot()`** when your layouts take slots as props or components, not `<slot>` elements. Call `findLayout()` to get the layout this view goes in. When it returns `null`, return `super.findSlot()`.
+- **`fail()`** to remove a view that threw from your component tree. Call `super.fail(error)` first, which passes the error to `onError`. Your framework's error boundary should call `fail(error)` too.
+
+### Routers
+
+Override these on your `Router` or `ReactiveRouter` subclass:
+
+- **`static View`** to choose the `View` subclass your router renders with.
+- **`batch()`** to group updates into one render. If your framework renders later, return a promise and the router waits for it before it calls `onRender` and restores scroll.
+- **`createSignal()`** and **`createReaction()`** to supply your framework's signals. `ReactiveRouter` requires both.
+- **`untrack()`** to read signals without tracking them.
+- **`start()`** and **`stop()`** to set up and clean up anything that lasts as long as the router.
+
+With `ReactiveRouter`, call `liveContext()` in your view's `create()` to get a context that updates in place.
+
+### Plugins
+
+Wrap these on `Router.prototype` and pass every argument on to the original method, as [Writing a plugin](/guides/writing-a-plugin/) shows:
+
+- **`start()`** and **`stop()`** to add and remove listeners or elements.
+- **`intercepted()`** to run code when a navigation starts.
+- **`settled()`** and **`failed()`** to run code when it finishes, or when it fails or is cancelled.
+- **`applyCascade()`** to run code around the change from one page to the next, such as a view transition.
+- **`renderPage()`** to run code before or after a page or its loading view renders.
+- **`onRouteCreated()`**, **`onRouteUpdated()`** and **`onRouteDestroyed()`** to run code as each route enters, updates and leaves the page.
+
+Add your plugin's settings to `Router.defaults`, and call `evaluateHook()` to read a route option that can be a function. To listen for events on links, wrap **`attach()`** and **`detach()`** on `Navigator.prototype`.
+
+The plugins in `@nav-router/plugins` also wrap methods that aren't listed here. They require the exact version of `nav-router` they were released with, so don't rely on those methods in your own plugin.
 
 ## Package exports
 

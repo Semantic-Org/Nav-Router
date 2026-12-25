@@ -1,7 +1,7 @@
 ---
 title: Views and props
-lede: This guide covers fine-grained `props` tracking in Solid views and composing layouts with `<slot>` outlets.
-updated: 2026-11-12
+lede: This guide covers fine-grained `props` tracking in Solid views and composing layouts with slots as props.
+updated: 2026-12-24
 ---
 
 ## Fine-grained view props
@@ -12,9 +12,10 @@ A Solid view function runs **once** when its route activates and stays mounted w
 import { createEffect, Show } from 'solid-js';
 
 export function MemberPage(props) {
-  createEffect(() => {
-    console.log('Active tab:', props.query.tab);
-  });
+  createEffect(
+    () => props.query.tab,
+    (tab) => console.log('Active tab:', tab),
+  );
 
   return (
     <article>
@@ -28,7 +29,7 @@ export function MemberPage(props) {
 }
 ```
 
-Switching from `?tab=profile` to `?tab=activity` on `/teams/acme/members/ada` updates `props.query.tab` in place: the `createEffect` callback runs again, while the DOM bindings reading `props.data.member.name` and `props.params.org` stay untouched.
+Switching from `?tab=profile` to `?tab=activity` on `/teams/acme/members/ada` updates `props.query.tab` in place: the effect runs again, while the DOM bindings reading `props.data.member.name` and `props.params.org` stay untouched.
 
 Every view, layout, slot component, and status view receives:
 
@@ -59,7 +60,7 @@ When deriving values outside JSX, wrap reads in a function (`() => props.data.po
 
 ## Layouts and named slots
 
-Layouts use native HTML `<slot />` for the primary child view and `<slot name="..." />` for [named slots](/guides/layouts-and-slots/). Any children inside a `<slot>` element act as fallback content when no active route fills that slot:
+A layout renders `props.children` for the primary child view and a prop of the slot's name, such as `props.sidebar`, for each of its [named slots](/guides/layouts-and-slots/). A slot's prop is `undefined` when no active route fills it, so `??` gives it fallback content:
 
 ```tsx title="TeamLayout.tsx"
 export function TeamLayout(props) {
@@ -69,12 +70,10 @@ export function TeamLayout(props) {
         <h2>Team {props.params.org}</h2>
       </header>
       <aside>
-        <slot name="sidebar">
-          <p>No sidebar on this page.</p>
-        </slot>
+        {props.sidebar ?? <p>No sidebar on this page.</p>}
       </aside>
       <section>
-        <slot />
+        {props.children}
       </section>
     </div>
   );
@@ -97,13 +96,14 @@ Visiting `/teams/acme/print` clears `sidebar`, restoring `<p>No sidebar on this 
 
 ## Cleanup with `onCleanup`
 
-Each `SolidView` mounts inside its own Solid reactive root and disposes that root when the route deactivates. Register teardown logic with Solid's `onCleanup()` (or pass `props.signal` to `fetch()` and `addEventListener()`):
+Solid disposes a view's component when its route deactivates. Register teardown logic with Solid's `onCleanup()` (or pass `props.signal` to `fetch()` and `addEventListener()`):
 
 ```tsx title="ProjectStream.tsx"
-import { onCleanup } from 'solid-js';
+import { onCleanup, untrack } from 'solid-js';
 
 export function ProjectStream(props) {
-  const socket = new WebSocket(`wss://example.com/projects/${props.params.id}`);
+  const id = untrack(() => props.params.id);
+  const socket = new WebSocket(`wss://example.com/projects/${id}`);
   onCleanup(() => socket.close());
 
   return <section>Streaming project {props.params.id}</section>;

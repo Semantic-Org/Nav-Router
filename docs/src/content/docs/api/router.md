@@ -4,7 +4,7 @@ kind: class
 lede: Matches URLs against your routes and renders the active page.
 import: import { router, Router } from 'nav-router'
 size: core
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 :::entry
@@ -65,11 +65,11 @@ await app.start();
 ```tsx for="solid" label="app.tsx"
 import { router } from '@nav-router/solid';
 
-function AppLayout() {
+function AppLayout(props) {
   return (
     <>
       <nav><a href="/">Home</a></nav>
-      <main><slot /></main>
+      <main>{props.children}</main>
     </>
   );
 }
@@ -280,7 +280,7 @@ Returns `{ committed, finished }` promises if you need to wait for the URL or da
       description: "'auto' pushes on a new URL and replaces on the current URL."
     - name: state
       type: unknown
-      description: Structured-cloneable history entry state.
+      description: Structured-cloneable history entry state. Firefox loses it when the page is reloaded, which is a bug in Firefox and happens without a router too.
     - name: info
       type: unknown
       description: Ephemeral value passed on `NavigateEvent.info` for this navigation.

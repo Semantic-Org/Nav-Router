@@ -46,7 +46,6 @@ const translatedIn = languagesWith('home.', { reviewed: true });
 const writtenIn = languagesWith('home.');
 const draft = writtenIn.includes(locale) && draftStrings(locale);
 const worded = body
-  .replace('href="#">{{t:home.plugins.link}}', 'href="/plugins/">{{t:home.plugins.link}}')
   // {{t:key}}, or {{t:key name="value"}} for a string with a {name} in it
   .replace(/\{\{t:([\w.-]+)((?:\s+\w+="[^"]*")*)\}\}/g, (_, key, vars) =>
     t(locale, key, { size: coreSize, ...Object.fromEntries([...vars.matchAll(/(\w+)="([^"]*)"/g)].map(([, name, value]) => [name, value])) }))

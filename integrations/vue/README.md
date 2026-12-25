@@ -11,7 +11,6 @@ import Member from './member.vue'; // defineProps(['data'])
 const app = router({
   mount: '#app',
   layout: Layout,
-  slots: { sidebar: null }, // every named slot a layout has is listed on its route
   index: { path: '/', view: Home },
   routes: {
     member: {
@@ -30,6 +29,10 @@ app.start();
 - Plugins go in `setupApp: (app) => app.use(pinia)`. Create the store outside it: a layout that is plain DOM gets a Vue app for each of its slots.
 - Load a page on demand with `view: lazy(() => import('./page.vue'))`.
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
+- **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
+- **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
+- **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
+- **No server rendering yet.** It renders in the browser only for now.
 - **TypeScript** (6.0 or newer). The routes are read as you write them, with nothing generated. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A page asks for the props it reads by its route's name:
 
 ```ts

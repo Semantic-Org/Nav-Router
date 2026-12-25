@@ -1,7 +1,7 @@
 ---
 title: Navigation and links
 lede: This guide covers how links and forms work with the Navigation API alongside programmatic navigation helpers.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Links and GET forms
@@ -20,7 +20,7 @@ Because `nav-router` listens to the browser's Navigation API, you write ordinary
 Standard HTML behaviors pass straight through to the browser without interception:
 
 - **New tabs and modifier keys** — `target="_blank"`, middle-clicks, and Cmd/Ctrl/Shift-clicks open natively in the browser.
-- **Downloads and external links** — links with `rel="external"`, a `download` attribute, or a cross-origin URL bypass the router.
+- **Downloads and external links** — links with `rel="external"`, a `download` attribute, or a cross-origin URL bypass the router. Chrome and Edge before 135 don't report which link was clicked, so there a `rel="external"` link to a URL that a route matches stays in the app.
 - **Unmatched URLs and `POST` forms** — URLs that match no route and `<form method="post">` submissions fall through to normal browser navigation.
 - **Same-page `#hash` jumps** — anchor links on the current URL scroll to the target element without re-running guards or `data`.
 
@@ -112,7 +112,7 @@ import { href, isActive } from '@nav-router/solid';
 
 export function NavLink(props) {
   return (
-    <a href={href(props.to, props.args)} classList={{ active: isActive(props.to, props.args) }}>
+    <a href={href(props.to, props.args)} class={{ active: isActive(props.to, props.args) }}>
       {props.children}
     </a>
   );

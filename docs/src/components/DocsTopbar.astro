@@ -18,7 +18,7 @@ const code = Astro.currentLocale;
       <Fragment set:html={versionMenu(Astro.site, code)} />
       <Fragment set:html={languageMenu(Astro.url.pathname, code)} />
       <button class="search-trigger" type="button" aria-keyshortcuts="Meta+K Control+K"><Fragment set:html={ICON.search} /><span class="label">{t(code, 'search.label')}</span><span class="keys" aria-hidden="true"><kbd>⌘</kbd><kbd>K</kbd></span></button>
-        <a class="icon-btn" href="https://github.com/" aria-label={t(code, 'nav.github')} set:html={ICON.github} />
+        <a class="icon-btn" href="https://github.com/Semantic-Org/Nav-Router" aria-label={t(code, 'nav.github')} set:html={ICON.github} />
       <button class="icon-btn" type="button" data-theme-toggle aria-label={t(code, 'nav.theme')} set:html={ICON.theme} />
     </div>
   </div>

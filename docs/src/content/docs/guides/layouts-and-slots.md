@@ -1,7 +1,7 @@
 ---
 title: Layouts and slots
 lede: This guide covers how to share persistent layouts across routes and project content into named slots.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Root and nested layouts
@@ -89,11 +89,11 @@ await app.start();
 ```tsx for="solid" label="routes.tsx"
 import { router } from '@nav-router/solid';
 
-function AppLayout() {
+function AppLayout(props) {
   return (
     <>
       <header><a href="/">Home</a> · <a href="/teams/acme/members">Acme</a></header>
-      <slot />
+      {props.children}
     </>
   );
 }
@@ -106,7 +106,7 @@ function TeamLayout(props) {
         <a href={`/teams/${props.params.org}/members`}>Members</a>
         <a href={`/teams/${props.params.org}/settings`}>Settings</a>
       </nav>
-      <section><slot /></section>
+      <section>{props.children}</section>
     </div>
   );
 }
@@ -136,7 +136,7 @@ Each view layer uses its own idiom for the default outlet:
 
 - **Vanilla JS** renders child markup into an unnamed `<slot></slot>` element.
 - **React** passes the rendered child view as the `children` prop, so React context providers in a layout wrap child pages directly.
-- **Solid** renders child components into `<slot />` in JSX, while reactive `props` (`props.params`, `props.data`) update in place.
+- **Solid** passes the child view as `props.children`, while reactive `props` (`props.params`, `props.data`) update in place.
 
 ## Named slots
 
@@ -211,11 +211,11 @@ const app = router({
 ```tsx for="solid" label="routes.tsx"
 import { router } from '@nav-router/solid';
 
-function WorkspaceLayout() {
+function WorkspaceLayout(props) {
   return (
     <div class="workspace">
-      <aside><slot name="sidebar"><p>All projects</p></slot></aside>
-      <main><slot /></main>
+      <aside>{props.sidebar ?? <p>All projects</p>}</aside>
+      <main>{props.children}</main>
     </div>
   );
 }
@@ -247,10 +247,10 @@ Named slots follow the active route hierarchy:
 - **Child route context** — a parent `layout` only sees `data` from its own route and above, whereas a `slots` view declared on a child route receives that child route's `data` and `params`.
 - **Section defaults and child overrides** — a section can set a default view with `slots: { sidebar: TeamNav }`, and any child route can override `slots.sidebar` while active. Leaving that child restores the section's slot view.
 - **Clearing an inherited slot** — set `slots: { sidebar: null }` on a child route to empty a slot filled by a parent route.
-- **Fallback content** — when no active route fills a slot, `<slot name="sidebar">` displays its inner fallback nodes. In React, the `sidebar` prop is `undefined`, so `{sidebar ?? <Fallback />}` renders your default.
+- **Fallback content** — when no active route fills a slot, `<slot name="sidebar">` displays its inner fallback nodes. In React and Solid, the `sidebar` prop is `undefined`, so `{sidebar ?? <Fallback />}` renders your default.
 
-:::for[react]
-When a nested route fills a named slot across an intermediate layout above it, declare `slots: { sidebar: null }` (or a default view) on the ancestor route whose layout owns that prop so `@nav-router/react` attaches it to the right component.
+:::for[react preact solid vue svelte]
+A filled slot goes to the nearest layout above the route that fills it. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 :::
 
 ## Scoping status views to a layout

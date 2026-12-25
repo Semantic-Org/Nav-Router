@@ -1,7 +1,7 @@
 ---
 title: Loading data
 lede: This guide covers how to fetch data before a page renders and share it across nested layouts.
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 ## Page data
@@ -120,6 +120,8 @@ Path segments and query parameters arrive on the `data` argument with any defaul
 }
 ```
 
+A query key that appears more than once in the URL, such as `?status=open&status=closed`, reads as its last value.
+
 Alongside `params` and `query`, the `data` argument includes:
 
 - **`signal`** — `AbortSignal` tied to this navigation; pass it to `fetch()` so stale requests cancel automatically when a user clicks quickly through links
@@ -198,7 +200,15 @@ An active route reuses its loaded data across navigations unless:
 
 Declare any query parameter your `data` function reads in `query` on that route so changes to it trigger a refresh without re-running parent layouts above it.
 
-Back/Forward navigation restores data from the earlier visit instead of fetching again. After saving a form or mutating server state, call [`reload()`](/api/router/#reload) to refresh the current page:
+:::for[core react preact]
+Back/Forward navigation restores data from the earlier visit instead of fetching again.
+:::
+
+:::for[solid vue svelte preact]
+In the Solid, Vue, and Svelte packages, and in Preact with signals, Back/Forward navigation runs `data` again.
+:::
+
+After saving a form or mutating server state, call [`reload()`](/api/router/#reload) to refresh the current page:
 
 ```js
 import { reload } from 'nav-router';
@@ -206,6 +216,8 @@ import { reload } from 'nav-router';
 await updateMember(memberId, changes);
 await reload().finished;
 ```
+
+To go back to a list after saving, call `navigate('list')` rather than `back()`. It shows the saved data in every package.
 
 :::for[solid]
 In `@nav-router/solid`, `data` runs inside a reactive computation rather than caching per history entry. Any Solid signal read inside `data` is tracked, and changing that signal re-runs `data` in place.

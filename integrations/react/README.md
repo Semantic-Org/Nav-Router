@@ -32,7 +32,6 @@ const MemberSidebar = ({ params }) => <p>About {params.id}</p>;
 const app = router({
   mount: '#app',
   layout: Layout,
-  slots: { sidebar: null },
   index: { name: 'home', view: Home },
   routes: {
     member: {
@@ -58,8 +57,13 @@ export default ({ data, query }) => <h1>{data.member.name}: {query.tab}</h1>;
 
 - **Props.** Every view, layout and slot gets `params`, `query`, `data`, `user`, `page`, `route` and `router`. List the query keys a view reads in `query`, with their defaults, so a change to one re-runs `data` and updates the view.
 - **Paths.** Child routes write their full path, so any URL can be found with one search.
+- **Routes in their own files.** A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
+- **Browsers.** Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document.
+- **Unknown URLs.** A link to a URL no route matches loads a new document, and what the app held in memory is gone. A route with `path: '/*'` keeps it in the app: `notFound: { path: '/*', view: NotFound }`. The rest of the path is `params['*']`.
+- **Params below a view.** A component under a view says whose params it reads: `useRouter((r) => r.current?.params as Params<'member'> | undefined)`.
+- **No server rendering yet.** It renders in the browser only for now.
 - **Layouts.** The child route's view is `children`. The layout stays mounted while the views inside it change, so it keeps its state, and context it provides reaches everything inside it.
-- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. The route with the layout lists the slot, with `null` when there is no default, and any route below can fill it or clear it with `null`. Filling a name that no route lists is an error. A name is one place on the page, so nested layouts need different names.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
 - **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.

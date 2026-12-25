@@ -4,7 +4,7 @@ Svelte 5 integration for `nav-router` (`svelte >= 5.18`).
 
 Layouts are plain Svelte 5 components: the default slot arrives as `children`, named slots arrive as snippet props (absent when empty, so `{#if sidebar}{@render sidebar()}{:else}...{/if}` shows your fallback), and `setContext`/`getContext` crosses from layouts into views and named slots. Svelte 4 `<slot />` layouts are not supported; use Svelte 5 `children` and named snippet props (`{@render children()}`).
 
-Declare every named slot on the layout's route, using `slots: { sidebar: null }` when a slot starts empty with no default view. Child routes write their full path, so any URL can be found with one search. Every view receives reactive props: `params`, `query`, `data`, `route`, `router`, `user`, `page`, and `signal`.
+A route fills a named slot with `slots: { sidebar: Sidebar }`, and the view goes to the nearest layout above it. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Child routes write their full path, so any URL can be found with one search. Every view receives reactive props: `params`, `query`, `data`, `route`, `router`, `user`, `page`, and `signal`.
 
 ```svelte
 <!-- layout.svelte -->
@@ -32,7 +32,6 @@ const app = router({
   mount: '#app',
   name: 'home',
   layout: Layout,
-  slots: { sidebar: null },
   index: { view: Home },
   routes: {
     item: {
@@ -45,6 +44,10 @@ const app = router({
 
 app.start();
 ```
+
+It needs Chrome and Edge 105, Firefox 147, Safari and iOS 26.4, or later. In an older browser every link loads a new document. A link to a URL no route matches loads a new document too, and what the app held in memory is gone, so add a route with `path: '/*'` to keep it in the app. It has no server rendering yet, and renders in the browser only for now.
+
+Routes can live in files of their own. A section can be added after the router is made: `export const team = app.section({ path: '/team/:org', layout: TeamLayout })`, then `team.route({ name: 'member', path: '/team/:org/members/:id', view: Member })`, each in a file beside its views. `href(member, { org: 'acme', id: 'ada' })` takes the route itself.
 
 ## TypeScript
 
