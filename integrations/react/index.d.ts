@@ -1,6 +1,6 @@
 import type { AnyRoutes, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
 import { Router, View } from 'nav-router';
-import type { Component, ReactNode } from 'react';
+import type { Component, ReactElement, ReactNode } from 'react';
 
 export * from 'nav-router';
 
@@ -50,6 +50,26 @@ export function router<const Tree, const Written>(
 ): ReactRouter<RoutesOf<Tree, Written>>;
 
 export { router as reactRouter };
+
+/**
+ * Shows a router's pages inside an app that has its own React root, in place of `mount`. It
+ * starts the router when it mounts and stops it when it is removed, so the app never calls
+ * `start()`.
+ *
+ * @param props - The `router` to show, made once and outside your components
+ *
+ * @example
+ * ```tsx
+ * createRoot(element).render(
+ *   <ThemeProvider>
+ *     <RouterView router={app} />
+ *   </ThemeProvider>,
+ * );
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/react/#routerview RouterView}
+ */
+export function RouterView(props: { router: ReactRouter<any> }): ReactElement | null;
 
 /**
  * Reads the router's state in a component and keeps it current. The component renders again

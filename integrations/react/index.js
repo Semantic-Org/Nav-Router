@@ -1,11 +1,23 @@
-import { getRouter, Router, View } from 'nav-router';
-import { Component, createElement, memo, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { getRouter, Router, setRouter, View } from 'nav-router';
+import {
+  Component,
+  createElement,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 // active react roots, and the views leaving during a batch. kept here so they stay off window.router
 const rootViews = new Set();
 let endedViews = null;
+
+// what a router's top view goes in while a RouterView shows it, in an app that has its own react root
+const places = new WeakMap();
 
 // the top view's component. its layout effect fires once the root's render is on screen
 const Root = ({ view }) => {
@@ -81,9 +93,10 @@ export class ReactView extends View {
     }
   }
 
-  // in react a slot is a prop of the layout. the top view goes in the mount
+  // in react a slot is a prop of the layout. the top view goes in the RouterView, or in the mount without one
   findSlot() {
-    return this.findLayout() ?? super.findSlot();
+    const isTop = !this.parent && !this.slot;
+    return (isTop ? places.get(this.router) : this.findLayout()) ?? super.findSlot();
   }
 
   // the layout this view is rendered by, when it has one
@@ -99,7 +112,9 @@ export class ReactView extends View {
     const { layout, prop } = this;
     this.context = context;
     if (layout) {
-      layout.fills[prop] = [...(layout.fills[prop] ?? []), this];
+      // a view that ended when the router stopped was in no batch, so it leaves the slot here
+      const views = (layout.fills[prop] ?? []).filter((view) => !view.ended || endedViews?.includes(view));
+      layout.fills[prop] = [...views, this];
       layout.changed();
     }
     else {
@@ -175,6 +190,21 @@ export class ReactView extends View {
 export class ReactRouter extends Router {
   static View = ReactView;
 
+  // the helpers read this router before it starts, for a header that renders beside its RouterView
+  constructor(options) {
+    super(options);
+    if (!getRouter()?.navigator?.attached) {
+      setRouter(this);
+    }
+  }
+
+  notify() {
+    super.notify();
+    if (getRouter() === this) {
+      tellReaders();
+    }
+  }
+
   async batch(fn) {
     const leaving = [];
     let onScreen;
@@ -197,15 +227,81 @@ export class ReactRouter extends Router {
   }
 }
 
-// counts router changes, which tells useRouter when to read again
-// subscribing counts too, to pick up what changed since the component rendered
+// stops a router that a RouterView shows
+const leavePlace = (router) => {
+  const place = places.get(router);
+  if (place) {
+    router.stop();
+    places.delete(router);
+    rootViews.delete(place);
+    // a page still suspended is waited for no longer
+    place.shown();
+  }
+};
+
+// the router's pages inside an app that has its own react root: <RouterView router={app} />
+// it starts the router when it mounts and stops it when it is taken away. the router's top view goes
+// in a place that acts as a layout with nothing of its own, and that this component renders, so the
+// app's context reaches every view
+export const RouterView = ({ router }) => {
+  const [content, render] = useState(null);
+  const mounted = useRef(null);
+  const isPlace = () => places.get(router)?.root.render === render;
+
+  // a layout effect, so the router has started when an effect of the app's navigates
+  useLayoutEffect(() => {
+    // runs again when a <Suspense> above hid this and shows it again
+    if (isPlace()) {
+      return;
+    }
+    if (router.navigator.attached && !places.has(router)) {
+      throw new Error('RouterView: it starts the router itself, so remove the call to start()');
+    }
+    // the same router in another RouterView moves here
+    leavePlace(router);
+    const place = new ReactView({ router, view: ({ children }) => children, placement: {} });
+    place.root = { render };
+    places.set(router, place);
+    rootViews.add(place);
+    router.start();
+  }, [router]);
+
+  // stops the router here and not in the effect above, whose cleanup also runs when a <Suspense> hides this
+  // a microtask later, since StrictMode takes a component away and puts it back at once
+  useEffect(() => {
+    mounted.current = router;
+    return () => {
+      mounted.current = null;
+      Promise.resolve().then(() => {
+        if (mounted.current !== router && isPlace()) {
+          leavePlace(router);
+          // a header that is still there goes on using the helpers
+          setRouter(getRouter() ?? router);
+          tellReaders();
+        }
+      });
+    };
+  }, [router]);
+
+  return content;
+};
+
+// the components that called useRouter. they hear whichever router the helpers read, so a header
+// follows when its RouterView is given another. changes counts, which tells useRouter when to read again
+const readers = new Set();
 let changes = 0;
+const tellReaders = () => {
+  changes++;
+  for (const listener of readers) {
+    listener();
+  }
+};
+
+// subscribing counts too, to pick up what changed since the component rendered
 const subscribe = (listener) => {
   changes++;
-  return getRouter().subscribe(() => {
-    changes++;
-    listener();
-  });
+  readers.add(listener);
+  return () => readers.delete(listener);
 };
 
 // the router's state, read in a component and kept current: useRouter((router) => router.pending).
@@ -213,14 +309,16 @@ const subscribe = (listener) => {
 // is returned as the last, so the component doesnt re-render
 export const useRouter = (read) => {
   const last = useRef({});
-  return useSyncExternalStore(subscribe, () => {
+  const getSnapshot = () => {
     const { current } = last;
     if (current.read !== read || current.changes !== changes) {
       const value = read(getRouter());
       last.current = { read, changes, value: isSame(value, current.value) ? current.value : value };
     }
     return last.current.value;
-  });
+  };
+  // the second one is for an app whose html comes from a server, where no router has started
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 };
 
 // shallow equality for plain objects and arrays. never deep, since data can be large or circular
