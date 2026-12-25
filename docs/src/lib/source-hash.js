@@ -10,7 +10,7 @@ const WORDS = ['title', 'lede', 'description', 'try'];
 export const sourceHash = ({ data, body }) =>
   createHash('sha256')
     .update(JSON.stringify(WORDS.map((field) => data[field] ?? null)))
-    .update(body.trim())
+    .update((body ?? '').trim())
     .digest('hex').slice(0, 12);
 
 if (process.argv[1]?.endsWith('source-hash.js')) {

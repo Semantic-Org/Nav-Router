@@ -9,9 +9,9 @@ updated: 2026-12-25
 
 ## Usage
 
-Protect unsaved edits from inside a view with [`confirmLeave()`](#confirmleave) or directly on a route with [`canLeave`](#route-options):
+Guard unsaved edits from inside a view with [`confirmLeave()`](#confirmleave) or on a route with [`canLeave`](#route-options):
 
-```js for="core" label="app.js"
+```js for="core" title="app.js"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from 'nav-router';
 
@@ -46,7 +46,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="react" label="app.jsx"
+```jsx for="react" title="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from '@nav-router/react';
 import { useEffect, useState } from 'react';
@@ -79,7 +79,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="preact" label="app.jsx"
+```jsx for="preact" title="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from '@nav-router/preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -112,7 +112,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="solid" label="app.jsx"
+```jsx for="solid" title="app.jsx"
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { createRouter } from '@nav-router/solid';
 import { createSignal, onCleanup, Show } from 'solid-js';
@@ -142,7 +142,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```vue for="vue" label="PostEditor.vue"
+```vue for="vue" title="PostEditor.vue"
 <script setup>
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 import { onUnmounted, ref } from 'vue';
@@ -159,7 +159,7 @@ onUnmounted(stop);
 </template>
 ```
 
-```svelte for="svelte" label="PostEditor.svelte"
+```svelte for="svelte" title="PostEditor.svelte"
 <script>
   import { confirmLeave } from '@nav-router/plugins/confirm-leave';
 
@@ -177,20 +177,20 @@ onUnmounted(stop);
 ```
 
 :::for[vue svelte]
-Navigating directly between two post editors reuses the mounted component and any text typed inside it. [Key the editor by post ID](/guides/saving-a-form/#resetting-the-form-between-records) in the parent view so each post mounts a fresh form.
+Navigating directly between two post editors reuses the mounted component. [Key the editor by post ID](/guides/saving-a-form/#resetting-the-form-between-records) in the parent view so each record mounts a fresh form.
 :::
 
-Each leave guard receives a context object with the current page, destination, and navigation type, and can return:
+Each guard receives the current page, destination, and navigation type, and returns:
 
 - **`true` or `undefined`:** allow leaving without prompting.
-- **A non-empty string:** pass the message to [`confirm`](#settings) and cancel if the user declines.
-- **`false`:** block navigation silently, or trigger the browser prompt when closing the tab.
+- **A non-empty string:** pass the message to [`confirm`](#settings) and cancel if declined.
+- **`false`:** block navigation silently, or trigger the browser prompt on tab close.
 - **A `Promise`:** hold link clicks and history traversal until the prompt resolves.
 
-A guard or custom prompt that throws keeps the current page on screen and forwards the error to `onError`.
+A guard or prompt that throws keeps the current page on screen and forwards the error to `onError`.
 
 :::note[Closing or reloading the tab]
-Browsers run tab-close checks synchronously and display their own dialog text. Return a message string or `false` synchronously when work is unsaved, and configure [`confirm`](#settings) for async in-app modals.
+Browsers run tab-close checks synchronously with their own dialog text. Return a message string or `false` synchronously when work is unsaved, and configure [`confirm`](#settings) for async in-app modals.
 :::
 
 ## Route options
@@ -203,9 +203,9 @@ Add `canLeave` to any [route](/api/route-options/) or section:
   description: "Checked when leaving this route, when its parameters or declared `query` keys change, or when leaving the document."
 ```
 
-Same-page hash jumps and undeclared query updates on the active route do not trigger `canLeave`:
+Same-page hash jumps and undeclared query updates skip `canLeave`:
 
-```js for="core" label="routes.js"
+```js for="core" title="routes.js"
 import { DraftEditor } from './views.js';
 
 export const draftRoute = {
@@ -221,7 +221,7 @@ export const draftRoute = {
 };
 ```
 
-```jsx for="react" label="routes.jsx"
+```jsx for="react" title="routes.jsx"
 import { DraftEditor } from './DraftEditor.jsx';
 
 export const draftRoute = {
@@ -237,7 +237,7 @@ export const draftRoute = {
 };
 ```
 
-```jsx for="preact" label="routes.jsx"
+```jsx for="preact" title="routes.jsx"
 import { DraftEditor } from './DraftEditor.jsx';
 
 export const draftRoute = {
@@ -253,7 +253,7 @@ export const draftRoute = {
 };
 ```
 
-```jsx for="solid" label="routes.jsx"
+```jsx for="solid" title="routes.jsx"
 import { DraftEditor } from './DraftEditor.jsx';
 
 export const draftRoute = {
@@ -269,7 +269,7 @@ export const draftRoute = {
 };
 ```
 
-```js for="vue" label="routes.js"
+```js for="vue" title="routes.js"
 import DraftEditor from './DraftEditor.vue';
 
 export const draftRoute = {
@@ -285,7 +285,7 @@ export const draftRoute = {
 };
 ```
 
-```js for="svelte" label="routes.js"
+```js for="svelte" title="routes.js"
 import DraftEditor from './DraftEditor.svelte';
 
 export const draftRoute = {
@@ -311,9 +311,7 @@ const dispose = router.confirmLeave(guard, options?)
 const dispose = confirmLeave(guard, options?)
 ```
 
-Registers a leave guard on the active router and returns a cleanup function that removes it. Guards also unregister when `options.signal` aborts or the router stops.
-
-Apps that only declare `canLeave` on routes can import `@nav-router/plugins/confirm-leave` for its side effect alone.
+Registers a leave guard on the active router and returns a cleanup function. Guards also unregister when `options.signal` aborts or the router stops.
 
 **Parameters**
 
@@ -335,13 +333,13 @@ Apps that only declare `canLeave` on routes can import `@nav-router/plugins/conf
 
 ## Settings
 
-Pass `confirm` when creating your router to replace the browser prompt with a custom dialog:
+Pass `confirm` when creating your router to replace `window.confirm` with a custom dialog:
 
 ```params
 - name: confirm
   type: "(message, context) => boolean | Promise<boolean>"
   default: "window.confirm"
-  description: "Prompt handler called when a guard returns a message string. Return `true` or a promise resolving to `true` to proceed."
+  description: "Prompt handler called when a guard returns a message string. Return `true` or resolve to `true` to proceed."
 ```
 
 ```js title="app.js"

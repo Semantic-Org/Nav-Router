@@ -456,7 +456,15 @@ dialog.search::backdrop { background: oklch(0 0 0 / 0.6); backdrop-filter: blur(
   background: var(--code-bg);
   border: 1px solid var(--line-2);
   border-radius: var(--r-3);
-  overflow: hidden;
+}
+.code:has(.dd-button[aria-expanded='true']) { z-index: 10; }
+.code > :first-child {
+  border-start-start-radius: calc(var(--r-3) - 1px);
+  border-start-end-radius: calc(var(--r-3) - 1px);
+}
+.code > :last-child {
+  border-end-start-radius: calc(var(--r-3) - 1px);
+  border-end-end-radius: calc(var(--r-3) - 1px);
 }
 .code pre {
   margin: 0; padding: 16px 20px;
@@ -470,6 +478,7 @@ dialog.search::backdrop { background: oklch(0 0 0 / 0.6); backdrop-filter: blur(
   display: flex; align-items: center; gap: 2px;
   min-height: 43px;  /* 42 inside the 1px border: tabs center on a whole pixel */ padding-block: 0; padding-inline: 6px 8px;
   border-bottom: 1px solid var(--line);
+  border-radius: calc(var(--r-3) - 1px) calc(var(--r-3) - 1px) 0 0;
   background: var(--code-head);
 }
 /* a header's tabs keep their size; anything beside them gives way first */
@@ -481,8 +490,31 @@ dialog.search::backdrop { background: oklch(0 0 0 / 0.6); backdrop-filter: blur(
 }
 .code-tab:hover { color: var(--text-2); }
 .code-tab[aria-selected='true'] { color: var(--text); background: var(--surface-3); }
-.code-file { padding: 0 8px; color: var(--text-3); font: 400 var(--fs-xs)/1 var(--font-mono); }
-.code-head .copy { margin-inline-start: auto; }
+.code-file {
+  padding: 0 8px; min-width: 0;
+  color: var(--text-3); font: 400 var(--fs-xs)/1 var(--font-mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.code-file:empty { display: none; }
+.code-head .copy { margin-inline-start: auto; flex: none; }
+
+.dd-sm .dd-button {
+  height: 28px; padding-inline: 10px 8px; gap: 6px;
+  border-radius: var(--r-2); border-color: var(--line-2);
+  background: var(--surface-2); font-size: var(--fs-2xs);
+}
+.dd-sm .dd-button:hover,
+.dd-sm .dd-button[aria-expanded='true'] {
+  background: var(--surface-3); border-color: var(--line-3);
+}
+.dd-sm .dd-chevron { width: 13px; height: 13px; }
+.code-fw { flex: none; margin-inline-start: auto; }
+.code-head .dd-menu {
+  inset-inline-start: auto; inset-inline-end: 0;
+  transform-origin: top right;
+  min-width: 210px; z-index: 35;
+}
+.code-head .code-fw + .copy { margin-inline-start: 2px; }
 
 .copy {
   display: inline-grid; place-items: center;
@@ -501,8 +533,12 @@ dialog.search::backdrop { background: oklch(0 0 0 / 0.6); backdrop-filter: blur(
 }
 .code-note:empty { display: none; }
 .code-note code { color: var(--text-2); font-size: var(--fs-2xs); }
+.code-note:not(:empty) + .code-fw { margin-inline-start: 4px; }
 .code-head .code-note + .copy { margin-inline-start: auto; }
-@media (max-width: 600px) { .code-note { display: none; } }
+@media (max-width: 600px) {
+  .code-note { display: none; }
+  .code-note + .code-fw { margin-inline-start: auto; }
+}
 
 /* shiki (build-time highlighting) writes these variables; they map onto the same syntax colors as
    the inline highlighter, so code in blocks and code in prose read alike, in both themes */

@@ -47,20 +47,28 @@ const links = new Intl.ListFormat(locale, { type: 'unit', style: 'short' })
     <h1>{title}</h1>
     <p class="doc-lede" set:html={inline(description)} />
 
-    <div class="example-try" data-pagefind-ignore>
-      <p class="example-try-label">{t(locale, 'examples.tryThis')}</p>
-      <ol>{steps.map((s) => <li set:html={inline(s)} />)}</ol>
-    </div>
+    {steps.length > 0 && (
+      <div class="example-try" data-pagefind-ignore>
+        <p class="example-try-label">{t(locale, 'examples.tryThis')}</p>
+        <ol>{steps.map((s) => <li set:html={inline(s)} />)}</ol>
+      </div>
+    )}
 
     <div data-pagefind-ignore><Playground files={files} tabs={tabs} label={t(locale, 'examples.live', { title })} /></div>
 
-    <div class="example-notes">
-      <h2 id="how-it-works">{t(locale, 'examples.how')}</h2>
-      <Content />
-      {related.length > 0 && (
-        <p class="example-related" set:html={t(locale, 'examples.readMore', { links })} />
-      )}
-    </div>
+    {((page.body ?? '').trim().length > 0 || related.length > 0) && (
+      <div class="example-notes">
+        {(page.body ?? '').trim().length > 0 && (
+          <>
+            <h2 id="how-it-works">{t(locale, 'examples.how')}</h2>
+            <Content />
+          </>
+        )}
+        {related.length > 0 && (
+          <p class="example-related" set:html={t(locale, 'examples.readMore', { links })} />
+        )}
+      </div>
+    )}
 
     <nav class="pager" aria-label={t(locale, 'nav.examples')} data-pagefind-ignore>
       {prev ? <a class="pager-link is-prev" href={localePath(`/${prev}/`, locale)}><span class="pager-dir">{t(locale, 'page.previous')}</span><span class="pager-title">{titleOf(prev)}</span></a> : <span></span>}

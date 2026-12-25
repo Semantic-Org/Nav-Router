@@ -1,15 +1,14 @@
 ---
 title: Layouts and slots
-lede: This guide covers how to share persistent layouts across nested routes and project page content into named slots.
+lede: Share persistent layouts across nested routes and project child views into named slots.
 updated: 2026-12-25
 ---
 
 ## Root and nested layouts
 
-Most apps keep primary navigation on screen across every page while subsections add their own local tabs or headers. Pass `layout` to [`createRouter()`](/api/router/#router) for your outer shell, and add another layout on any section to wrap routes inside that branch:
+Pass a root layout to [`createRouter()`](/api/router/#router) for your outer shell. Add another layout on any section to wrap routes inside that branch:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { createRouter } from 'nav-router';
 import { AppLayout, HomePage, MemberList, TeamLayout, TeamSettings } from './views.js';
 
@@ -32,8 +31,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { createRouter, NavLink, useView } from '@nav-router/react';
 
 function AppLayout({ children }) {
@@ -85,16 +83,15 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
-import { createRouter, href } from '@nav-router/preact';
+```jsx for="preact" title="routes.jsx"
+import { createRouter, NavLink } from '@nav-router/preact';
 
 function AppLayout({ children }) {
   return (
     <>
       <header>
-        <a href={href('home')}>Home</a>
-        <a href={href('members', { org: 'acme' })}>Acme</a>
+        <NavLink to="home">Home</NavLink>
+        <NavLink to="members" args={{ org: 'acme' }}>Acme</NavLink>
       </header>
       <main>{children}</main>
     </>
@@ -106,8 +103,8 @@ function TeamLayout({ params, children }) {
     <div class="team-shell">
       <h2>Team {params.org}</h2>
       <nav>
-        <a href={href('members', { org: params.org })}>Members</a>
-        <a href={href('settings', { org: params.org })}>Settings</a>
+        <NavLink to="members" args={{ org: params.org }}>Members</NavLink>
+        <NavLink to="settings" args={{ org: params.org }}>Settings</NavLink>
       </nav>
       <section>{children}</section>
     </div>
@@ -133,16 +130,15 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
-import { createRouter, href } from '@nav-router/solid';
+```jsx for="solid" title="routes.jsx"
+import { createRouter, NavLink } from '@nav-router/solid';
 
 function AppLayout(props) {
   return (
     <>
       <header>
-        <a href={href('home')}>Home</a>
-        <a href={href('members', { org: 'acme' })}>Acme</a>
+        <NavLink to="home">Home</NavLink>
+        <NavLink to="members" args={{ org: 'acme' }}>Acme</NavLink>
       </header>
       <main>{props.children}</main>
     </>
@@ -154,8 +150,8 @@ function TeamLayout(props) {
     <div class="team-shell">
       <h2>Team {props.params.org}</h2>
       <nav>
-        <a href={href('members', { org: props.params.org })}>Members</a>
-        <a href={href('settings', { org: props.params.org })}>Settings</a>
+        <NavLink to="members" args={{ org: props.params.org }}>Members</NavLink>
+        <NavLink to="settings" args={{ org: props.params.org }}>Settings</NavLink>
       </nav>
       <section>{props.children}</section>
     </div>
@@ -181,8 +177,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import { createRouter } from '@nav-router/vue';
 import AppLayout from './AppLayout.vue';
 import HomePage from './HomePage.vue';
@@ -209,8 +204,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import { createRouter } from '@nav-router/svelte';
 import AppLayout from './AppLayout.svelte';
 import HomePage from './HomePage.svelte';
@@ -237,21 +231,20 @@ export const router = createRouter({
 await router.start();
 ```
 
-Moving between `/teams/acme/members` and `/teams/acme/settings` keeps both shells mounted and swaps only the active child page. Scroll position and local component state in parent layouts remain intact.
+Switching between `/teams/acme/members` and `/teams/acme/settings` keeps both shells mounted. Only the active child view swaps, preserving scroll position and local layout state.
 
-Each view layer places the active child route inside a layout using its own outlet convention:
-
-- **Vanilla JS and Vue** render child markup into an unnamed `<slot></slot>` or `<slot />` element.
-- **React and Preact** pass the rendered child view on `children`, so context providers in a layout wrap nested pages directly.
-- **Solid** exposes `props.children` alongside fine-grained reactive `props.params` and `props.data` getters.
-- **Svelte 5** passes the child view as the `children` snippet prop for `{@render children?.()}`.
+:::details[Layout outlets across frameworks]
+- **Vanilla JS and Vue** render child views into an unnamed `<slot></slot>` or `<slot />` element.
+- **React and Preact** pass the active child view on `children`, so providers in a layout wrap nested pages directly.
+- **Solid** exposes `props.children` alongside reactive `props.params` and `props.data` getters.
+- **Svelte 5** passes a `children` snippet prop rendered with `{@render children?.()}`.
+:::
 
 ## Named slots
 
-A child route sometimes needs to place controls outside the main content column, such as filters in a sidebar or actions in a header. Add a named slot to the layout and declare `slots` on any route below it:
+Add a named outlet to a layout and declare `slots` on any child route. Use named slots for controls like sidebar filters or header actions:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { createRouter } from 'nav-router';
 import { IssueFilters, IssuesPage, ProjectsPage } from './views.js';
 
@@ -281,8 +274,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { createRouter } from '@nav-router/react';
 
 function WorkspaceLayout({ sidebar, children }) {
@@ -315,8 +307,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { createRouter } from '@nav-router/preact';
 
 function WorkspaceLayout({ sidebar, children }) {
@@ -349,8 +340,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { createRouter } from '@nav-router/solid';
 
 function WorkspaceLayout(props) {
@@ -383,8 +373,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import { createRouter } from '@nav-router/vue';
 import IssueFilters from './IssueFilters.vue';
 import IssuesPage from './IssuesPage.vue';
@@ -410,8 +399,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import { createRouter } from '@nav-router/svelte';
 import IssueFilters from './IssueFilters.svelte';
 import IssuesPage from './IssuesPage.svelte';
@@ -437,20 +425,14 @@ export const router = createRouter({
 });
 ```
 
-A named slot renders what the deepest active route assigns to it, and restores the parent's content when you leave that route:
+- **Child context** — a child route's `slots` view receives that child's `data` and `params`, even when rendered inside an ancestor layout.
+- **Defaults and overrides** — a section can set a default view in `slots` that child routes override while active. Leaving the child restores the section default.
+- **Clearing to fallback** — set `slots: { sidebar: null }` on a child route to restore the layout's fallback `<slot name="sidebar">` markup or `undefined` prop.
 
-- **Child route context** — a parent layout only sees `data` from its own route and above, whereas a `slots` view declared on a child route receives that child route's `data` and `params`.
-- **Section defaults and child overrides** — a section can set a default view in `slots`, and any child route can override that slot while active. Leaving the child restores the section's slot view.
-- **Clearing an inherited slot** — set `slots: { sidebar: null }` on a child route to empty a slot filled by an ancestor route.
-- **Fallback content** — when no active route fills a slot, `<slot name="sidebar">` in Vanilla JS or Vue shows its inner fallback markup. In React, Preact, Solid, and Svelte, the `sidebar` prop is `undefined` so your component can render fallback UI.
+:::details[Targeting an outer layout across nested sections]
+In component frameworks, a named slot renders in the nearest layout above the route that fills it. Give an outer route a default view in `slots` to anchor that slot to the outer layout, such as root breadcrumbs:
 
-:::for[react preact solid vue svelte]
-In component frameworks, a named slot renders in the nearest layout above the route that fills it. Giving an outer route a default view in `slots` anchors that slot to the outer layout instead.
-
-Breadcrumbs are a common case. Declare a default `crumbs` view on the root route so nested pages update the root breadcrumb bar across intermediate section layouts:
-
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { createRouter, href } from 'nav-router';
 import { HomePage, MemberCrumbs, MemberPage, RootLayout, TeamLayout, TeamPage } from './views.js';
 
@@ -476,8 +458,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { createRouter, NavLink } from '@nav-router/react';
 
 const RootLayout = ({ children, crumbs }) => (
@@ -518,9 +499,8 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
-import { createRouter, href } from '@nav-router/preact';
+```jsx for="preact" title="routes.jsx"
+import { createRouter, NavLink } from '@nav-router/preact';
 
 const RootLayout = ({ children, crumbs }) => (
   <>
@@ -534,7 +514,7 @@ const TeamLayout = ({ children }) => <section class="team">{children}</section>;
 export const router = createRouter({
   mount: '#app',
   layout: RootLayout,
-  slots: { crumbs: () => <a href={href('home')}>Home</a> },
+  slots: { crumbs: () => <NavLink to="home">Home</NavLink> },
   index: { name: 'home', view: () => <h1>Home</h1> },
   routes: {
     team: {
@@ -547,8 +527,8 @@ export const router = createRouter({
           slots: {
             crumbs: ({ params }) => (
               <>
-                <a href={href('home')}>Home</a> /{' '}
-                <a href={href('team', { org: params.org })}>{params.org}</a> / {params.id}
+                <NavLink to="home">Home</NavLink> /{' '}
+                <NavLink to="team" args={{ org: params.org }}>{params.org}</NavLink> / {params.id}
               </>
             ),
           },
@@ -560,9 +540,8 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
-import { createRouter, href } from '@nav-router/solid';
+```jsx for="solid" title="routes.jsx"
+import { createRouter, NavLink } from '@nav-router/solid';
 
 const RootLayout = (props) => (
   <>
@@ -576,7 +555,7 @@ const TeamLayout = (props) => <section class="team">{props.children}</section>;
 export const router = createRouter({
   mount: '#app',
   layout: RootLayout,
-  slots: { crumbs: () => <a href={href('home')}>Home</a> },
+  slots: { crumbs: () => <NavLink to="home">Home</NavLink> },
   index: { name: 'home', view: () => <h1>Home</h1> },
   routes: {
     team: {
@@ -589,8 +568,8 @@ export const router = createRouter({
           slots: {
             crumbs: (props) => (
               <>
-                <a href={href('home')}>Home</a> /{' '}
-                <a href={href('team', { org: props.params.org })}>{props.params.org}</a> / {props.params.id}
+                <NavLink to="home">Home</NavLink> /{' '}
+                <NavLink to="team" args={{ org: props.params.org }}>{props.params.org}</NavLink> / {props.params.id}
               </>
             ),
           },
@@ -602,8 +581,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import { createRouter } from '@nav-router/vue';
 import HomeCrumb from './HomeCrumb.vue';
 import HomePage from './HomePage.vue';
@@ -635,8 +613,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import { createRouter } from '@nav-router/svelte';
 import HomeCrumb from './HomeCrumb.svelte';
 import HomePage from './HomePage.svelte';
@@ -668,17 +645,14 @@ export const router = createRouter({
 });
 ```
 
-Without that root default, the member page would hand its breadcrumbs to `TeamLayout` instead of the root shell. Use a real fallback view rather than `null`, which only clears a slot filled higher up.
+Use a real fallback view on the outer route rather than `null`, which only clears a slot filled higher up.
 :::
 
 ## Scoping status views to a layout
 
-When a child page is loading, missing, forbidden, or throws an error, keeping surrounding navigation on screen gives people a clear way forward.
+Set app-wide `statusViews` on your router and override individual keys on any section. Loading, missing, forbidden, and error views then render inside that section's layout:
 
-Configure app-wide `statusViews` on [`createRouter()`](/api/router/#router), and override individual status views on any section to tailor feedback for that area of your app:
-
-```js for="core" label="Vanilla JS"
-// team/routes.js
+```js for="core" title="team/routes.js"
 import { router } from '../router.js';
 import { loadMember, loadTeam } from './data.js';
 import {
@@ -710,8 +684,7 @@ router.section({
 });
 ```
 
-```jsx for="react" label="React"
-// team/routes.jsx
+```jsx for="react" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { loadMember, loadTeam } from './data.js';
 import {
@@ -743,8 +716,7 @@ router.section({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// team/routes.jsx
+```jsx for="preact" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { loadMember, loadTeam } from './data.js';
 import {
@@ -776,8 +748,7 @@ router.section({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// team/routes.jsx
+```jsx for="solid" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { loadMember, loadTeam } from './data.js';
 import {
@@ -809,8 +780,7 @@ router.section({
 });
 ```
 
-```js for="vue" label="Vue"
-// team/routes.js
+```js for="vue" title="team/routes.js"
 import { router } from '../router.js';
 import { loadMember, loadTeam } from './data.js';
 import MemberNotFoundView from './MemberNotFoundView.vue';
@@ -840,8 +810,7 @@ router.section({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// team/routes.js
+```js for="svelte" title="team/routes.js"
 import { router } from '../router.js';
 import { loadMember, loadTeam } from './data.js';
 import MemberNotFoundView from './MemberNotFoundView.svelte';
@@ -871,6 +840,5 @@ router.section({
 });
 ```
 
-- **Parent layouts stay visible** — if `loadMember` returns `notFound()` or a child route fails a `permission` check, `TeamLayout` and your root layout remain rendered with data from `loadTeam` while the status view mounts inside `TeamLayout`.
-- **Unmatched URLs keep the root shell** — visiting a URL that matches no route still renders your root layout with root `statusViews.notFound` inside it.
-- **Inherited down the tree** — child routes inherit `statusViews` from their ancestors, so sections only specify the keys they customize. See [Loading states and errors](/guides/loading-states/) for loading timing and error recovery.
+- **Layouts stay mounted** — when `loadMember` returns `notFound()` or a child guard fails, `TeamLayout` stays rendered with `loadTeam` data while the status view mounts inside it.
+- **Inherited down the tree** — child routes inherit `statusViews` and override only what they customize. Unmatched URLs render root `statusViews.notFound` inside the root layout; see [Loading states and errors](/guides/loading-states/).

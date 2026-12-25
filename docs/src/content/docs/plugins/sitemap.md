@@ -9,9 +9,9 @@ updated: 2026-12-25
 
 ## Usage
 
-Import from `@nav-router/plugins/sitemap` to list your route tree in Node or build scripts without starting the router or requiring a DOM:
+Import the plugin in Node or build scripts to list your route tree without starting the router or requiring a DOM:
 
-```js for="core" label="routes.js"
+```js for="core" title="routes.js"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from 'nav-router';
 import { BillingView, HomeView, PostView, PricingView } from './views.js';
@@ -29,7 +29,7 @@ setRouter(router);
 const entries = sitemap();
 ```
 
-```jsx for="react" label="routes.jsx"
+```jsx for="react" title="routes.jsx"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from '@nav-router/react';
 import { BillingPage, HomePage, PostPage, PricingPage } from './pages.jsx';
@@ -47,7 +47,7 @@ setRouter(router);
 const entries = sitemap();
 ```
 
-```jsx for="preact" label="routes.jsx"
+```jsx for="preact" title="routes.jsx"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from '@nav-router/preact';
 import { BillingPage, HomePage, PostPage, PricingPage } from './pages.jsx';
@@ -65,7 +65,7 @@ setRouter(router);
 const entries = sitemap();
 ```
 
-```jsx for="solid" label="routes.jsx"
+```jsx for="solid" title="routes.jsx"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from '@nav-router/solid';
 import { BillingPage, HomePage, PostPage, PricingPage } from './pages.jsx';
@@ -83,7 +83,7 @@ setRouter(router);
 const entries = sitemap();
 ```
 
-```js for="vue" label="routes.js"
+```js for="vue" title="routes.js"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from '@nav-router/vue';
 import BillingPage from './BillingPage.vue';
@@ -104,7 +104,7 @@ setRouter(router);
 const entries = sitemap();
 ```
 
-```js for="svelte" label="routes.js"
+```js for="svelte" title="routes.js"
 import { sitemap } from '@nav-router/plugins/sitemap';
 import { createRouter, setRouter } from '@nav-router/svelte';
 import BillingPage from './BillingPage.svelte';
@@ -135,16 +135,7 @@ router.sitemap()
 sitemap()
 ```
 
-Walks the route tree in depth-first order and returns an entry object for each route. Import from `@nav-router/plugins/sitemap` to read the active router or call the method on any router instance.
-
-**Returns**
-
-```returns
-type: "object[]"
-description: One entry per route node in tree order, with `base` already prepended to each `path`.
-```
-
-Each entry includes:
+Walks the route tree in depth-first order and returns one entry per route node with `base` prepended to each path:
 
 ```params
 - name: name
@@ -152,7 +143,7 @@ Each entry includes:
   description: Route `name`, or `null` when unnamed.
 - name: path
   type: string
-  description: "Full path pattern with `base` prepended, such as `'/blog/:slug'`. Parameter segments stay unexpanded so your generator can fill them from data."
+  description: "Full path pattern with `base` prepended, such as `'/blog/:slug'`. Parameter segments remain unexpanded."
 - name: type
   type: "'index' | 'section' | 'route'"
   description: Kind of route node in the tree.

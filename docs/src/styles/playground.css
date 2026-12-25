@@ -59,7 +59,7 @@
   font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--text); white-space: nowrap; overflow: hidden;
 }
 .pg-host { color: var(--text-3); }
-.pg-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #0a0d14; }
+.pg-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: light-dark(#ffffff, #0a0d14); }
 .pg-status { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--text-3); font: 400 var(--fs-2xs)/var(--lh-2xs) var(--font-mono); }
 .pg-status.is-error { color: var(--danger); }
 @media (max-width: 900px) {

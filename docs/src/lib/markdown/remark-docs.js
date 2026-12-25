@@ -17,6 +17,8 @@
 
 import { parse as parseYaml } from 'yaml';
 
+import { dropdownInnerHtml, frameworkOptions } from '../dropdown.js';
+import { FALLBACK, FRAMEWORKS } from '../frameworks.js';
 import { localePath, LOCALES } from '../locales.js';
 import { esc, inline } from './inline.js';
 import { parseMeta } from './shiki-meta.js';
@@ -82,13 +84,73 @@ function codeBlock(node) {
   return el('div', { className: ['code'] }, [...head, node]);
 }
 
-// consecutive variant fences share one block: tabs, the fallback note, a copy button, and a .swap
-// so the block keeps the size of its largest variant
-function variantsBlock(nodes) {
+const LEADING_FILE_LINE_RE =
+  /^(?:\/\/|<!--)\s*([\w./-]+\.(?:[cm]?[jt]sx?|vue|svelte|html|css|json))\s*(?:-->)?[ \t]*\r?\n/;
+const LEADING_FILE_NOTE_RE = /^(\/\/\s*)([\w./-]+\.(?:[cm]?[jt]sx?|vue|svelte|html|css|json))\s+[—-]\s+(?=\S)/;
+
+function extractVariantFile(node) {
+  const meta = parseMeta(node.meta ?? '');
+  let commentFile = null;
+  const lineMatch = node.value.match(LEADING_FILE_LINE_RE);
+  if (lineMatch) {
+    commentFile = lineMatch[1];
+    node.value = node.value.slice(lineMatch[0].length);
+    if (/\{[\d,-]+\}/.test(node.meta ?? '')) {
+      node.meta = node.meta.replace(
+        /\{([\d,-]+)\}/g,
+        (_, spec) => `{${spec.replace(/\d+/g, (n) => Math.max(1, Number(n) - 1))}}`,
+      );
+    }
+  }
+  else {
+    const noteMatch = node.value.match(LEADING_FILE_NOTE_RE);
+    if (noteMatch) {
+      commentFile = noteMatch[2];
+      node.value = `${noteMatch[1]}${node.value.slice(noteMatch[0].length)}`;
+    }
+  }
+  const file = meta.title || (meta.label?.includes('.') ? meta.label : commentFile) || '';
+  if (file && !meta.file) {
+    node.meta = `${node.meta} file="${file.replace(/"/g, '')}"`;
+  }
+  return { file, forIds: (meta.for ?? '').split(/\s+/).filter(Boolean) };
+}
+
+// consecutive variant fences share one block: active filename on the left, fallback note, compact
+// framework dropdown and copy button on the right, and a .swap so the block keeps its largest size
+function variantsBlock(nodes, id) {
+  const infos = nodes.map((node) => ({ node, ...extractVariantFile(node) }));
+  const pickFor = (fw) => {
+    for (const candidate of [fw, ...(FALLBACK[fw] ?? []), 'core']) {
+      const hit = infos.find((info) => info.forIds.includes(candidate));
+      if (hit) { return hit; }
+    }
+    return infos[0];
+  };
+  const resolvedByNode = new Map(infos.map((info) => [info.node, []]));
+  const fileByFw = [];
+  for (const f of FRAMEWORKS) {
+    const hit = pickFor(f.id);
+    resolvedByNode.get(hit.node).push(f.id);
+    fileByFw.push([f.id, hit.file]);
+  }
+  for (const [node, fws] of resolvedByNode) {
+    if (fws.length) {
+      node.meta = `${node.meta} resolved="${fws.join(' ')}"`;
+    }
+  }
+  const hasAnyFile = fileByFw.some(([, f]) => f);
+  const fileChildren = hasAnyFile
+    ? fileByFw.map(([fw, f]) => el('span', { dataFw: fw }, f ? [{ type: 'text', value: f }] : []))
+    : [];
+  const pickerHtml = `<div class="code-fw dropdown dd-sm" data-framework-picker="sm">${
+    dropdownInnerHtml({ id, options: frameworkOptions('sm'), label: 'Framework', size: 'sm', ssr: true })
+  }</div>`;
   return el('div', { className: ['code'], dataVariants: '' }, [
     el('div', { className: ['code-head'] }, [
-      el('div', { role: 'tablist', ariaLabel: 'Code version', dataVariantTabs: '' }),
+      el('span', { className: hasAnyFile ? ['code-file', 'swap'] : ['code-file'], dataVariantFile: '' }, fileChildren),
       el('span', { className: ['code-note'], dataVariantNote: '' }),
+      html(pickerHtml),
       copyButton(),
     ]),
     el('div', { className: ['swap'] }, nodes),
@@ -97,7 +159,7 @@ function variantsBlock(nodes) {
 
 const isVariant = (n) => n?.type === 'code' && /\bfor="/.test(n.meta ?? '');
 
-function transformChildren(parent) {
+function transformChildren(parent, nextVariantId) {
   if (!parent.children) { return; }
   const out = [];
   for (let i = 0; i < parent.children.length; i++) {
@@ -105,7 +167,7 @@ function transformChildren(parent) {
     if (isVariant(node)) {
       const group = [node];
       while (isVariant(parent.children[i + 1])) { group.push(parent.children[++i]); }
-      out.push(variantsBlock(group));
+      out.push(variantsBlock(group, nextVariantId()));
       continue;
     }
     if (node.type === 'code') {
@@ -114,19 +176,19 @@ function transformChildren(parent) {
       else { out.push(codeBlock(node)); }
       continue;
     }
-    out.push(transformNode(node));
+    out.push(transformNode(node, nextVariantId));
   }
   parent.children = out;
 }
 
 /* ---------- directives ---------- */
 
-function transformNode(node) {
+function transformNode(node, nextVariantId) {
   if (node.type === 'containerDirective') {
     const label = node.children[0]?.data?.directiveLabel ? node.children.shift() : null;
     const fw = node.attributes?.for;
     const fwProp = fw ? { dataFwSlot: fw } : {};
-    transformChildren(node);
+    transformChildren(node, nextVariantId);
     if (node.name === 'for') {
       const slot = fw ?? (label ? label.children.map((c) => c.value ?? '').join('').trim() : '');
       return el('div', { className: ['fw-slot'], dataFwSlot: slot }, node.children);
@@ -154,7 +216,7 @@ function transformNode(node) {
   }
   // a heading ending in a kind pill: the space before the pill would end up in its id ('navigate-')
   if (node.type === 'heading') {
-    transformChildren(node);
+    transformChildren(node, nextVariantId);
     const last = node.children.at(-1);
     const before = node.children.at(-2);
     if (last?.data?.hProperties?.className?.includes('kind') && before?.type === 'text') {
@@ -171,7 +233,7 @@ function transformNode(node) {
       ? { type: 'paragraph', children: [{ type: 'text', value }] }
       : { type: 'text', value };
   }
-  transformChildren(node);
+  transformChildren(node, nextVariantId);
   return node;
 }
 
@@ -183,7 +245,8 @@ function localizeLinks(node, code) {
 
 export function remarkDocs() {
   return (tree, file) => {
-    transformChildren(tree);
+    let variantSeq = 0;
+    transformChildren(tree, () => `code-fw-${++variantSeq}`);
     const folder = file.path?.match(/content\/translations\/([^/]+)\//)?.[1];
     const locale = LOCALES.find((l) => l.path === folder);
     if (locale) { localizeLinks(tree, locale.code); }

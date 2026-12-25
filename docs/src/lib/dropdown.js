@@ -52,8 +52,9 @@ export const frameworkOptions = (size = 'md') =>
   }));
 
 export function frameworkPickerHtml({ id, label, size = 'md', className = '' }) {
-  const cls = [className, 'dropdown', size === 'lg' ? 'dd-lg' : ''].filter(Boolean).join(' ');
-  const attr = size === 'lg' ? 'data-framework-picker="lg"' : 'data-framework-picker';
+  const sizeClass = size === 'lg' ? 'dd-lg' : size === 'sm' ? 'dd-sm' : '';
+  const cls = [className, 'dropdown', sizeClass].filter(Boolean).join(' ');
+  const attr = size === 'md' ? 'data-framework-picker' : `data-framework-picker="${size}"`;
   return `<div class="${cls}" ${attr}>${
     dropdownInnerHtml({ id, options: frameworkOptions(size), label, size, ssr: true })
   }</div>`;

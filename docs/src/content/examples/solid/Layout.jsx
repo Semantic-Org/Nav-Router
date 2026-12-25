@@ -12,7 +12,6 @@ export const AppLayout = (props) => (
   </>
 );
 
-// Stays on screen while you go from member to member, and keeps its signals
 export const TeamLayout = (props) => {
   const [showRoles, setShowRoles] = createSignal(false);
 

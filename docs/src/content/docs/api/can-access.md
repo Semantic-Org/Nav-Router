@@ -13,10 +13,10 @@ updated: 2026-12-25
 canAccess(target, args?)
 ```
 
-Evaluates every permission guard from the root route down to `target` for the current user without navigating. All guards along the chain must allow entry, or the route must define no permission guards.
+Evaluates every permission guard from the root route down to the target route for the current user without navigating. Returns `true` when every guard along the chain allows entry or no guards are defined.
 
-- **Ancestor chain** — Checks parent section guards before the target route's own `permission`, matching navigation order.
-- **Permissions only** — Evaluates `permission` guards without running `redirect` rules or loading route data.
+- **Ancestor chain** — Checks parent section guards before the route's own `permission` guard, matching navigation order.
+- **Permissions only** — Skips `redirect` rules and route `data` loaders.
 
 **Parameters**
 
@@ -24,23 +24,23 @@ Evaluates every permission guard from the root route down to `target` for the cu
 - name: target
   type: "string | Route"
   required: true
-  description: Route name or [`Route`](/api/route/) instance to test. Unmatched route names evaluate to false.
+  description: Route name or [`Route`](/api/route/) instance to test. Unmatched route names return `false`.
 - name: args
   type: object
   default: "{}"
-  description: "Path parameters and query values merged with route defaults and passed to each guard. Omitted path parameters keep their placeholder segment in the guard's `url`."
+  description: "Path parameters and query values merged with route defaults and passed to each guard."
 ```
 
 **Returns**
 
 ```returns
 type: "boolean | Promise<boolean>"
-description: A synchronous boolean when every guard along the route is synchronous, or a Promise when any guard is async.
+description: A boolean when every guard along the route is synchronous, or a Promise when any guard is async.
 ```
 
 **Example**
 
-```js for="core" label="nav.js"
+```js for="core" title="nav.js"
 import { canAccess, href } from 'nav-router';
 
 // Given a `billing` route with:
@@ -57,7 +57,7 @@ export function SettingsNav({ org }) {
 }
 ```
 
-```jsx for="react" label="nav.jsx"
+```jsx for="react" title="nav.jsx"
 import { canAccess, href, useRouter } from '@nav-router/react';
 
 // Given a `billing` route with:
@@ -74,7 +74,7 @@ export function SettingsNav({ org }) {
 }
 ```
 
-```tsx for="solid" label="nav.tsx"
+```tsx for="solid" title="nav.tsx"
 import { canAccess, href } from '@nav-router/solid';
 import { Show } from 'solid-js';
 
@@ -94,5 +94,5 @@ export function SettingsNav(props: { org: string }) {
 :::
 
 :::warning[Async permission guards]
-An async guard causes `canAccess()` to return a Promise, which is always truthy in conditional checks. Resolve the current user in [`identity`](/api/router/#settings) so permission guards stay synchronous.
+An async guard returns a Promise, which is truthy in synchronous conditionals. Resolve the current user in [`identity`](/api/router/#settings) so permission guards stay synchronous.
 :::

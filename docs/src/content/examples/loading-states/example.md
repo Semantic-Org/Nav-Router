@@ -1,22 +1,18 @@
 ---
 title: Loading states
-description: Three routes load at three speeds, so you can watch `loadingDelay` and `loadingMin` decide what you see.
+description: 'Three routes load at different speeds to show how `loadingDelay` and `loadingMin` time the loading view.'
 tabs: [routes.js, app.js]
 try:
-  - 'Open **Fast**. The URL and the page change together, and no loading view shows: the data was ready before `loadingDelay` was over.'
-  - 'Open **Medium**. After 150ms the URL changes and the loading view shows, and at 400ms the report takes its place.'
-  - 'Open **Slow**, and press Back while it loads. You are on the page you came from.'
-  - "Add `loadingDelay: '500ms'` to `router({ … })` in `app.js` and open **Medium** again."
+  - 'Click **Fast** to see a response finish within `loadingDelay` so the URL and page swap together.'
+  - 'Click **Medium** to see the loading view appear after 200ms and hold for `loadingMin` before the report renders.'
+  - "Change `loadingDelay` to `'500ms'` in `app.js` and click **Medium** again."
 related:
   - { title: Router settings, href: /api/router/#settings }
 ---
 
-Each route's `data` waits a different time before it answers. The router's defaults decide what you
-see meanwhile:
-
 | Setting | Default | What it does |
 |---|---|---|
-| `loadingDelay` | `'150ms'` | How long after the click the loading view shows, when the page isn't ready by then. The URL changes with whichever comes first. |
-| `loadingMin` | `'200ms'` | Once the loading view shows, how long it stays, so it never flickers. |
+| `loadingDelay` | `200ms` | Wait after a click before showing `statusViews.loading`. The URL commits when data settles or this delay expires. |
+| `loadingMin` | `100ms` | Minimum time `statusViews.loading` stays visible once shown. |
 
-The loading view is `statusViews.loading`, shown in the page's place while the data is on its way.
+Responses ready within `loadingDelay` swap directly without flashing a loader; slower navigations cancel immediately if the user clicks elsewhere or presses Back.

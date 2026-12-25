@@ -1,12 +1,10 @@
-import { NavLink, useRouter } from '@nav-router/preact/signals';
+import { NavLink } from '@nav-router/preact/signals';
 import { useSignal } from '@preact/signals';
 
 export function AppLayout({ children }) {
-  const isLoading = useRouter((router) => Boolean(router.pending));
-
   return (
     <>
-      <nav class={isLoading ? 'menu is-loading' : 'menu'}>
+      <nav class='menu'>
         <NavLink to='home'>Home</NavLink>
         <NavLink to='team' args={{ org: 'acme' }}>Acme</NavLink>
         <NavLink to='team' args={{ org: 'globex' }}>Globex</NavLink>

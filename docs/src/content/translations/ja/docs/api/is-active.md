@@ -93,3 +93,11 @@ const NavLink = (props) => (
 - [`isCurrent()`](/api/is-active/#iscurrent): セクションではなく、ページそのものかどうか。
 - [`canAccess()`](/api/can-access/): ユーザーがルートを開けるかどうか。リンクを隠すときに使います。
 - [`href()`](/api/router/#href): ルートの URL。
+
+:::entry
+### `isCurrent()` :kind[function]
+
+```js signature
+isCurrent(target, args?): boolean
+```
+:::

@@ -9,9 +9,9 @@ updated: 2026-12-25
 
 ## Usage
 
-Import `@nav-router/plugins/view-transitions` before creating your router:
+Import the plugin before creating your router:
 
-```js for="core" label="app.js"
+```js for="core" title="app.js"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from 'nav-router';
 import { ProjectDetail, ProjectsList } from './views.js';
@@ -31,7 +31,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="react" label="app.jsx"
+```jsx for="react" title="app.jsx"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from '@nav-router/react';
 import { ProjectDetail, ProjectsList } from './views.jsx';
@@ -57,7 +57,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="preact" label="app.jsx"
+```jsx for="preact" title="app.jsx"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from '@nav-router/preact';
 import { ProjectDetail, ProjectsList } from './views.jsx';
@@ -83,7 +83,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="solid" label="app.jsx"
+```jsx for="solid" title="app.jsx"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from '@nav-router/solid';
 import { ProjectDetail, ProjectsList } from './views.jsx';
@@ -109,7 +109,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="vue" label="app.js"
+```js for="vue" title="app.js"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from '@nav-router/vue';
 import Layout from './Layout.vue';
@@ -128,7 +128,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="svelte" label="app.js"
+```js for="svelte" title="app.js"
 import '@nav-router/plugins/view-transitions';
 import { createRouter } from '@nav-router/svelte';
 import Layout from './Layout.svelte';
@@ -163,11 +163,11 @@ Browsers cross-fade the root document by default. Assign `view-transition-name` 
 }
 ```
 
-- **Settled renders only:** intermediate loading views swap without starting a transition, and the snapshot runs once the destination page is ready.
+- **Settled renders only:** loading views swap without starting a transition, and the snapshot runs once the destination page is ready.
 - **No duplicate animations:** skips the initial startup render and browser-animated swipe gestures.
-- **Automatic fallback:** renders normally in browsers that do not support View Transitions.
-- **Fast clicks skip in-flight animations:** starting a new navigation mid-animation calls `skipTransition()` immediately.
-- **Slow renders skip animation:** if rendering takes longer than 100 ms, the transition skips so the browser never freezes pointer input. Time spent in `data` happens before the transition begins.
+- **Graceful fallback:** renders normally in browsers without View Transitions support.
+- **Fast clicks skip animations:** starting a new navigation mid-animation calls `skipTransition()` immediately.
+- **Slow renders skip animations:** renders exceeding 100 ms skip the transition so pointer input stays responsive.
 
 ## Settings
 

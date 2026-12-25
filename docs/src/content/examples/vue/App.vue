@@ -5,7 +5,7 @@ import { router } from './router.js';
 </script>
 
 <template>
-  <nav :class="['menu', { 'is-loading': router.pending }]">
+  <nav class="menu">
     <NavLink to="home">Home</NavLink>
     <NavLink to="team" :args="{ org: 'acme' }">Acme</NavLink>
     <NavLink to="team" :args="{ org: 'globex' }">Globex</NavLink>

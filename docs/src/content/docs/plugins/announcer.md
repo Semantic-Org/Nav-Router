@@ -9,9 +9,9 @@ updated: 2026-12-25
 
 ## Usage
 
-Intercepted single-page navigations do not always trigger a browser page-load announcement, particularly in Safari with VoiceOver. Import `@nav-router/plugins/announcer` before creating your router to append a hidden live region on startup:
+Intercepted single-page navigations do not always trigger a browser page-load announcement, particularly in Safari with VoiceOver. Import the plugin before creating your router to append a hidden live region on startup:
 
-```js for="core" label="app.js"
+```js for="core" title="app.js"
 import '@nav-router/plugins/announcer';
 import { createRouter } from 'nav-router';
 
@@ -33,7 +33,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="react" label="app.jsx"
+```jsx for="react" title="app.jsx"
 import '@nav-router/plugins/announcer';
 import { createRouter } from '@nav-router/react';
 
@@ -55,7 +55,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="preact" label="app.jsx"
+```jsx for="preact" title="app.jsx"
 import '@nav-router/plugins/announcer';
 import { createRouter } from '@nav-router/preact';
 
@@ -77,7 +77,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```jsx for="solid" label="app.jsx"
+```jsx for="solid" title="app.jsx"
 import '@nav-router/plugins/announcer';
 import { createRouter } from '@nav-router/solid';
 
@@ -99,7 +99,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="vue" label="app.js"
+```js for="vue" title="app.js"
 import '@nav-router/plugins/announcer';
 import { createRouter } from '@nav-router/vue';
 import Billing from './Billing.vue';
@@ -123,7 +123,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-```js for="svelte" label="app.js"
+```js for="svelte" title="app.js"
 import '@nav-router/plugins/announcer';
 import { createRouter } from '@nav-router/svelte';
 import Billing from './Billing.svelte';
@@ -148,9 +148,9 @@ await router.start();
 ```
 
 - **Announces after settle:** speaks once navigation finishes so focus changes do not cut off the announcement.
-- **Includes page status:** prefixes access denied, not found, or error labels onto `page.title`, falling back to the URL pathname when untitled.
-- **Skips non-page updates:** stays quiet on the initial load, intermediate loading views, hash jumps, and same-title query changes.
-- **Cleans up on stop:** removes the live region element when `router.stop()` runs.
+- **Includes page status:** prefixes access denied, not found, or error labels onto `page.title`, falling back to the pathname when untitled.
+- **Skips non-page updates:** stays quiet on initial load, loading views, hash jumps, and same-title query updates.
+- **Cleans up on stop:** removes the live region when `router.stop()` runs.
 
 ## Settings
 
@@ -170,8 +170,6 @@ Pass `announcer` options when creating your router:
       type: "(page) => string"
       description: "Builds the announced text from `router.page`. Return `''` to skip announcing a render."
 ```
-
-Provide a custom formatter when your app follows a specific screen-reader phrasing:
 
 ```js title="app.js"
 const router = createRouter({

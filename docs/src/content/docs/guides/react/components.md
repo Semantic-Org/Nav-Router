@@ -1,12 +1,12 @@
 ---
 title: Components and hooks
-lede: This guide covers reading route data with `useView()`, active links, nested layouts with React Context, and live subscriptions.
+lede: "Read route data with `useView()` and connect React Context and live router state across layouts."
 updated: 2026-12-25
 ---
 
 ## Reading the page with useView
 
-Call [`useView()`](/api/react/#useview) with a route name to read `{ params, query, data }` in a page component or any nested child component without passing props down:
+Call [`useView()`](/api/react/#useview) with a route name to read parameters, query values, and loaded data in a page component or any nested child without threading props down:
 
 ```jsx title="MemberPage.jsx"
 import { useView } from '@nav-router/react';
@@ -33,7 +33,7 @@ export function MemberPage() {
 }
 ```
 
-Passing a parent section name such as `useView('team')` works inside every child page and slot beneath that section. While the next route loads, `useView()` continues returning the data for the page currently on screen.
+Passing an enclosing section name such as `'team'` works inside every child page and slot beneath that section. While the next route loads, `useView()` continues returning data for the page on screen.
 
 ## View and layout props
 
@@ -48,11 +48,11 @@ export function NotFoundView({ page }) {
 - **`children`:** the active child layout or page element inside a layout component.
 - **Named slot props:** an element for each filled slot such as `sidebar`, or `undefined` when empty.
 - **`page`:** the rendered page snapshot, including status, title, URL, and any thrown error.
-- **`route` and `signal`:** the active [`Route`](/api/route/) object and an abort signal that cancels when the route leaves.
+- **`route` and `signal`:** the active [`Route`](/api/route/) instance and an abort signal that cancels when the route leaves.
 
 ## Active links with NavLink
 
-Use [`<NavLink>`](/api/react/#navlink) for navigation menus that highlight the current page or section:
+Use [`<NavLink>`](/api/react/#navlink) for navigation menus that mark the active page or section:
 
 ```jsx title="Menu.jsx"
 import { NavLink } from '@nav-router/react';
@@ -67,11 +67,11 @@ export function Menu() {
 }
 ```
 
-An exact route match sets `aria-current="page"`, while an active parent section sets `aria-current="true"` so one CSS selector styles both states.
+Exact route matches set `aria-current="page"` while active parent sections set `aria-current="true"`, so `nav a[aria-current]` styles both states.
 
 ## Saving changes and signing out
 
-After saving a form mutation, call [`invalidate()`](/api/router/#invalidate) so active loaders fetch fresh data in place without resetting scroll position:
+After saving a mutation, call [`invalidate()`](/api/router/#invalidate) so active loaders refresh in place without resetting scroll position:
 
 ```jsx title="MemberForm.jsx"
 import { invalidate, useView } from '@nav-router/react';
@@ -102,13 +102,13 @@ export function MemberForm() {
 }
 ```
 
-Keying the form by `params.userId` mounts a fresh form for each member so unsaved input never carries over. See [Saving a form](/guides/saving-a-form/) for pending button state and server validation errors.
+Keying the form by `params.userId` mounts a fresh form for each member. See [Saving a form](/guides/saving-a-form/) for pending states and validation errors.
 
-Assigning `router.user = null` on sign-out re-runs permission guards on the active page and redirects protected routes to your sign-in page.
+Assigning `router.user = null` re-runs active permission guards and redirects protected pages to `signInRoute`.
 
 ## Layouts, slots, and React Context
 
-`@nav-router/react` mounts one React root and renders child views and [named slots](/guides/layouts-and-slots/) inside their parent layout tree:
+Child views and [named slots](/guides/layouts-and-slots/) render inside their parent layout tree within a single React root:
 
 ```jsx title="TeamLayout.jsx"
 import { createContext, useContext, useState } from 'react';
@@ -168,11 +168,11 @@ router.section({
 });
 ```
 
-Providers in a layout wrap every child view and named slot, so nested components can call `useTheme()` directly. Navigating between sibling pages updates `{children}` while the layout keeps its local state.
+Context providers in a layout wrap every child view and slot, and navigating between sibling routes updates `{children}` while preserving layout state.
 
 ## Reading router state with useRouter
 
-Components outside a page view, such as a global loading bar in your header, can subscribe to live router state with [`useRouter()`](/api/react/#userouter):
+Subscribe components outside a page view, such as a global loading indicator, to live router state with [`useRouter()`](/api/react/#userouter):
 
 ```jsx title="LoadingBadge.jsx"
 import { useRouter } from '@nav-router/react';
@@ -183,15 +183,15 @@ export function LoadingBadge() {
 }
 ```
 
-Pass a selector function that reads what the component needs from the router. The component re-renders only when the returned value changes.
+The component re-renders only when the value returned by your selector changes.
 
 :::tip[Returning flat objects]
-Selectors compare plain object keys and array items one level deep with `Object.is`, so returning `{ loading, canGoBack }` skips re-renders when neither field changed.
+Selectors compare plain object keys and array items one level deep with `Object.is`, so returning `{ loading, canGoBack }` skips re-renders when neither value changed.
 :::
 
 ### Binding a search input to the query
 
-Controlled React inputs reset to their bound value after every keystroke. Because page props wait for loaders to settle, bind search inputs to the pending or current URL and write changes with [`update()`](/api/update/):
+Because page props wait for loaders to settle, bind controlled inputs to the pending or current URL and push updates with [`update()`](/api/update/):
 
 ```jsx title="Search.jsx"
 import { update, useRouter } from '@nav-router/react';
@@ -208,12 +208,12 @@ export function Search() {
 }
 ```
 
-Reading `r.pending ?? r.current` reflects every keystroke immediately while route data reloads in the background.
+Reading `r.pending ?? r.current` reflects each keystroke immediately while route data reloads in the background.
 
 ## Per-view error isolation
 
-`@nav-router/react` wraps each rendered view and layout in its own error boundary so a failing page does not unmount your whole app:
+Each rendered view and layout mounts inside its own error boundary:
 
-- **Parent layouts stay mounted:** if a page throws while rendering, surrounding layouts and navigation links stay interactive.
-- **Central error reporting:** uncaught render errors forward to `router.onError` alongside the active route context.
-- **Automatic recovery:** clicking another link clears the failed outlet and renders the next route without reloading the browser.
+- **Parent layouts stay mounted:** if a page throws while rendering, surrounding layouts and links remain interactive.
+- **Central error reporting:** uncaught render errors forward to `router.onError` with the active route context.
+- **Recovery on navigation:** clicking another link clears the failed outlet and renders the next route.

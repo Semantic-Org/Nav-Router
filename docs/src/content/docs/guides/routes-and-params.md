@@ -1,15 +1,14 @@
 ---
 title: Routes and params
-lede: This guide covers how to match URL patterns across nested sections and coerce path or query parameters.
+lede: Match URL patterns across nested sections and coerce path or query parameters.
 updated: 2026-12-25
 ---
 
 ## Path patterns
 
-Map clean URLs to pages in your app using static paths, named parameters, optional segments, or a trailing catch-all:
+Match URLs with static segments, named parameters, optional segments, or a trailing catch-all:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { AboutPage, ArchivePage, FileViewer, PostPage, PricingPage } from './views.js';
 
 export const routes = {
@@ -21,8 +20,7 @@ export const routes = {
 };
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { AboutPage, ArchivePage, FileViewer, PostPage, PricingPage } from './views.jsx';
 
 export const routes = {
@@ -34,8 +32,7 @@ export const routes = {
 };
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { AboutPage, ArchivePage, FileViewer, PostPage, PricingPage } from './views.jsx';
 
 export const routes = {
@@ -47,8 +44,7 @@ export const routes = {
 };
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { AboutPage, ArchivePage, FileViewer, PostPage, PricingPage } from './views.jsx';
 
 export const routes = {
@@ -60,8 +56,7 @@ export const routes = {
 };
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import AboutPage from './AboutPage.vue';
 import ArchivePage from './ArchivePage.vue';
 import FileViewer from './FileViewer.vue';
@@ -77,8 +72,7 @@ export const routes = {
 };
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import AboutPage from './AboutPage.svelte';
 import ArchivePage from './ArchivePage.svelte';
 import FileViewer from './FileViewer.svelte';
@@ -94,19 +88,16 @@ export const routes = {
 };
 ```
 
-- **Static segments** — `/pricing` matches that exact segment text.
-- **Dynamic `:param` segments** — `/blog/:slug` matches any single segment, decodes URI escapes, and exposes the value on `params.slug`.
-- **Optional `:param?` segments** — match whether present or omitted, at the end of a path like `/blog/archive/:year?` or in the middle before a static segment like `/:lang?/about`, which matches both `/about` and `/en/about`. When omitted, the parameter is `undefined` unless a `default` is set, and [`href()`](/api/router/#href) leaves unset optional segments out of generated URLs.
-- **Trailing wildcard `*`** — appears only as the final segment and captures zero or more remaining segments joined by `'/'` on `params['*']`, such as `'docs/setup.md'` at `/files/docs/setup.md` or `''` at `/files`.
-
-Trailing slashes are normalized so `'/pricing/'` and `'/pricing'` resolve to the same route.
+- **Static** — `/pricing` matches that exact segment.
+- **Dynamic `:param`** — `/blog/:slug` decodes one segment onto `params.slug`.
+- **Optional `:param?`** — matches when present or omitted at the end of `/blog/archive/:year?` or in the middle of `/:lang?/about`. Unset segments resolve to `undefined` or their `default`, and [`href()`](/api/router/#href) omits them.
+- **Wildcard `*`** — captures zero or more trailing segments joined by `'/'` on `params['*']`, or `''` at `/files`.
 
 ## Grouping routes and index pages
 
-Related pages often share a layout, an access guard, or loaded data. Nest child routes under a parent section to share those options, and add `index` when the section's own URL should render an overview page:
+Nest related routes under a parent section to share a layout, guard, or data loader. Add `index` when the section URL itself should render an overview page:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { createRouter } from 'nav-router';
 import { MemberDetail, TeamLayout, TeamMembers, TeamOverview } from './views.js';
 
@@ -126,8 +117,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { createRouter, useView } from '@nav-router/react';
 import { TeamLayout, TeamMembers, TeamOverview } from './views.jsx';
 
@@ -152,8 +142,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { createRouter } from '@nav-router/preact';
 import { MemberDetail, TeamLayout, TeamMembers, TeamOverview } from './views.jsx';
 
@@ -173,8 +162,7 @@ export const router = createRouter({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { createRouter } from '@nav-router/solid';
 import { MemberDetail, TeamLayout, TeamMembers, TeamOverview } from './views.jsx';
 
@@ -194,8 +182,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import { createRouter } from '@nav-router/vue';
 import MemberDetail from './MemberDetail.vue';
 import TeamLayout from './TeamLayout.vue';
@@ -218,8 +205,7 @@ export const router = createRouter({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import { createRouter } from '@nav-router/svelte';
 import MemberDetail from './MemberDetail.svelte';
 import TeamLayout from './TeamLayout.svelte';
@@ -242,16 +228,15 @@ export const router = createRouter({
 });
 ```
 
-- **Full child paths** — child routes always declare their complete path starting with the parent prefix, such as `'/teams/:org/members/:id'` rather than `'members/:id'`. Every URL in your codebase stays searchable as one string, and omitting the parent prefix throws at startup.
-- **`index` routes** — a section with child `routes` is not a leaf page on its own. Adding `index` renders `TeamOverview` at `/teams/:org` inside `TeamLayout` and lets `href('team', { org: 'acme' })` resolve to `'/teams/acme'`.
-- **Object or array syntax** — `routes` accepts either a named map where each key sets the route's `name`, or an array of route objects.
+- **Full child paths** — write complete paths from the root like `'/teams/:org/members/:id'` so URLs stay searchable; omitting the parent prefix throws at startup.
+- **`index` routes** — renders at `/teams/:org` inside `TeamLayout` and lets `href('team', { org: 'acme' })` build `'/teams/acme'`.
+- **Map or array** — `routes` accepts a named object map or an array of route objects.
 
 ## Routes in files of their own
 
-Large apps do not have to keep every route in a single object literal. Methods like [`section()`](/api/router/#section) and [`route()`](/api/router/#route) register routes on an existing router so each feature folder can own its routes beside its views:
+Split large route trees across feature folders with [`section()`](/api/router/#section) and [`route()`](/api/router/#route):
 
-```js for="core" label="Vanilla JS"
-// router.js
+```js for="core" title="router.js"
 import { createRouter } from 'nav-router';
 import { AppLayout, HomePage } from './views.js';
 
@@ -263,8 +248,7 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-```jsx for="react" label="React"
-// router.jsx
+```jsx for="react" title="router.jsx"
 import { createRouter } from '@nav-router/react';
 import { AppLayout, HomePage } from './views.jsx';
 
@@ -276,8 +260,7 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-```jsx for="preact" label="Preact"
-// router.jsx
+```jsx for="preact" title="router.jsx"
 import { createRouter } from '@nav-router/preact';
 import { AppLayout, HomePage } from './views.jsx';
 
@@ -289,8 +272,7 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-```jsx for="solid" label="Solid"
-// router.jsx
+```jsx for="solid" title="router.jsx"
 import { createRouter } from '@nav-router/solid';
 import { AppLayout, HomePage } from './views.jsx';
 
@@ -302,8 +284,7 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-```js for="vue" label="Vue"
-// router.js
+```js for="vue" title="router.js"
 import { createRouter } from '@nav-router/vue';
 import AppLayout from './AppLayout.vue';
 import HomePage from './HomePage.vue';
@@ -316,8 +297,7 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-```js for="svelte" label="Svelte"
-// router.js
+```js for="svelte" title="router.js"
 import { createRouter } from '@nav-router/svelte';
 import AppLayout from './AppLayout.svelte';
 import HomePage from './HomePage.svelte';
@@ -330,10 +310,9 @@ export const router = createRouter({
 router.index({ name: 'home', path: '/', view: HomePage });
 ```
 
-Each feature module imports the shared router instance, attaches its section and child routes, and exports any `Route` handles that other modules link to:
+Each feature module attaches its routes to the shared router and exports any `Route` handles that other modules link to:
 
-```js for="core" label="Vanilla JS"
-// team/routes.js
+```js for="core" title="team/routes.js"
 import { router } from '../router.js';
 import { MemberPage, TeamLayout, TeamOverview } from './views.js';
 
@@ -352,8 +331,7 @@ export const member = team.route({
 });
 ```
 
-```jsx for="react" label="React"
-// team/routes.jsx
+```jsx for="react" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { MemberPage, TeamLayout, TeamOverview } from './views.jsx';
 
@@ -372,8 +350,7 @@ export const member = team.route({
 });
 ```
 
-```jsx for="preact" label="Preact"
-// team/routes.jsx
+```jsx for="preact" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { MemberPage, TeamLayout, TeamOverview } from './views.jsx';
 
@@ -392,8 +369,7 @@ export const member = team.route({
 });
 ```
 
-```jsx for="solid" label="Solid"
-// team/routes.jsx
+```jsx for="solid" title="team/routes.jsx"
 import { router } from '../router.jsx';
 import { MemberPage, TeamLayout, TeamOverview } from './views.jsx';
 
@@ -412,8 +388,7 @@ export const member = team.route({
 });
 ```
 
-```js for="vue" label="Vue"
-// team/routes.js
+```js for="vue" title="team/routes.js"
 import { router } from '../router.js';
 import MemberPage from './MemberPage.vue';
 import TeamLayout from './TeamLayout.vue';
@@ -434,8 +409,7 @@ export const member = team.route({
 });
 ```
 
-```js for="svelte" label="Svelte"
-// team/routes.js
+```js for="svelte" title="team/routes.js"
 import { router } from '../router.js';
 import MemberPage from './MemberPage.svelte';
 import TeamLayout from './TeamLayout.svelte';
@@ -456,7 +430,7 @@ export const member = team.route({
 });
 ```
 
-Import your feature route files in your entry module before calling `router.start()` so the full tree is registered at startup:
+Import feature route files before calling `router.start()`. Pass an exported `Route` handle to `href()` for TypeScript checks across split files:
 
 ```js title="app.js"
 import { href } from 'nav-router';
@@ -468,16 +442,11 @@ await router.start();
 href(member, { org: 'acme', id: 'ada' }); // '/team/acme/members/ada'
 ```
 
-:::tip[Type-safe modular routes]
-Pass an exported `Route` object directly to helpers like `href(member, args)` so TypeScript checks parameters across split route files.
-:::
-
 ## Typed params and query specs
 
-URL segments and query strings arrive from the browser as raw text. Declare `params` and `query` specs on a route to coerce types, validate values, and fill in defaults before your loaders and views run:
+Declare `params` and `query` specs on a route to coerce raw URL strings, validate values, and apply defaults before loaders or views run:
 
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { IssuesList } from './views.js';
 
 export const issuesRoute = {
@@ -490,6 +459,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -497,8 +467,7 @@ export const issuesRoute = {
 };
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { IssuesList } from './views.jsx';
 
 export const issuesRoute = {
@@ -511,6 +480,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -518,8 +488,7 @@ export const issuesRoute = {
 };
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { IssuesList } from './views.jsx';
 
 export const issuesRoute = {
@@ -532,6 +501,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -539,8 +509,7 @@ export const issuesRoute = {
 };
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { IssuesList } from './views.jsx';
 
 export const issuesRoute = {
@@ -553,6 +522,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -560,8 +530,7 @@ export const issuesRoute = {
 };
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import IssuesList from './IssuesList.vue';
 
 export const issuesRoute = {
@@ -574,6 +543,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -581,8 +551,7 @@ export const issuesRoute = {
 };
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import IssuesList from './IssuesList.svelte';
 
 export const issuesRoute = {
@@ -595,6 +564,7 @@ export const issuesRoute = {
     status: { default: 'open', allowed: ['open', 'closed', 'all'] },
     page: { type: Number, default: 1, validator: (n) => Number.isInteger(n) && n >= 1 },
     tags: [String],
+    assignees: [Number],
     archived: false,
     since: Date,
   },
@@ -602,35 +572,22 @@ export const issuesRoute = {
 };
 ```
 
-Each declared key accepts a constructor, a default value, a list spec, or a full configuration object:
+- **Constructors** — `String`, `Number`, `Boolean`, or `Date` coerces raw text like `'42'` or ISO dates.
+- **Defaults** — a literal like `archived: false` sets `default` and infers its type.
+- **Repeated keys** — `[String]` or `[Number]` collects repeated query keys like `?tags=ui&tags=bug` into an array and defaults to `[]`.
+- **Spec objects** — set `type`, `default`, `allowed`, and `validator(value)`, or `load: false` to [skip re-running `data`](/guides/loading-data/#when-data-re-runs).
 
-- **Type constructor** — `String`, `Number`, `Boolean`, or `Date` coerces raw text, turning `'42'` into `42` and ISO-8601 strings into `Date` instances.
-- **Default shorthand** — passing a literal value such as `archived: false` or `page: 1` sets `default` and infers its type.
-- **Spec object** — configure `type`, `default`, `allowed`, and `validator(value)`. On `query` keys, add `load: false` when changing a view-only parameter should [skip re-running `data`](/guides/loading-data/#when-data-re-runs).
-- **Array query parameters** — wrap a constructor or default array in brackets such as `query: { tags: [String] }` so repeated keys like `?tags=ui&tags=bug` parse to `['ui', 'bug']` and default to `[]` when omitted.
-
-Child routes inherit parameter and query specs from parent sections. Boolean query keys accept bare flags like `?archived`, and [`href()`](/api/router/#href) omits values equal to their default so generated URLs stay clean.
-
-Undeclared query keys still pass through on `query` as strings. Try typed filters live in the [Query params](/examples/query-params/) playground.
+Child routes inherit parent specs, and undeclared query keys pass through as strings. [`href()`](/api/router/#href) omits default values and writes true booleans as `?archived`; try it in the [Query params](/examples/query-params/) playground.
 
 :::note[Invalid params vs. invalid query values]
-A path parameter that fails conversion or validation rejects the route match so another route or `notFound` view can handle the URL. An invalid query value keeps the route matched and falls back to its declared default.
+An invalid path parameter rejects the route match so another route or `notFound` view can handle the URL. An invalid query value keeps the match and falls back to its declared default.
 :::
 
 ## Match priority
 
-When several routes could match the same URL, the router compares them segment by segment from left to right rather than relying on registration order. At the first segment where two candidates differ, the more specific rule wins:
+Routes compare segment by segment from left to right regardless of registration order. Static and typed segments outrank plain parameters at the same depth:
 
-1. **Static segment** — `/teams/new`
-2. **`allowed` parameter** — `:tab` with `allowed: ['members', 'billing']`
-3. **Typed or validated parameter** — `:id` with `Number` or `validator`
-4. **Plain `:param` segment** — `:slug`
-5. **Wildcard `*`** — `/files/*`, with an omitted `:param?` or empty `*` ranking last
-
-Because typed parameters outrank plain dynamic segments, sibling routes can share the same path depth without ambiguity:
-
-```js for="core" label="Vanilla JS"
-// routes.js
+```js for="core" title="routes.js"
 import { CreateTeam, TeamById, TeamBySlug } from './views.js';
 
 export const routes = {
@@ -640,8 +597,7 @@ export const routes = {
 };
 ```
 
-```jsx for="react" label="React"
-// routes.jsx
+```jsx for="react" title="routes.jsx"
 import { CreateTeam, TeamById, TeamBySlug } from './views.jsx';
 
 export const routes = {
@@ -651,8 +607,7 @@ export const routes = {
 };
 ```
 
-```jsx for="preact" label="Preact"
-// routes.jsx
+```jsx for="preact" title="routes.jsx"
 import { CreateTeam, TeamById, TeamBySlug } from './views.jsx';
 
 export const routes = {
@@ -662,8 +617,7 @@ export const routes = {
 };
 ```
 
-```jsx for="solid" label="Solid"
-// routes.jsx
+```jsx for="solid" title="routes.jsx"
 import { CreateTeam, TeamById, TeamBySlug } from './views.jsx';
 
 export const routes = {
@@ -673,8 +627,7 @@ export const routes = {
 };
 ```
 
-```js for="vue" label="Vue"
-// routes.js
+```js for="vue" title="routes.js"
 import CreateTeam from './CreateTeam.vue';
 import TeamById from './TeamById.vue';
 import TeamBySlug from './TeamBySlug.vue';
@@ -686,8 +639,7 @@ export const routes = {
 };
 ```
 
-```js for="svelte" label="Svelte"
-// routes.js
+```js for="svelte" title="routes.js"
 import CreateTeam from './CreateTeam.svelte';
 import TeamById from './TeamById.svelte';
 import TeamBySlug from './TeamBySlug.svelte';
@@ -699,143 +651,43 @@ export const routes = {
 };
 ```
 
-Visiting `/teams/new` matches the static route, `/teams/42` matches the numeric route, and `/teams/acme` falls through to the slug route. Ties with identical specificity at every segment go to the route registered first.
+Visiting `/teams/new` matches the static route, `/teams/42` matches the numeric route, and `/teams/acme` falls through to the slug route.
+
+:::details[Segment ranking rules]
+At the first segment where two candidate routes differ, the higher-ranked rule wins:
+
+1. **Static segment** — `/teams/new`
+2. **Allowed list** — `:tab` with `allowed: ['members', 'billing']`
+3. **Typed or validated parameter** — `:id` with `Number` or `validator`
+4. **Plain parameter** — `:slug`
+5. **Wildcard or omitted optional** — `/files/*`, with an omitted `:param?` or empty `*` last
+
+Routes with identical specificity at every segment resolve in registration order.
+:::
 
 ## Testing routes in Node
 
-You can verify URL matching, link generation, and permission rules in a fast Node test suite without launching a browser:
-
-```js for="core" label="Vanilla JS"
-// routes.js
-import { AdminPage, HomePage, MemberPage } from './views.js';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
-
-```jsx for="react" label="React"
-// routes.jsx
-import { AdminPage, HomePage, MemberPage } from './views.jsx';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
-
-```jsx for="preact" label="Preact"
-// routes.jsx
-import { AdminPage, HomePage, MemberPage } from './views.jsx';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
-
-```jsx for="solid" label="Solid"
-// routes.jsx
-import { AdminPage, HomePage, MemberPage } from './views.jsx';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
-
-```js for="vue" label="Vue"
-// routes.js
-import AdminPage from './AdminPage.vue';
-import HomePage from './HomePage.vue';
-import MemberPage from './MemberPage.vue';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
-
-```js for="svelte" label="Svelte"
-// routes.js
-import AdminPage from './AdminPage.svelte';
-import HomePage from './HomePage.svelte';
-import MemberPage from './MemberPage.svelte';
-
-export const routes = {
-  home: { path: '/', view: HomePage },
-  member: {
-    path: '/members/:id',
-    params: { id: Number },
-    query: { tab: 'profile' },
-    view: MemberPage,
-  },
-  admin: {
-    path: '/admin',
-    permission: ({ user }) => user?.role === 'admin',
-    view: AdminPage,
-  },
-};
-```
+Test matching, link generation, and guards in Node without a browser by binding an instance with `setRouter()`:
 
 ```js title="routes.test.js"
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canAccess, createRouter, href, setRouter } from 'nav-router';
-import { routes } from './routes.js';
 
-const router = createRouter({ routes });
+const router = createRouter({
+  routes: {
+    home: { path: '/' },
+    member: {
+      path: '/members/:id',
+      params: { id: Number },
+      query: { tab: 'profile' },
+    },
+    admin: {
+      path: '/admin',
+      permission: ({ user }) => user?.role === 'admin',
+    },
+  },
+});
 setRouter(router);
 
 test('matches routes and coerces parameters', () => {
@@ -858,6 +710,4 @@ test('checks permission guards against the current user', () => {
 });
 ```
 
-Calling `setRouter(router)` connects imported helpers to your test instance without starting browser listeners. Await `canAccess()` whenever a route along the matched branch uses an async guard.
-
-For full click and history tests, see [Testing](/guides/react/testing/), or continue to [Loading data](/guides/loading-data/) to fetch records with parsed parameters.
+Await `canAccess()` when a matched route uses an async guard. See [Testing](/guides/react/testing/) for DOM tests, or continue to [Loading data](/guides/loading-data/).

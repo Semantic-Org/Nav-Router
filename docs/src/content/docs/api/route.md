@@ -14,26 +14,9 @@ route(options?, parent?)
 new Route(options?, parent?, router?)
 ```
 
-Creates a standalone route node from [route options](/api/route-options/). Most apps declare routes through [`createRouter()`](/api/router/#router) or [`router.route()`](/api/router/#route), which attach each node to the router automatically.
+Creates a standalone route node from [route options](/api/route-options/). Most apps declare routes in [createRouter()](/api/router/#router) or [router.route()](/api/router/#route) rather than instantiating `Route` directly.
 
-Pass a `Route` instance anywhere a route target is accepted, including [`navigate()`](/api/router/#navigate) and URL or matching helpers.
-
-**Parameters**
-
-```params
-- name: options
-  type: object
-  default: "{}"
-  description: "[Route options](/api/route-options/) for this node."
-- name: parent
-  type: "Route | null"
-  default: "null"
-  description: Parent `Route` in the route tree.
-- name: router
-  type: "Router | null"
-  default: "parent?.router ?? null"
-  description: Owning [`Router`](/api/router/) instance when calling the constructor directly.
-```
+Pass a `Route` instance anywhere a route target is accepted. When adding routes dynamically after `createRouter()`, pass the returned route reference to [href()](/api/router/#href) or [navigate()](/api/router/#navigate) so TypeScript checks its parameters.
 :::
 
 ## Properties
@@ -54,7 +37,7 @@ Pass a `Route` instance anywhere a route target is accepted, including [`navigat
 | `isSection` | `boolean` | `true` on section nodes created via `section()` or nested `routes`. |
 | `isIndex` | `boolean` | `true` on index routes created via `index` or `index()`. |
 
-All [route options](/api/route-options/) passed to a route, including custom plugin fields like `meta`, are copied directly onto the instance.
+All [route options](/api/route-options/) passed to a route, including custom plugin fields like `meta`, are copied onto the instance.
 
 ## Child routes
 
@@ -65,7 +48,7 @@ All [route options](/api/route-options/) passed to a route, including custom plu
 route.index(options?)
 ```
 
-Defines the index leaf route for `route.path` from [route options](/api/route-options/), stores it on `route.indexRoute`, and returns the new route.
+Defines the index leaf route for this node's path from [route options](/api/route-options/), stores it on `indexRoute`, and returns the new route.
 :::
 
 :::entry
@@ -75,7 +58,7 @@ Defines the index leaf route for `route.path` from [route options](/api/route-op
 route.section(options?)
 ```
 
-Adds a child section for sharing a path prefix, layout, guard, or `data` loader across nested routes, returning the new section route.
+Adds a child section for sharing a path prefix, layout, guard, or data loader across nested routes, returning the new section route.
 :::
 
 :::entry
@@ -85,7 +68,7 @@ Adds a child section for sharing a path prefix, layout, guard, or `data` loader 
 route.route(options?)
 ```
 
-Adds a leaf child route from [route options](/api/route-options/) and returns the new `Route`. Nested paths must start with `route.path`:
+Adds a leaf child route from [route options](/api/route-options/) and returns the new `Route`. Nested paths must start with the parent route's path:
 
 ```js
 const team = app.section({ path: '/teams/:org', layout: TeamLayout });
@@ -111,7 +94,7 @@ href(member, { org: 'acme', id: 42 });
 route.timeout(fn, ms)
 ```
 
-Schedules `setTimeout(fn, ms)` and clears it if the route deactivates before it fires. Returns the timer ID.
+Schedules a timeout and clears it if the route deactivates before firing. Returns the timer ID.
 :::
 
 :::entry
@@ -121,5 +104,5 @@ Schedules `setTimeout(fn, ms)` and clears it if the route deactivates before it 
 route.interval(fn, ms)
 ```
 
-Schedules `setInterval(fn, ms)` and clears it when the route deactivates. Returns the timer ID.
+Schedules an interval that clears when the route deactivates. Returns the timer ID.
 :::

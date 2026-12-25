@@ -93,3 +93,11 @@ const NavLink = (props) => (
 - [`isCurrent()`](/api/is-active/#iscurrent): الصفحة نفسها، لا أقسامها.
 - [`canAccess()`](/api/can-access/): هل يحق للمستخدم فتح المسار، لإخفاء الروابط.
 - [`href()`](/api/router/#href): عنوان URL لمسار ما.
+
+:::entry
+### `isCurrent()` :kind[function]
+
+```js signature
+isCurrent(target, args?): boolean
+```
+:::

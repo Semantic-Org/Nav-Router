@@ -9,7 +9,7 @@ updated: 2026-12-25
 
 ## Usage
 
-Import `@nav-router/plugins/timeline` before creating your router, then record a profile in the browser DevTools Performance panel while navigating through your app:
+Import the plugin before creating your router, then record a profile in the browser DevTools Performance panel while navigating:
 
 ```js title="app.js"
 import '@nav-router/plugins/timeline';
@@ -23,7 +23,7 @@ export const router = createRouter({
 await router.start();
 ```
 
-To omit the plugin from production bundles altogether, import it dynamically in development before calling `createRouter()`:
+To omit the plugin from production bundles, import it conditionally in development before calling `createRouter()`:
 
 ```js title="app.js"
 import { createRouter } from 'nav-router';
@@ -38,11 +38,11 @@ await router.start();
 
 ## Tracks and spans
 
-Traces appear under a dedicated DevTools track group named `router` with two tracks:
+Traces appear under a DevTools track group named `router` with two tracks:
 
-- **`navigation` track:** marks intercepted navigations and measures initial startup and each route transition through completion.
+- **`navigation` track:** marks intercepted navigations and measures startup and each transition through completion.
 - **`cascade` track:** breaks each navigation down by phase:
-  - **`router:guards`:** redirect and permission checks along with their outcome.
+  - **`router:guards`:** redirect and permission checks with their outcome.
   - **`router:data`:** route loaders and lazy view imports.
   - **`router:render`:** DOM or framework component rendering.
   - **`router:recompute`:** in-place reactive data updates.

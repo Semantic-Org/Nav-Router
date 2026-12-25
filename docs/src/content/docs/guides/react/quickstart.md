@@ -1,19 +1,17 @@
 ---
 title: Quickstart
-lede: This guide walks through installing `@nav-router/react` and rendering your first layout and page routes.
+lede: "Install `@nav-router/react` and render your first layout and page routes."
 updated: 2026-12-25
 ---
 
-`@nav-router/react` renders your routes as React 18 and 19 components inside a standard React root.
-
 :::steps
-1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/react` alongside React 18 or later:
+1. **Install the packages** alongside React 18 or later:
 
    ```sh
    npm install nav-router @nav-router/react
    ```
 
-2. **Write a root layout.** Layouts are React components that render `{children}` where the active page belongs. Use [`<NavLink>`](/api/react/#navlink) for menu items that mark the active route:
+2. **Write a root layout.** Render `{children}` where the active page mounts, and use [`<NavLink>`](/api/react/#navlink) for menu items that mark the active route:
 
    ```jsx title="src/Layout.jsx"
    import { NavLink } from '@nav-router/react';
@@ -33,9 +31,9 @@ updated: 2026-12-25
    }
    ```
 
-   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
+   For regular content links, render standard anchors built with [`href()`](/api/router/#href).
 
-3. **Write your page components.** Call [`useView()`](/api/react/#useview) with a route name to read parameters, query values, and loaded data in a page or any child component:
+3. **Write your page components.** Read route parameters, query values, and loaded data with [`useView()`](/api/react/#useview) or directly from component props:
 
    ```jsx title="src/pages.jsx"
    import { useView } from '@nav-router/react';
@@ -56,8 +54,6 @@ updated: 2026-12-25
    }
    ```
 
-   Route components also receive those values as props when you prefer reading from component arguments directly.
-
 4. **Create and mount the router.** Export your route tree from [`createRouter()`](/api/react/#router) and render [`<RouterView>`](/api/react/#routerview) inside your React root:
 
    ```jsx title="src/routes.jsx"
@@ -69,10 +65,7 @@ updated: 2026-12-25
 
    export const router = createRouter({
      layout: AppLayout,
-     index: {
-       name: 'home',
-       view: Home,
-     },
+     index: { name: 'home', view: Home },
      routes: {
        member: {
          path: '/people/:userId',
@@ -96,9 +89,7 @@ updated: 2026-12-25
    );
    ```
 
-   Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
-
-   If you do not need custom root providers, pass `mount: '#root'` when creating the router and call `router.start()` to mount directly without a wrapper file.
+   Mounting `<RouterView>` starts the router, and route [data loaders](/guides/loading-data/) can be async. Without custom root providers, set `mount: '#root'` on the router and call `router.start()` directly.
 :::
 
 Try this setup live in the [React example](/examples/react/).
@@ -106,5 +97,5 @@ Try this setup live in the [React example](/examples/react/).
 ## Next steps
 
 - **[Components and hooks](/guides/react/components/):** read route data with `useView()`, share React Context across layouts, and subscribe with `useRouter()`.
-- **[Testing](/guides/react/testing/):** test components and routes in Vitest or in a real browser.
+- **[Testing](/guides/react/testing/):** test components and routes in Vitest or plain Node.
 - **[React API reference](/api/react/):** reference for `createRouter()`, `useView()`, and `<NavLink>`.

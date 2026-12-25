@@ -22,11 +22,15 @@ const frameworkIds = FRAMEWORKS.map((f) => f.id);
 const fwHeadCss = FRAMEWORKS.map((f) =>
   `:root[data-framework="${f.id}"] [data-fw-slot]:not([data-fw-slot~="${f.id}"]) { display: none; }\n`
   + `:root[data-framework="${f.id}"] [data-framework-picker]:not([data-hydrated]) .dd-face:not([data-v="${f.id}"]) { visibility: hidden; }\n`
-  + `:root[data-framework="${f.id}"] [data-install-cmds]:not([data-hydrated]) code:not([data-fw="${f.id}"]) { visibility: hidden; }`
+  + `:root[data-framework="${f.id}"] [data-install-cmds]:not([data-hydrated]) code:not([data-fw="${f.id}"]) { visibility: hidden; }\n`
+  + `:root[data-framework="${f.id}"] [data-variants]:not([data-hydrated]) pre:not([data-resolved~="${f.id}"]) { visibility: hidden; }\n`
+  + `:root[data-framework="${f.id}"] [data-variants]:not([data-hydrated]) [data-variant-file] > :not([data-fw="${f.id}"]) { visibility: hidden; }`
 ).join('\n')
   + `\n:root:not([data-framework]) [data-fw-slot]:not([data-fw-slot~="${FRAMEWORKS[0].id}"]) { display: none; }`
   + `\n:root:not([data-framework]) [data-framework-picker]:not([data-hydrated]) .dd-face:not([data-v="${FRAMEWORKS[0].id}"]) { visibility: hidden; }`
-  + `\n:root:not([data-framework]) [data-install-cmds]:not([data-hydrated]) code:not([data-fw="${FRAMEWORKS[0].id}"]) { visibility: hidden; }`;
+  + `\n:root:not([data-framework]) [data-install-cmds]:not([data-hydrated]) code:not([data-fw="${FRAMEWORKS[0].id}"]) { visibility: hidden; }`
+  + `\n:root:not([data-framework]) [data-variants]:not([data-hydrated]) pre:not([data-resolved~="${FRAMEWORKS[0].id}"]) { visibility: hidden; }`
+  + `\n:root:not([data-framework]) [data-variants]:not([data-hydrated]) [data-variant-file] > :not([data-fw="${FRAMEWORKS[0].id}"]) { visibility: hidden; }`;
 // the page's share card, rendered at build by pages/og/[...slug].png.js; a translated page uses the
 // english page's card until cards are made per language
 const path = unlocalized(Astro.url.pathname);

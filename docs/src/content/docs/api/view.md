@@ -18,7 +18,7 @@ class CustomView extends View {
 }
 ```
 
-Base adapter class for rendering a route's views and layouts onto the page. Plain JavaScript apps use [`DomView`](#domview) by default, while framework integrations assign their own subclass to `Router.View`.
+Base adapter for rendering route views and layouts onto the page. Plain JavaScript apps use [DomView](#domview) by default, while framework packages assign their own subclass to `Router.View`.
 :::
 
 :::entry
@@ -28,10 +28,10 @@ Base adapter class for rendering a route's views and layouts onto the page. Plai
 static place = 'anchor' // 'anchor' | 'element'
 ```
 
-Controls how the adapter prepares the DOM container returned by `findSlot()`:
+Controls how the adapter prepares the container returned by [findSlot()](#findslot):
 
 - **`'anchor'`** — Default mode. Inserts paired boundary nodes inside `target` and passes the closing node to `create()`, leaving sibling nodes untouched.
-- **`'element'`** — Hands `target` directly to `create()` without boundary nodes so a framework root can own the container.
+- **`'element'`** — Passes `target` directly to `create()` without boundary nodes so a framework root owns the container.
 :::
 
 ## Properties
@@ -107,7 +107,7 @@ Unmounts the view when its route leaves the page or swaps views. Dispose any fra
 view.findSlot()
 ```
 
-Locates the container this view mounts into. Returns the root `mount` element, or searches ancestor layouts and open shadow roots for a matching `<slot>` element. Override this method when your framework passes slots as component props.
+Locates the container this view mounts into, returning the root mount element or searching ancestor layouts and open shadow roots for a matching `<slot>`. Override this method when your framework passes slots as component props.
 :::
 
 ## Built-in DOM view
@@ -119,11 +119,9 @@ Locates the container this view mounts into. Returns the root `mount` element, o
 Router.View // DomView in browsers, null when document is undefined
 ```
 
-Default browser view adapter assigned to `Router.View`. Renders an HTML string, DOM node, fragment, or function returning markup, and projects nested views into `<slot>` elements across light and shadow DOM.
+Default browser view adapter. Renders an HTML string, `<template>` element, DOM node, fragment, or function returning markup, and projects nested views into `<slot>` elements across light and shadow DOM.
 
-Re-renders in place on updates and restores focus and text selection when the focused control has an `id`.
-
-**Example**
+Passing a `<template>` element clones its content on each render, leaving the template in the document. Updates re-render in place and restore focus and text selection on controls with an `id`.
 
 ```js
 import { createRouter, href } from 'nav-router';
@@ -141,7 +139,7 @@ const app = createRouter({
       slots: {
         sidebar: ({ params }) => `<nav><a href="${href('team', { org: params.org })}">${params.org}</a></nav>`,
       },
-      view: ({ params }) => `<h1>Team ${params.org}</h1>`,
+      view: document.querySelector('#team-template'),
     },
   ],
 });

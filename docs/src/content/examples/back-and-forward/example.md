@@ -1,15 +1,15 @@
 ---
 title: Back and forward
-description: Two pages count how many times their data loaded. One loads again when you come back to it, and the other keeps what it had.
+description: 'Compare fresh data reloading on history traversal with cached route data using `cache: true`.'
 tabs: [routes.js, app.js]
 try:
-  - 'Open **Reports**, then **News**. Each says its data loaded once.'
-  - 'Press back. **Reports** still says 1, because its route says `cache: true`.'
-  - 'Press forward. **News** says 2, since it loaded again.'
+  - 'Click **Reports** and **News** so each page loads its data for the first time.'
+  - 'Press **Back** in the preview bar to see **Reports** reuse its cached load count of 1.'
+  - 'Press **Forward** to see **News** run its loader again and increment to 2.'
 related:
   - { title: Loading data, href: /guides/loading-data/ }
 ---
 
-A page that somebody left loads its data again when they come back to it, by a link or with Back, so
-they never look at yesterday's list. A route with `cache: true` keeps what it loaded instead, and is
-there at once, until its params, its query or the user is another one.
+Navigating to a route runs its `data` loader again by default, so **News** increments on each visit.
+
+Setting `cache: true` reuses that history entry's loaded data on Back and Forward until params, query values, or `user` change, or until `invalidate()` clears the route.

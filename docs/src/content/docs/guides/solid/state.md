@@ -1,12 +1,12 @@
 ---
 title: Reactive state
-lede: This guide covers tracking Solid signals inside route hooks and reading live router state directly in JSX.
+lede: Track Solid signals inside route hooks and read live router state in JSX.
 updated: 2026-12-25
 ---
 
 ## Signals inside route hooks
 
-`SolidRouter` extends [`ReactiveRouter`](/api/reactive-router/) and evaluates route hooks inside Solid computations. Reading any Solid signal or store inside a loader, guard, or title function subscribes that hook to updates:
+[SolidRouter](/api/solid/#solidrouter) extends [ReactiveRouter](/api/reactive-router/) and runs route hooks inside Solid computations. Reading a Solid signal or store inside a loader, guard, or title function subscribes that hook to updates:
 
 ```jsx title="routes.jsx"
 import { createRouter } from '@nav-router/solid';
@@ -45,25 +45,23 @@ export const router = createRouter({
 });
 ```
 
-Toggling the checkbox re-runs the route loader in place without resetting scroll or focus, updating the rendered list and page title once the request resolves.
+Toggling the checkbox re-runs the loader in place without resetting scroll or focus, updating the rendered list and page title once resolved:
 
-Each reactive route option updates the active page when a tracked signal changes:
-
-- **`data`:** updates only the keys whose values changed, or renders `statusViews.notFound` when returning `notFound()`.
-- **`permission`:** re-checks access and redirects to `signInRoute` or shows the forbidden view when access is revoked.
-- **`redirect`:** replaces the current URL when a matched route redirect target changes.
-- **`title`:** updates `page.title` and the browser tab title.
+- **`data`:** updates changed keys, or renders `statusViews.notFound` when returning `notFound()`.
+- **`permission`:** re-checks access and redirects to `signInRoute` or renders the forbidden view when revoked.
+- **`redirect`:** replaces the current URL when a matched redirect target changes.
+- **`title`:** updates `page.title` and `document.title`.
 
 :::tip[Read signals before awaiting]
-Solid tracks reactive reads synchronously up to the first `await`. Read your signals at the top of an async hook before awaiting `fetch()`.
+Solid tracks reactive reads synchronously up to the first `await`. Read signals at the top of an async hook before awaiting network requests.
 :::
 
 ## Reading router state in JSX
 
-Live fields on the router such as `router.pending` are backed by Solid signals. Navigation helpers like [`isActive()`](/api/is-active/) read those signals too, so you can call them directly in JSX:
+Router state fields are signal-backed. Render [`<NavLink>`](/api/solid/#navlink) for menu links, or call [isActive()](/api/is-active/) and read `router.pending` directly in JSX:
 
 ```jsx title="TopBar.jsx"
-import { back, href, isActive, isCurrent } from '@nav-router/solid';
+import { back, NavLink } from '@nav-router/solid';
 import { Show } from 'solid-js';
 import { router } from './routes.jsx';
 
@@ -74,18 +72,8 @@ export function TopBar() {
         Back
       </button>
       <nav>
-        <a
-          href={href('team', { org: 'acme' })}
-          class={{ active: isActive('team', { org: 'acme' }) }}
-        >
-          Acme
-        </a>
-        <a
-          href={href('issues', { org: 'acme' })}
-          aria-current={isCurrent('issues', { org: 'acme' }) ? 'page' : undefined}
-        >
-          Issues
-        </a>
+        <NavLink to="team" args={{ org: 'acme' }}>Acme</NavLink>
+        <NavLink to="issues" args={{ org: 'acme' }}>Issues</NavLink>
       </nav>
       <Show when={router.pending?.loading}>
         <span class="badge">Loading…</span>
@@ -95,9 +83,7 @@ export function TopBar() {
 }
 ```
 
-No wrapper hook is required because Solid subscribes only the DOM attribute or conditional branch that reads each signal.
-
-Because `router.current` updates as one signal on every navigation, query filter updates wake any effect reading it directly. Wrap single field reads in `createMemo()` when an effect only cares about the pathname:
+Because `router.current` updates on every navigation including query filters, wrap single field reads in a memo when an effect only cares about one property:
 
 ```js
 const pathname = createMemo(() => router.current?.pathname);
@@ -105,7 +91,7 @@ const pathname = createMemo(() => router.current?.pathname);
 
 ## Updating the current user
 
-Assigning `router.user` writes to a Solid signal, waking active [guards](/guides/guards/), loaders, and views that read the current user:
+Assigning `router.user` writes to a Solid signal, waking active [guards](/guides/guards/), loaders, and views that read the user:
 
 ```jsx title="auth.jsx"
 import { createRouter } from '@nav-router/solid';
@@ -133,4 +119,4 @@ export function signOut() {
 }
 ```
 
-Signing out on a protected page re-runs permission checks in place and redirects to your sign-in route. When auth state already lives in a Solid signal, pass a getter function to `identity` so the router stays in sync.
+Signing out on a protected page re-runs permission checks in place and redirects to your sign-in route. When auth state already lives in a Solid signal, pass a getter to `identity`.

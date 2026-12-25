@@ -1,19 +1,17 @@
 ---
 title: Quickstart
-lede: This guide walks through installing `@nav-router/solid` and building your first reactive layout and page routes.
+lede: "Install `@nav-router/solid` and render your first reactive layout and page routes."
 updated: 2026-12-25
 ---
 
-`@nav-router/solid` connects your routes to fine-grained Solid signals, mounting route components once and updating props in place as you navigate.
-
 :::steps
-1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/solid` alongside Solid 2.0 or later, or see the [Solid 1 entry point](/api/solid/#solid-1) for Solid 1.8+:
+1. **Install the packages** alongside Solid 2.0 or later, or use the [Solid 1 entry point](/api/solid/#solid-1) on Solid 1.8+:
 
    ```sh
    npm install nav-router @nav-router/solid solid-js @solidjs/web
    ```
 
-2. **Write a root layout.** Layouts are Solid components that render `props.children` where child views belong. Use [`<NavLink>`](/api/solid/#navlink) for menu items that mark the active route:
+2. **Write a root layout.** Render `props.children` where child views mount, and use [`<NavLink>`](/api/solid/#navlink) for menu items that mark the active route:
 
    ```jsx title="src/Layout.jsx"
    import { NavLink } from '@nav-router/solid';
@@ -27,17 +25,15 @@ updated: 2026-12-25
              <NavLink to="post" args={{ slug: 'hello-world' }}>Blog</NavLink>
            </nav>
          </header>
-         <main>
-           {props.children}
-         </main>
+         <main>{props.children}</main>
        </div>
      );
    }
    ```
 
-   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
+   For regular content links, render standard anchors built with [`href()`](/api/router/#href).
 
-3. **Write your page components.** Each route view receives a reactive `props` object carrying loaded data and URL parameters:
+3. **Write your page components.** Read properties on `props` inside JSX rather than destructuring them in parameters so Solid updates DOM nodes in place:
 
    ```jsx title="src/pages.jsx"
    export function Home() {
@@ -55,8 +51,6 @@ updated: 2026-12-25
    }
    ```
 
-   Read properties on `props` inside JSX rather than destructuring in the parameter list so Solid updates individual DOM nodes in place.
-
 4. **Create and mount the router.** Export your route tree from [`createRouter()`](/api/solid/#router) and render [`<RouterView>`](/api/solid/#routerview) inside Solid's `render()`:
 
    ```jsx title="src/routes.jsx"
@@ -68,10 +62,7 @@ updated: 2026-12-25
 
    export const router = createRouter({
      layout: AppLayout,
-     index: {
-       name: 'home',
-       view: Home,
-     },
+     index: { name: 'home', view: Home },
      routes: {
        post: {
          path: '/blog/:slug',
@@ -90,15 +81,13 @@ updated: 2026-12-25
    render(() => <RouterView router={router} />, document.getElementById('root'));
    ```
 
-   Mounting `<RouterView>` starts the router and keeps your layout mounted across navigations. `data` can also be `async` and [fetch from your API](/guides/loading-data/).
-
-   If you do not need custom root providers, pass `mount: '#root'` when creating the router and call `router.start()` to mount directly without a wrapper file.
+   Mounting `<RouterView>` starts the router, and route [data loaders](/guides/loading-data/) can be async. Without custom root providers, set `mount: '#root'` on the router and call `router.start()` directly.
 :::
 
 Try this setup live in the [Solid example](/examples/solid/).
 
 ## Next steps
 
-- **[Views and props](/guides/solid/views/):** learn how per-key reactive props and named slot props work in Solid views.
+- **[Views and props](/guides/solid/views/):** per-key reactive props and named slot props in Solid views.
 - **[Reactive state](/guides/solid/state/):** track Solid signals inside route loaders and guards.
-- **[Solid API reference](/api/solid/):** reference for `createRouter()`, `SolidRouter`, and Solid 1 support.
+- **[Solid API reference](/api/solid/):** reference for `createRouter()`, `NavLink`, and Solid 1 support.

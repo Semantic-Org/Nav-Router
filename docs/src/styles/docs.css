@@ -489,6 +489,7 @@ h2:hover .anchor, h3:hover .anchor, .anchor:focus-visible { opacity: 1; }
 
 /* ---------- examples ---------- */
 
+.example-page .doc-lede + [data-pagefind-ignore] { margin-top: 28px; }
 .example-try { margin-top: 24px; }
 .example-try-label { margin: 0 0 8px; color: var(--text); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 600; }
 .doc .example-try ol { margin: 0 0 28px; padding-inline-start: 22px; }
@@ -518,8 +519,6 @@ h2:hover .anchor, h3:hover .anchor, .anchor:focus-visible { opacity: 1; }
 .doc .example-card h3 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); }
 .example-card:hover h3 { color: var(--accent-strong); }
 .example-card p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.example-card .example-card-try { margin-top: auto; padding-top: 6px; color: var(--text-3); font-size: var(--fs-xs); line-height: var(--lh-xs); }
-.example-card-try > span:first-child { color: var(--accent); font-weight: 600; margin-inline-end: 4px; }
 @media (max-width: 1240px) { .example-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .example-cards { grid-template-columns: minmax(0, 1fr); } }
 

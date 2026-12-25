@@ -1,19 +1,17 @@
 ---
 title: Quickstart
-lede: This guide walks through installing `@nav-router/preact` and rendering your first layout and page routes.
+lede: "Install `@nav-router/preact` and render your first layout and page routes."
 updated: 2026-12-25
 ---
 
-`@nav-router/preact` renders your routes as Preact components inside a standard Preact root.
-
 :::steps
-1. **Install the packages.** In a standard Vite project such as `npm create vite@latest`, install `nav-router` and `@nav-router/preact` alongside Preact 10.28.4 or later:
+1. **Install the packages** alongside Preact 10.28.4 or later:
 
    ```sh
    npm install nav-router @nav-router/preact preact
    ```
 
-2. **Write a root layout.** A layout is a Preact component that renders `{children}` where the active page belongs. Use [`<NavLink>`](/api/preact/#navlink) for menu items that mark the active route:
+2. **Write a root layout.** Render `{children}` where the active page mounts, and use [`<NavLink>`](/api/preact/#navlink) for menu items that mark the active route:
 
    ```jsx title="src/Layout.jsx"
    import { NavLink } from '@nav-router/preact';
@@ -33,7 +31,7 @@ updated: 2026-12-25
    }
    ```
 
-   Standard anchors built with [`href()`](/api/router/#href) work everywhere else on the page because the browser Navigation API intercepts same-origin clicks.
+   For regular content links, render standard anchors built with [`href()`](/api/router/#href).
 
 3. **Write your page components.** Each route view receives its loaded data and URL parameters as props:
 
@@ -64,10 +62,7 @@ updated: 2026-12-25
 
    export const router = createRouter({
      layout: AppLayout,
-     index: {
-       name: 'home',
-       view: Home,
-     },
+     index: { name: 'home', view: Home },
      routes: {
        post: {
          path: '/blog/:slug',
@@ -86,16 +81,14 @@ updated: 2026-12-25
    render(<RouterView router={router} />, document.getElementById('app'));
    ```
 
-   Mounting `<RouterView>` starts the router and keeps your layout mounted across page navigations. `data` can also be async and [fetch from your API](/guides/loading-data/).
-
-   If you do not need custom root providers, pass `mount: '#app'` when creating the router and call `router.start()` to mount directly without a wrapper file.
+   Mounting `<RouterView>` starts the router, and route [data loaders](/guides/loading-data/) can be async. Without custom root providers, set `mount: '#app'` on the router and call `router.start()` directly.
 :::
 
 Try this setup live in the [Preact example](/examples/preact/).
 
 ## Reactive state with Preact Signals
 
-Apps using Preact Signals can import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track signal reads:
+Import from [`@nav-router/preact/signals`](/api/preact/#signals) so route loaders, guards, and view props track Preact Signals reads:
 
 ```jsx title="src/signals-app.jsx"
 import { createRouter, RouterView } from '@nav-router/preact/signals';
@@ -120,7 +113,7 @@ export const router = createRouter({
 render(<RouterView router={router} />, document.getElementById('app'));
 ```
 
-Updating `showArchived.value` re-runs the active loader in place without calling [`reload()`](/api/router/#reload).
+Updating `showArchived.value` re-runs the active loader in place.
 
 ## Next steps
 

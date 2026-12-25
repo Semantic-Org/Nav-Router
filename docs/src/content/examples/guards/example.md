@@ -1,20 +1,16 @@
 ---
 title: Guards and sign-in
-description: A settings page only an admin may open. Signed out, the router sends you to sign in; signed in as a member, it refuses.
+description: Protect an admin route before URL commit, redirecting signed-out visitors to sign in and blocking unauthorized roles.
 tabs: [routes.js, app.js]
 try:
-  - 'Signed out, open **Settings**. The guard refuses before the URL moves, and you land on **Sign in** with the page you wanted as `returnTo`.'
-  - 'Sign in as a member. You go back to Settings, and this time the forbidden view refuses you.'
-  - 'Sign in as an admin, and Settings opens.'
+  - 'Click **Settings** while signed out to redirect to **Sign in** with a `returnTo` parameter.'
+  - 'Click **Sign in as member** to return to Settings and see the forbidden status view.'
+  - 'Click **Sign in as admin** to pass the guard and open Settings.'
 related:
   - { title: Guards and redirects, href: /guides/guards/ }
   - { title: Router settings, href: /api/router/#settings }
 ---
 
-`permission` is a route's guard: a function of the context that answers whether this user may open
-it. It runs before the URL moves, so a refused page never enters history.
+`permission` runs before the URL commits, keeping rejected navigations out of browser history.
 
-What happens on a refusal depends on who is asking. With no user, the router sends the reader to
-`signInRoute`, adding the page it wanted as `returnTo`. With a user who lacks the role, it shows
-`statusViews.forbidden` instead. The sign-in buttons set `app.user` and navigate to `returnTo`, which
-runs the guards again with the new user.
+Signed-out rejections redirect to `signInRoute` with `?returnTo=` so sign-in can resume at the requested URL, while signed-in users without access render `statusViews.forbidden` in place.

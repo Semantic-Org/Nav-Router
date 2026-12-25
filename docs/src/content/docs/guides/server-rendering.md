@@ -1,90 +1,58 @@
 ---
 title: Server rendering
-lede: This guide covers how to render the initial request on a server and hydrate it in the browser without refetching data.
+lede: Render the initial request to HTML on the server and hydrate in the browser without refetching data.
 updated: 2026-12-25
 ---
 
-Server rendering produces HTML for the initial request, while subsequent navigations run directly in the browser. Both entry points live in separate subpaths so client-only apps never bundle server code:
+Server rendering produces HTML for the initial request, while later navigations run in the browser. Import both entry points from separate subpaths so client-only apps never bundle server code:
 
-```js for="core" label="Vanilla JS"
+```js for="core"
 import { renderPage } from 'nav-router/server';
 import { hydrate } from 'nav-router/hydrate';
 ```
 
-```js for="react" label="React"
+```js for="react"
 import { renderPage } from '@nav-router/react/server';
 import { hydrate } from '@nav-router/react/hydrate';
 ```
 
-```js for="preact" label="Preact"
+```js for="preact"
 import { renderPage } from '@nav-router/preact/server';
 import { hydrate } from '@nav-router/preact/hydrate';
 ```
 
-```js for="solid" label="Solid"
+```js for="solid"
 import { renderPage } from '@nav-router/solid/server';
 import { hydrate } from '@nav-router/solid/hydrate';
 ```
 
-```js for="vue" label="Vue"
+```js for="vue"
 import { renderPage } from '@nav-router/vue/server';
 import { hydrate } from '@nav-router/vue/hydrate';
 ```
 
-```js for="svelte" label="Svelte"
+```js for="svelte"
 import { renderPage } from '@nav-router/svelte/server';
 import { hydrate } from '@nav-router/svelte/hydrate';
 ```
 
 :::for[react]
-Compile JSX server modules like `./app.jsx` for Node with `vite build --ssr`, or load them through `vite.ssrLoadModule` during development.
+Compile JSX server modules for Node with `vite build --ssr`, or load them through `vite.ssrLoadModule` during development.
 :::
 
 :::for[preact]
-Install `preact-render-to-string` on the server. Apps using Preact signals import from the signals subpaths instead:
-
-```js
-import { renderPage } from '@nav-router/preact/signals/server';
-import { hydrate } from '@nav-router/preact/signals/hydrate';
-```
+Install `preact-render-to-string` on the server. Apps using Preact signals import from the signals server and hydrate subpaths instead.
 :::
 
 :::for[solid]
-Compile both server and client bundles with `solid({ ssr: true })` in Vite. Apps on Solid 1 import from the `/1` server and hydrate subpaths instead.
-:::
-
-:::for[vue]
-Views and layouts are standard Vue single-file components declaring the route props they read:
-
-```vue title="member.vue"
-<script setup>
-defineProps(['data']);
-</script>
-
-<template>
-  <h1>{{ data.member.name }}</h1>
-</template>
-```
-:::
-
-:::for[svelte]
-Views and layouts are standard Svelte 5 components reading route props with `$props()`:
-
-```svelte title="member.svelte"
-<script>
-  let { data } = $props();
-</script>
-
-<h1>{data.member.name}</h1>
-```
+Compile server and client bundles with `solid({ ssr: true })` in Vite. Solid 1 apps import from the `/1` server and hydrate subpaths.
 :::
 
 ## One router for each request
 
-Because a server handles concurrent requests for different users, export a factory function that builds a fresh router per request. The browser calls the same factory once at startup:
+Export a factory function that builds a fresh router for each server request so concurrent users never share state. The browser calls the same factory once at startup:
 
-```js for="core" label="Vanilla JS"
-// app.js
+```js for="core" title="app.js"
 import { createRouter } from 'nav-router';
 import { loadMember } from './members.js';
 
@@ -123,8 +91,7 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```jsx for="react" label="React"
-// app.jsx
+```jsx for="react" title="app.jsx"
 import { createRouter } from '@nav-router/react';
 import { loadMember } from './members.js';
 
@@ -170,8 +137,7 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```jsx for="preact" label="Preact"
-// app.jsx
+```jsx for="preact" title="app.jsx"
 import { createRouter } from '@nav-router/preact';
 import { loadMember } from './members.js';
 
@@ -217,8 +183,7 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```jsx for="solid" label="Solid"
-// app.jsx
+```jsx for="solid" title="app.jsx"
 import { createRouter } from '@nav-router/solid';
 import { loadMember } from './members.js';
 
@@ -264,8 +229,7 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```js for="vue" label="Vue"
-// app.js
+```js for="vue" title="app.js"
 import { createRouter } from '@nav-router/vue';
 import Account from './account.vue';
 import Forbidden from './forbidden.vue';
@@ -301,8 +265,7 @@ export const createApp = ({ user = null } = {}) =>
   });
 ```
 
-```js for="svelte" label="Svelte"
-// app.js
+```js for="svelte" title="app.js"
 import { createRouter } from '@nav-router/svelte';
 import Account from './account.svelte';
 import Forbidden from './forbidden.svelte';
@@ -340,10 +303,9 @@ export const createApp = ({ user = null } = {}) =>
 
 ## Render a page on the server
 
-Call `renderPage()` on each incoming request to run guards, load matched route data, and serialize the active page to HTML:
+Call `renderPage()` with the request URL and your router factory to run guards, load matched route data, and render HTML:
 
-```js for="core" label="Vanilla JS"
-// server.js
+```js for="core" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from 'nav-router/server';
 import { createApp, text } from './app.js';
@@ -377,8 +339,7 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
-```js for="react" label="React"
-// server.js
+```js for="react" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from '@nav-router/react/server';
 import { createApp } from './app.jsx';
@@ -414,8 +375,7 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
-```js for="preact" label="Preact"
-// server.js
+```js for="preact" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from '@nav-router/preact/server';
 import { createApp } from './app.jsx';
@@ -451,8 +411,7 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
-```js for="solid" label="Solid"
-// server.js
+```js for="solid" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from '@nav-router/solid/server';
 import { createApp } from './app.jsx';
@@ -489,8 +448,7 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
-```js for="vue" label="Vue"
-// server.js
+```js for="vue" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from '@nav-router/vue/server';
 import { createApp } from './app.js';
@@ -526,8 +484,7 @@ createServer(async (request, response) => {
 }).listen(3000);
 ```
 
-```js for="svelte" label="Svelte"
-// server.js
+```js for="svelte" title="server.js"
 import { createServer } from 'node:http';
 import { renderPage } from '@nav-router/svelte/server';
 import { createApp } from './app.js';
@@ -572,24 +529,21 @@ createServer(async (request, response) => {
 | `html` | Rendered markup for matched layouts, slots, and views, or `''` on a redirect. |
 | `data` | Loaded route data keyed by route ID, ready to serialize for `hydrate()`. |
 
-Always pass a factory function to `renderPage()` rather than a shared router instance so concurrent requests never share user or page state.
-
 :::for[solid]
-In Solid, `renderPage()` also returns a `head` string containing Solid's hydration bootstrap script. Include it inside the document head on every response.
+In Solid, `renderPage()` also returns `head` containing Solid's hydration bootstrap script. Include it in the document head on every HTML response.
 :::
 
 :::for[svelte]
-In Svelte, `renderPage()` also returns `head` containing any tags rendered through Svelte head elements.
+In Svelte, `renderPage()` also returns `head` containing tags rendered through Svelte head elements.
 :::
 
 Escape `<` as `\u003c` when embedding JSON inside an inline script tag so user content cannot close the tag early.
 
 ## Take the page over in the browser
 
-Call `hydrate()` instead of starting a fresh render in your client entry module. The router adopts existing server markup without re-running initial loaders or flashing a loading state:
+Call `hydrate()` in your client entry to adopt server markup and preloaded data without re-running initial loaders:
 
-```js for="core" label="Vanilla JS"
-// client.js
+```js for="core" title="client.js"
 import { hydrate } from 'nav-router/hydrate';
 import { createApp } from './app.js';
 
@@ -598,8 +552,7 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="react" label="React"
-// client.js
+```js for="react" title="client.js"
 import { hydrate } from '@nav-router/react/hydrate';
 import { createApp } from './app.jsx';
 
@@ -608,8 +561,7 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="preact" label="Preact"
-// client.js
+```js for="preact" title="client.js"
 import { hydrate } from '@nav-router/preact/hydrate';
 import { createApp } from './app.jsx';
 
@@ -618,8 +570,7 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="solid" label="Solid"
-// client.js
+```js for="solid" title="client.js"
 import { hydrate } from '@nav-router/solid/hydrate';
 import { createApp } from './app.jsx';
 
@@ -628,8 +579,7 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="vue" label="Vue"
-// client.js
+```js for="vue" title="client.js"
 import { hydrate } from '@nav-router/vue/hydrate';
 import { createApp } from './app.js';
 
@@ -638,8 +588,7 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-```js for="svelte" label="Svelte"
-// client.js
+```js for="svelte" title="client.js"
 import { hydrate } from '@nav-router/svelte/hydrate';
 import { createApp } from './app.js';
 
@@ -648,11 +597,10 @@ const { data, user } = JSON.parse(document.querySelector('#page').textContent);
 await hydrate(createApp({ user }), { data });
 ```
 
-:::for[react]
-When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
+:::details[Wrapping the router in an outer app shell]{for="react preact solid vue svelte"}
+When an outer component tree wraps `<RouterView>`, pass the same `shell` option on the server and in the browser:
 
-```jsx
-// shell.jsx
+```jsx for="react" title="shell.jsx"
 import { RouterView } from '@nav-router/react';
 
 export const shell = (app) => (
@@ -660,21 +608,9 @@ export const shell = (app) => (
     <RouterView router={app} />
   </AppShell>
 );
-
-// server.js
-const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
-// client.js
-const app = createApp({ user });
-await hydrate(app, { data, shell });
 ```
-:::
 
-:::for[preact]
-When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
-
-```jsx
-// shell.jsx
+```jsx for="preact" title="shell.jsx"
 import { RouterView } from '@nav-router/preact';
 
 export const shell = (app) => (
@@ -682,21 +618,9 @@ export const shell = (app) => (
     <RouterView router={app} />
   </AppShell>
 );
-
-// server.js
-const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
-// client.js
-const app = createApp({ user });
-await hydrate(app, { data, shell });
 ```
-:::
 
-:::for[solid]
-When an outer component tree wraps `<RouterView>`, pass the same shell function to both server rendering and browser hydration:
-
-```jsx
-// shell.jsx
+```jsx for="solid" title="shell.jsx"
 import { RouterView } from '@nav-router/solid';
 
 export const shell = (app) => (
@@ -704,66 +628,53 @@ export const shell = (app) => (
     <RouterView router={app} />
   </AppShell>
 );
-
-// server.js
-const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
-// client.js
-const app = createApp({ user });
-await hydrate(app, { data, shell });
 ```
 
-Route views split with [`lazy()`](/api/lazy/) hydrate without a manifest. Using Solid's own component lazy loader requires passing the Vite asset `manifest` option on the server.
-:::
-
-:::for[vue]
-When an outer Vue app wraps `<RouterView>`, pass the same shell factory to both server rendering and browser hydration:
-
-```js
-// shell.js
+```js for="vue" title="shell.js"
 import { createSSRApp } from 'vue';
 import AppShell from './AppShell.vue';
 
 export const shell = (router) => createSSRApp(AppShell, { router });
+```
 
-// server.js
+```svelte for="svelte" title="AppShell.svelte"
+<script>
+  import { RouterView } from '@nav-router/svelte';
+
+  let { router } = $props();
+</script>
+
+<div class="shell">
+  <RouterView {router} />
+</div>
+```
+
+Pass that shell to both entry points, using `AppShell` directly in Svelte:
+
+```js
 const page = await renderPage(request.url, () => createApp({ user }), { shell });
-
-// client.js
-const app = createApp({ user });
-await hydrate(app, { data, shell });
+await hydrate(createApp({ user }), { data, shell });
 ```
 :::
 
-:::for[svelte]
-When an outer Svelte component wraps `<RouterView>`, pass that shell component to both server rendering and browser hydration:
-
-```js
-// server.js
-import AppShell from './AppShell.svelte';
-
-const page = await renderPage(request.url, () => createApp({ user }), { shell: AppShell });
-
-// client.js
-const app = createApp({ user });
-await hydrate(app, { data, shell: AppShell });
-```
+:::for[solid]
+Route views split with [`lazy()`](/api/lazy/) hydrate without a manifest. Using Solid's own lazy component wrapper requires passing Vite's asset manifest option on the server.
 :::
 
 ## What to know before you ship
 
-- **Return JSON-safe values from loaders** — route data crosses to the browser as JSON text, turning `Date` instances into strings and dropping class prototypes.
-- **Protect private content with route guards** — pass the same `user` to `createApp()` on both server and client, and gate private pages behind `permission` or `redirect`.
-- **Do not cache personalized HTML publicly** — send `cache-control: private, no-store` whenever responses include session state or user-specific route data.
-- **Client mismatches mount fresh** — if a browser guard denies access or a failed server load succeeds on the client, `hydrate()` clears stale server HTML and renders the client view.
-- **Escape untrusted strings in HTML templates** — plain string views output raw markup on both server and client, so escape user values and document titles.
+- **Return JSON-safe values from loaders** — route data crosses to the browser as JSON, turning `Date` instances into strings and dropping class prototypes.
+- **Guard private routes** — pass the same `user` to `createApp()` on server and client, and gate private pages behind `permission` or `redirect`.
+- **Keep personalized HTML private** — send `cache-control: private, no-store` whenever responses include session state or user-specific data.
+- **Client mismatches mount fresh** — if a browser guard denies access or recovers from a server failure, `hydrate()` replaces stale server HTML with the client view.
+- **Escape strings in HTML views** — string views output raw markup on server and client, so escape untrusted values and document titles.
 
 :::for[preact solid vue svelte]
-Signals read in views, guards, and titles track updates immediately after hydration. Signals read only inside `data` begin tracking once that loader runs in the browser.
+Signals read in views, guards, and titles track updates right after hydration. Signals read only inside `data` start tracking once that loader runs in the browser.
 :::
 
 :::for[vue]
-In production builds, Vue does not diff static text inside hydrated markup. Gate private views behind `permission` rather than conditional template branches on an unguarded route.
+Vue skips static text comparison inside hydrated markup in production builds. Gate private views behind `permission` rather than conditional branches on an unguarded route.
 :::
 
 :::for[solid]

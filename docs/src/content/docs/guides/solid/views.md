@@ -1,12 +1,12 @@
 ---
 title: Views and props
-lede: This guide covers fine-grained prop tracking in Solid views and composing layouts with named slot props.
+lede: Update Solid views through fine-grained reactive props and named layout slots.
 updated: 2026-12-25
 ---
 
 ## Fine-grained view props
 
-A Solid view function runs once when its route activates and stays mounted while parameters or query values change on that route. `@nav-router/solid` backs `props` with per-key signal getters so only expressions reading a changed key re-run:
+A Solid view function runs once when its route activates and stays mounted across parameter and query changes. View `props` use per-key signal getters so only expressions reading a changed key re-run:
 
 ```jsx title="MemberPage.jsx"
 import { createEffect, Show } from 'solid-js';
@@ -29,37 +29,37 @@ export function MemberPage(props) {
 }
 ```
 
-Changing the active tab in the query string updates `props.query.tab` in place. The effect runs again while DOM nodes reading member data or team parameters stay untouched.
+Changing the query string updates `props.query.tab` in place while DOM nodes reading member data or team parameters stay untouched.
 
 Every view, layout, slot component, and status view receives:
 
 - **`props.params` and `props.query`:** per-key reactive proxies for URL path parameters and query values.
-- **`props.data`:** merged route and ancestor data behind per-key getters so updating one record wakes only its readers.
+- **`props.data`:** merged route and ancestor data behind per-key getters.
 - **`props.user` and `props.page`:** reactive getters for the active user and rendered page snapshot.
 - **`props.route` and `props.signal`:** the active [`Route`](/api/route/) instance and an abort signal tied to the route lifetime.
 
 ## Avoid destructuring props
 
-Destructuring `props` in the parameter list or at the top of a component reads its getters once outside a tracked scope and freezes their initial values:
+Destructuring `props` in parameters or at the top of a component reads its getters once outside a tracked scope and freezes their initial values:
 
 ```jsx
-// Don't: reads props.data.post once on mount and never updates
+// Don't: reads props.data.post once on mount
 function BrokenPost({ data }) {
   return <h1>{data.post.title}</h1>;
 }
 
-// Do: reads props.data.post inside JSX or a thunk so Solid tracks it
+// Do: reads props.data.post inside JSX or a thunk
 function Post(props) {
   const heading = () => `${props.data.post.title} · ${props.params.slug}`;
   return <h1>{heading()}</h1>;
 }
 ```
 
-When deriving values outside JSX, wrap reads in a thunk function or `createMemo()`.
+Wrap derived reads outside JSX in a thunk or `createMemo()`.
 
 ## Layouts and named slots
 
-A layout renders `props.children` for the active child view and a prop matching each [named slot](/guides/layouts-and-slots/), such as `props.sidebar`:
+A layout renders `props.children` for the active child view and a matching prop for each [named slot](/guides/layouts-and-slots/):
 
 ```jsx title="TeamLayout.jsx"
 export function TeamLayout(props) {
@@ -97,11 +97,11 @@ router.section({
 });
 ```
 
-An unfilled slot prop reads as `undefined`, so the nullish coalescing operator renders fallback markup when no route fills the slot. Visiting the print route clears the sidebar while keeping the layout mounted.
+Unfilled slot props read as `undefined`, so nullish coalescing renders fallback markup. Visiting the print route clears the sidebar while keeping the layout mounted.
 
 ## Cleaning up on route exit
 
-Solid disposes a view component when its route leaves the page. Register teardown logic with `onCleanup()`, or pass `props.signal` to async requests and event listeners:
+Solid disposes a view component when its route leaves the page. Register teardown logic with `onCleanup()`, or pass the route abort signal to async requests and listeners:
 
 ```jsx title="ProjectStream.jsx"
 import { onCleanup, untrack } from 'solid-js';

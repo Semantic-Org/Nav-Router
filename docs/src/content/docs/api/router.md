@@ -16,13 +16,11 @@ createRouter(options?)
 new Router(options?)
 ```
 
-Creates a router from root [route options](/api/route-options/) and the router [settings](#settings) below. Also exported as `createRouter` for modules that export their own `router` binding.
+Creates a router from root [route options](/api/route-options/) and the [settings](#settings) below. Also exported as `createRouter` for modules exporting their own router binding.
 
-With React, Preact, Vue, Svelte, or Solid, import `createRouter` or `router` from that framework's package instead.
+When using React, Preact, Solid, Vue, or Svelte, import `createRouter` from that framework's package instead.
 
-**Example**
-
-```js for="core" label="app.js"
+```js for="core" title="app.js"
 import { createRouter } from 'nav-router';
 
 const app = createRouter({
@@ -38,7 +36,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```jsx for="react" label="app.jsx"
+```jsx for="react" title="app.jsx"
 import { createRouter } from '@nav-router/react';
 
 function AppLayout({ children }) {
@@ -63,7 +61,7 @@ const app = createRouter({
 await app.start();
 ```
 
-```tsx for="solid" label="app.tsx"
+```tsx for="solid" title="app.tsx"
 import { createRouter } from '@nav-router/solid';
 
 function AppLayout(props) {
@@ -91,7 +89,7 @@ await app.start();
 
 ## Settings
 
-Pass any of these settings to `createRouter(options)`:
+Pass any of these settings when creating a router:
 
 ```params
 - name: base
@@ -116,16 +114,16 @@ Pass any of these settings to `createRouter(options)`:
   description: Initial value for `router.user`.
 - name: loadingDelay
   type: "string | number"
-  default: "'150ms'"
-  description: How long after a click `statusViews.loading` shows, when the page isn't ready by then. The URL changes with whichever comes first.
+  default: "'200ms'"
+  description: Delay after a click before showing `statusViews.loading` on slow navigations. The URL commits as soon as either settles.
 - name: loadingMin
   type: "string | number"
-  default: "'200ms'"
-  description: Minimum time `statusViews.loading` stays visible once shown to prevent flicker.
+  default: "'100ms'"
+  description: Minimum duration `statusViews.loading` stays visible once shown to prevent flicker.
 - name: restoreScroll
   type: "string | string[] | null"
   default: "null"
-  description: Selector or list of selectors for inner scroll containers to restore on Back and Forward. Window scroll restores automatically.
+  description: Selector or list of selectors for inner scroll containers to restore on Back and Forward. Window scroll restores by default.
 - name: attachGlobal
   type: "string | false"
   default: "'router'"
@@ -186,7 +184,7 @@ Renders the current URL and begins intercepting links and history navigation. Re
 router.stop()
 ```
 
-Unmounts rendered views and stops listening for navigation. Useful in tests or embedded apps.
+Unmounts rendered views and detaches navigation listeners.
 :::
 
 :::entry
@@ -201,7 +199,7 @@ Calls `listener(router)` whenever router state changes and returns an unsubscrib
 
 ## Defining routes
 
-Pass routes up front to `createRouter()`, or add them with the methods below before or after `start()`.
+Declare routes in `createRouter()`, or add them dynamically before or after startup.
 
 :::entry
 ### `index()` :kind[method]
@@ -210,7 +208,7 @@ Pass routes up front to `createRouter()`, or add them with the methods below bef
 router.index(options)
 ```
 
-Defines the root `'/'` page from [route options](/api/route-options/) and returns the new index [`Route`](/api/route/).
+Defines the root `'/'` page from [route options](/api/route-options/) and returns the new index [Route](/api/route/).
 :::
 
 :::entry
@@ -220,7 +218,7 @@ Defines the root `'/'` page from [route options](/api/route-options/) and return
 router.section(options)
 ```
 
-Groups child routes under a shared path prefix, layout, guard, or `data` loader. Returns the new section [`Route`](/api/route/) so you can add child routes to it:
+Groups child routes under a shared path prefix, layout, guard, or data loader, returning the new section [Route](/api/route/):
 
 ```js
 const settings = app.section({ path: '/settings', layout: SettingsLayout });
@@ -236,12 +234,12 @@ settings.route({ name: 'billing', path: '/settings/billing', view: BillingView }
 router.route(options)
 ```
 
-Adds a child route from [route options](/api/route-options/) and returns the new [`Route`](/api/route/).
+Adds a child route from [route options](/api/route-options/) and returns the new [Route](/api/route/).
 :::
 
 ## Navigation
 
-Every navigation method below can also be imported as a standalone helper from `nav-router` without passing your router instance around.
+Every navigation method below is also exported as a standalone function that reads the active router.
 
 :::entry
 ### `navigate()` :kind[method]
@@ -251,9 +249,9 @@ router.navigate(target, args?, options?)
 navigate(target, args?, options?)
 ```
 
-Navigates to a route name, `Route` instance, or path. Keys in `args` matching path parameters fill the URL, while remaining keys become query parameters.
+Navigates to a route name, [Route](/api/route/) instance, or path. Keys in `args` fill matching path parameters while remaining keys serialize into the query string.
 
-Returns `{ committed, finished }` promises for awaiting URL commit or rendered data.
+Returns `{ committed, finished }` promises for awaiting URL commit or settled route data.
 
 **Parameters**
 
@@ -280,7 +278,7 @@ Returns `{ committed, finished }` promises for awaiting URL commit or rendered d
       description: Structured-cloneable state stored on the history entry.
     - name: info
       type: unknown
-      description: Ephemeral value passed on `NavigateEvent.info` for this navigation.
+      description: Ephemeral value passed on `NavigateEvent.info`.
     - name: hash
       type: string
       description: URL fragment without the leading `#`.
@@ -302,8 +300,6 @@ Returns `{ committed, finished }` promises for awaiting URL commit or rendered d
       description: Resets focus once navigation settles.
 ```
 
-**Example**
-
 ```js
 import { navigate } from 'nav-router';
 
@@ -319,7 +315,7 @@ await navigate('/settings/profile', {}, { history: 'replace' }).finished;
 replace(target, args?, options?)
 ```
 
-Navigates like [`navigate()`](#navigate), replacing the current history entry instead of pushing a new one. Use [`update()`](/api/update/) to merge parameter or query changes on the current route without resetting scroll or focus.
+Navigates like [navigate()](#navigate) while replacing the current history entry. To merge parameter or query updates in place without resetting scroll or focus, call [`update()`](/api/update/).
 :::
 
 :::entry
@@ -330,7 +326,7 @@ router.reload(options?)
 reload(options?)
 ```
 
-Re-runs guards and `data` loaders for the current URL without a full browser reload, keeping scroll and focus in place.
+Re-runs guards and data loaders for the current URL in place, keeping scroll and focus unchanged.
 :::
 
 :::entry
@@ -341,18 +337,7 @@ router.invalidate(target?)
 invalidate(target?)
 ```
 
-Clears cached data for `target` and its nested routes, reloading immediately when active on the current page. Clears all routes when `target` is omitted; see [Refreshing data after a mutation](/guides/loading-data/#refreshing-data-after-a-mutation).
-
-Returns `{ committed, finished }`, waiting for any in-flight navigation to land first.
-
-**Parameters**
-
-```params
-- name: target
-  type: "string | Route"
-  default: router.root
-  description: Route name or `Route` instance. Passing a section name covers its index and all child routes.
-```
+Clears cached data for a route name or [Route](/api/route/) instance—including nested child routes when given a section—and reloads immediately if active. Clears all routes when omitted and returns `{ committed, finished }` after any in-flight navigation lands; see [Refreshing data after a mutation](/guides/loading-data/#refreshing-data-after-a-mutation).
 :::
 
 :::entry
@@ -363,7 +348,7 @@ router.back(fallback?, args?)
 back(fallback?, args?)
 ```
 
-Steps back when the previous history entry belongs to this router. Otherwise navigates to `fallback`, defaulting to the base path so Back buttons never leave your site.
+Steps back when the previous history entry belongs to this router, or navigates to `fallback` when none exists. Defaults to the base path so Back buttons stay within your app.
 :::
 
 :::entry
@@ -385,7 +370,7 @@ router.traverseTo(key, options?)
 traverseTo(key, options?)
 ```
 
-Jumps to a session history entry in `router.entries` by its `key`.
+Jumps to a session history entry in `router.entries` by key.
 :::
 
 ## URLs and matching
@@ -398,7 +383,7 @@ router.href(target, args?, options?)
 href(target, args?, options?)
 ```
 
-Builds a URL from a route name, `Route` instance, or path, prepending `base` and omitting default query values. True boolean query keys serialize as bare flags.
+Builds a URL from a route name, [Route](/api/route/) instance, or path, omitting default query values. Route names and `Route` instances have `base` prepended; a literal path is used as written, so it must include `base`. Boolean `true` query keys serialize as bare flags.
 
 **Parameters**
 
@@ -416,8 +401,6 @@ Builds a URL from a route name, `Route` instance, or path, prepending `base` and
   default: "{}"
   description: Optional URL fragment, query preservation, or origin prefix settings.
 ```
-
-**Example**
 
 ```js
 import { href } from 'nav-router';
@@ -438,7 +421,7 @@ router.match(url)
 match(url)
 ```
 
-Matches a URL against your routes without navigating, returning `{ route, url, params, query, routes }` or `null`.
+Matches a URL without navigating, returning `{ route, url, params, query }` alongside the active `routes` array, or `null` when unmatched.
 :::
 
 ## Active instance
@@ -451,5 +434,5 @@ getRouter()
 setRouter(instance)
 ```
 
-Returns the active router registered by `start()`. Call `setRouter(instance)` in unit tests or when running multiple routers.
+Returns the active router registered on startup, or assigns one explicitly with `setRouter()` for unit tests and multi-router pages.
 :::
