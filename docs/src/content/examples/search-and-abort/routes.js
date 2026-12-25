@@ -1,9 +1,7 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const PEOPLE = ['Ada Park', 'Ari Stone', 'Mo Reyes', 'Sam Ito'];
 const log = [];
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // a broad one-letter query takes 900ms; a narrower one takes 150ms
 const search = (q, signal) =>
@@ -32,11 +30,11 @@ export const routes = {
         matches: await search(query.q, signal),
       }),
       view({ query, data }) {
-        const items = data.matches.map((n) => `<li>${esc(n)}</li>`).join('');
+        const items = data.matches.map((n) => html`<li>${n}</li>`);
         const recent = log.slice(0, 4).join(' → ');
-        return `
+        return html`
           <form action="${href('people')}">
-            <input id="q" name="q" value="${esc(query.q)}" placeholder="Search people…">
+            <input id="q" name="q" value="${query.q}" placeholder="Search people…">
             <button type="submit">Search</button>
           </form>
           <p class="muted">
@@ -44,8 +42,8 @@ export const routes = {
             <a href="${href('people', { q: 'ada' })}">"ada" (150ms)</a> ·
             <a href="${href('people')}">Reset</a>
           </p>
-          <ul>${items || '<li>No matches</li>'}</ul>
-          <p class="muted" id="recent">${esc(recent)}</p>`;
+          <ul>${items.length ? items : html`<li>No matches</li>`}</ul>
+          <p class="muted" id="recent">${recent}</p>`;
       },
     },
   },

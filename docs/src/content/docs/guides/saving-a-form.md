@@ -28,11 +28,8 @@ export async function saveMember(id, body) {
 Hold pending state on the form until the request and router refresh finish:
 
 ```js for="core" title="member-form.js"
-import { invalidate } from 'nav-router';
+import { html, invalidate } from 'nav-router';
 import { saveMember } from './api.js';
-
-export const escapeHtml = (value) =>
-  String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 document.addEventListener('submit', async (event) => {
   const form = event.target.closest('form[data-member]');
@@ -52,11 +49,11 @@ document.addEventListener('submit', async (event) => {
   button.textContent = 'Save';
 });
 
-export const memberForm = (member) => `
-  <form data-member="${escapeHtml(member.id)}">
-    <label>Name <input name="name" value="${escapeHtml(member.name)}"></label>
+export const memberForm = (member) => html`
+  <form data-member="${member.id}">
+    <label>Name <input name="name" value="${member.name}"></label>
     <p role="alert" data-error="name"></p>
-    <label>Title <input name="title" value="${escapeHtml(member.title)}"></label>
+    <label>Title <input name="title" value="${member.title}"></label>
     <p role="alert" data-error="form"></p>
     <button>Save</button>
   </form>
@@ -239,10 +236,11 @@ Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a controlled value
 Navigating from Ada to Mo reuses the mounted route view in place. Key the form by `data.member.id` so switching records mounts fresh inputs instead of carrying Ada's unsaved text onto Mo:
 
 ```js for="core" title="member.js"
-import { escapeHtml, memberForm } from './member-form.js';
+import { html } from 'nav-router';
+import { memberForm } from './member-form.js';
 
-export const Member = ({ data }) => `
-  <h1>${escapeHtml(data.member.name)}</h1>
+export const Member = ({ data }) => html`
+  <h1>${data.member.name}</h1>
   ${memberForm(data.member)}
 `;
 ```

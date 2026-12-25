@@ -8,7 +8,7 @@ export const routes = {
   layout: Layout,
   index: {
     path: '/',
-    view: () => clone('#home-page'),
+    view: () => document.querySelector('#home-page'),
   },
   routes: {
     member: {

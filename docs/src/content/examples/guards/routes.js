@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const Layout = () => `
   <header>
@@ -14,11 +14,12 @@ export const routes = {
   signInRoute: 'signIn',
   statusViews: {
     forbidden: ({ user }) =>
-      `<h1>Not allowed</h1><p>${user?.name} is signed in as a ${user?.role}. Settings needs an admin.</p>`,
+      html`<h1>Not allowed</h1><p>${user?.name} is signed in as a ${user?.role}. Settings needs an admin.</p>`,
   },
   index: {
     path: '/',
-    view: ({ user }) => `
+    view: ({ user }) =>
+      html`
       <h1>Home</h1>
       <p>${user ? `Signed in as ${user.name} (${user.role}).` : 'Signed out.'} Try opening Settings.</p>`,
   },
@@ -36,7 +37,7 @@ export const routes = {
     settings: {
       path: '/settings',
       permission: ({ user }) => user?.role === 'admin',
-      view: ({ user }) => `<h1>Settings</h1><p>Welcome, ${user.name}.</p>`,
+      view: ({ user }) => html`<h1>Settings</h1><p>Welcome, ${user.name}.</p>`,
     },
   },
 };

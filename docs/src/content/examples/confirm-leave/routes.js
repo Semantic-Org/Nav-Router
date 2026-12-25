@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 export const note = {
   saved: 'Ship the release notes on Friday.',
@@ -17,7 +17,8 @@ export const routes = {
   layout: Layout,
   index: {
     path: '/',
-    view: () => `
+    view: () =>
+      html`
       <h1>Note</h1>
       <p>${note.saved}</p>
       <p class="muted">
@@ -31,7 +32,8 @@ export const routes = {
       onDestroyed: () => {
         note.draft = note.saved;
       },
-      view: () => `
+      view: () =>
+        html`
         <h1>Edit note</h1>
         <textarea id="draft" rows="3">${note.draft}</textarea>
         <p>

@@ -8,12 +8,12 @@ updated: 2026-12-25
 
 Plain DOM rendering is built into `nav-router`. Any view, layout, named slot, or status view can return markup, a `<template>` element, or live DOM nodes:
 
-- **HTML string:** parsed through a `<template>` element, supporting a single root or sibling nodes.
+- **[`` html`...` ``](/api/view/#html) or an HTML string:** a single root or sibling nodes. Only `html` escapes what you fill in.
 - **`<template>` element:** clones `template.content` on each render, leaving the template element in the document.
 - **`DocumentFragment`, element, or node array:** inserted directly in order without adding a wrapper element.
 
 ```js title="routes.js"
-import { createRouter, href } from 'nav-router';
+import { createRouter, href, html } from 'nav-router';
 
 export const router = createRouter({
   mount: '#app',
@@ -31,9 +31,9 @@ export const router = createRouter({
         const res = await fetch(`/api/posts/${params.slug}`, { signal });
         return { post: await res.json() };
       },
-      view: ({ data }) => `
+      view: ({ data }) => html`
         <article>
-          <h1>${escapeHtml(data.post.title)}</h1>
+          <h1>${data.post.title}</h1>
           <p><a href="${href('post', { slug: data.post.nextSlug })}">Next post</a></p>
         </article>
       `,
@@ -44,7 +44,11 @@ export const router = createRouter({
 await router.start();
 ```
 
-When binding untrusted text or element listeners without escaping HTML strings, clone a `<template>` inside your view function and assign `textContent`:
+`html` escapes every value you fill in. Lists and nested `html` go in as they are, and `null`, `undefined`, `true`, and `false` are left out. Put quotes around an attribute's value.
+
+It cannot tell a bad link from a good one, so check an address that comes from somebody else (`javascript:` is one). Markup somebody else wrote needs a sanitizer first: `html.unsafe(DOMPurify.sanitize(article.body))`.
+
+When attaching element listeners directly to DOM nodes, clone a `<template>` inside your view function:
 
 ```js title="post-view.js"
 const postTemplate = document.querySelector('#post-template');
@@ -55,8 +59,6 @@ export function PostView({ data }) {
   return fragment;
 }
 ```
-
-Treat URL parameters and query values as untrusted input. Coerce numeric IDs in `params`, assign `textContent`, or escape strings before interpolating HTML.
 
 When an active route re-renders on a parameter or query update, any focused form control with an `id` keeps its focus and text selection.
 
@@ -73,8 +75,8 @@ Status views read the requested URL or thrown error from `page`:
 
 ```js title="routes.js"
 statusViews: {
-  notFound: ({ page }) => `<p>Nothing found at <code>${escapeHtml(page.url)}</code>.</p>`,
-  error: ({ page }) => `<p>Could not load page: ${escapeHtml(page.error.message)}</p>`,
+  notFound: ({ page }) => html`<p>Nothing found at <code>${page.url}</code>.</p>`,
+  error: ({ page }) => html`<p>Could not load page: ${page.error.message}</p>`,
 }
 ```
 
@@ -106,9 +108,9 @@ router.section({
     issue: {
       path: '/projects/:id/issues/:issueId',
       params: { issueId: Number },
-      view: ({ params }) => `<h1>Issue #${params.issueId}</h1>`,
+      view: ({ params }) => html`<h1>Issue #${params.issueId}</h1>`,
       slots: {
-        inspector: ({ params }) => `<p>Details for #${params.issueId}</p>`,
+        inspector: ({ params }) => html`<p>Details for #${params.issueId}</p>`,
       },
     },
   },

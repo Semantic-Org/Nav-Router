@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const PEOPLE = {
   ada: { name: 'Ada Park', role: 'Systems lead' },
@@ -47,11 +47,13 @@ export const routes = {
       routes: {
         member: {
           path: '/team/:userId',
-          view: ({ params }) => `
+          view: ({ params }) =>
+            html`
             <h1>${PEOPLE[params.userId].name}</h1>
             <p>Member profile.</p>`,
           slots: {
-            aside: ({ params }) => `
+            aside: ({ params }) =>
+              html`
               <p><strong>Role</strong><br>${PEOPLE[params.userId].role}</p>`,
           },
         },

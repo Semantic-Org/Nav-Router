@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 // how many times each page's data has run
 const loads = {};
@@ -14,7 +14,8 @@ const Layout = () => `
   </header>
   <slot></slot>`;
 
-const Page = ({ route, data }) => `
+const Page = ({ route, data }) =>
+  html`
   <h1>${route.title}</h1>
   <p>Its data has loaded <strong>${data.loads}</strong> time${data.loads === 1 ? '' : 's'}.</p>`;
 

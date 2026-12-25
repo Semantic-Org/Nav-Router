@@ -1,4 +1,4 @@
-import { href } from 'nav-router';
+import { href, html } from 'nav-router';
 
 const TASKS = [
   { title: 'Write the routes', status: 'done' },
@@ -17,7 +17,7 @@ export const routes = {
     view: ({ query }) => {
       const { status, compact } = query;
       const shown = TASKS.filter((t) => status === 'all' || t.status === status);
-      return `
+      return html`
         <header>
           <a href="${href('home', { status: 'open' })}">Open</a>
           <a href="${href('home', { status: 'done' })}">Done</a>
@@ -26,9 +26,7 @@ export const routes = {
         </header>
         <h1>${status} tasks</h1>
         <ul>${
-        shown.map((t) => `<li>${t.title}${compact ? '' : ` <span class="muted">${t.status}</span>`}</li>`).join(
-          '',
-        )
+        shown.map((t) => html`<li>${t.title}${!compact && html` <span class="muted">${t.status}</span>`}</li>`)
       }</ul>
         <p class="muted">query is ${JSON.stringify({ status, compact })}</p>`;
     },

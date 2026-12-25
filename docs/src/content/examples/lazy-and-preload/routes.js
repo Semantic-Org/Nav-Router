@@ -1,12 +1,13 @@
-import { href, lazy } from 'nav-router';
+import { href, html, lazy } from 'nav-router';
 
-const Layout = () => `
+const Layout = () =>
+  html`
   <header>
     <a href="${href('home')}">Home</a>
     <a href="${href('report')}">Quarterly report</a>
     <span id="chunk" class="muted">${
-  window.reportLoadedAt ? `report.js warmed at ${window.reportLoadedAt}ms` : 'report.js: not loaded'
-}</span>
+    window.reportLoadedAt ? `report.js warmed at ${window.reportLoadedAt}ms` : 'report.js: not loaded'
+  }</span>
   </header>
   <slot></slot>`;
 
