@@ -125,7 +125,7 @@ If a handler rejects after commit: focus still resets, scroll does *not* run, `s
 Note: `finished` rejections are marked handled by the browser; `committed` rejections are *not* and will trigger `unhandledrejection` if uncaught.
 
 #### safari
-- **iOS swipe freeze (319414)**: Intercepting a swipe-back while a top-level `wheel` listener is active freezes the viewport for 3 seconds. Workaround: avoid top-level `wheel` listeners, or skip intercepting traversals unless blocking or running a custom transition.
+- **iOS swipe freeze (319414)**: Reported on iOS 26 when intercepting a swipe-back while a top-level `wheel` listener is active (did not reproduce on iPhone Safari 27.3 with React 19 on 2026-12-25, fast or 600 ms slow pages; on macOS Safari trackpad wheel-tail momentum, calling `event.scroll()` in a macrotask when `event.hasUAVisualTransition` is true restores scroll).
 - **Private Browsing stale entry (314976)**: In Safari 26.x Private Browsing, `location` updates on intercept, but `currentEntry` stays stale and `currententrychange` doesn't fire. Workaround: capture `destination.url` at intercept.
 - **Promise ordering**: Safari 27.2 resolves `committed` reactions before firing `navigatesuccess` on synchronous handlers (fixed in TP 255).
 - **Scroll reset missing (304593)**: Intercepted pushes/replaces may not auto-scroll to top on iOS.
@@ -451,7 +451,7 @@ Nav 1 is paused at Step 5. Nav 2 starts:
 ## Safari Checklist (In Order of Impact)
 
 1. **No `precommitHandler` in shipping Safari (up to 27.2)**: URL moves immediately on `intercept()`. You must support post-commit guard rollbacks and redirects in `handler`.
-2. **iOS Swipe-Back 3s Freeze (319414)**: Top-level `wheel` listeners + `intercept()` on traverse freezes iOS Safari for 3s.
+2. **iOS Swipe-Back 3s Freeze (319414)**: Reported on iOS 26 with top-level `wheel` listeners + `intercept()` on traverse; verified not reproducing on iPhone Safari 27.3 (2026-12-25, fast and 600 ms slow routes).
 3. **Safari 27 Back Button Skips Entries (323364)**: Native Back button can skip valid entries (fixed in trunk, pending release); script pushes without user gestures are intentionally skipped on iOS.
 4. **AbortSignal Floor is 26.4 (301883)**: `event.signal` does not fire on 26.2/26.3.
 5. **Entry `key` Floor is 27.0 (310321)**: `replaceState` mutated `key` prior to 27.0.
