@@ -8,7 +8,7 @@ updated: 2026-12-25
 
 Plain DOM rendering is built into `nav-router`. Any view, layout, named slot, or status view can return markup, a `<template>` element, or live DOM nodes:
 
-- **[`` html`...` ``](/api/view/#html) or an HTML string:** a single root or sibling nodes. Tagged `html` templates escape interpolated values.
+- **[`` html`...` ``](/api/view/#html) or an HTML string:** a single root or sibling nodes. Tagged `html` templates escape interpolated values; plain strings do not.
 - **`<template>` element:** clones `template.content` on each render, leaving the template element in the document.
 - **`DocumentFragment`, element, or node array:** inserted directly in order without adding a wrapper element.
 
@@ -62,7 +62,7 @@ When an active route re-renders on a parameter or query update, any focused form
 
 Tagged `` html`...` `` templates escape interpolated values, while [`html.unsafe()`](/api/view/#htmlunsafe) interpolates raw HTML inside the same template to mix escaped text and raw markup tags. Always wrap dynamic attribute values in quotes so spaces cannot inject extra attributes.
 
-Nested templates and mapped arrays splice directly without `.join('')`. Nullish and boolean values render nothing, so short-circuit `` && html`...` `` expressions omit optional elements cleanly.
+Nested templates and mapped arrays splice directly without `.join('')`. Nullish and boolean values render nothing, so short-circuit `` && html`...` `` expressions omit optional elements.
 
 HTML escaping does not block `javascript:` URLs, so validate the scheme of any user-supplied link address. When rendering untrusted HTML or pre-rendered Markdown, sanitize it first with a library such as `DOMPurify`:
 
