@@ -277,7 +277,15 @@ export class ReactRouter extends Router {
   // an earlier page's. react draws them again and leaves the views inside as they are
   settleRoutes(previous, page) {
     super.settleRoutes(previous, page);
-    page.activeRoutes.forEach(({ route }) => route.update(page));
+    page.activeRoutes.forEach(({ route }) => {
+      const { layout, page: renderedPage, slots } = route.rendered;
+      if (
+        renderedPage !== page
+        || [layout, ...Object.values(slots)].some((view) => view && view.context.page !== page)
+      ) {
+        route.render(page);
+      }
+    });
   }
 
   async batch(fn) {

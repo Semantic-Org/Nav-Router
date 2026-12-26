@@ -339,7 +339,13 @@ export class PreactRouter extends Router {
   settleRoutes(previous, page) {
     super.settleRoutes(previous, page);
     for (const { route } of page.activeRoutes) {
-      route.update(page);
+      const { layout, page: renderedPage, slots } = route.rendered;
+      if (
+        renderedPage !== page
+        || [layout, ...Object.values(slots)].some((view) => view && view.context.page !== page)
+      ) {
+        route.render(page);
+      }
     }
   }
 
