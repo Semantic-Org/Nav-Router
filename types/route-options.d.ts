@@ -94,7 +94,7 @@ export interface ReadsOf<Options, Above extends Reads, Tree = unknown, Returned 
   matching: MatchingOf<Options, Above['matching']>;
   params: ParamsOf<MatchingOf<Options, Above['matching']>>;
   query: QueryOf<MatchingOf<Options, Above['matching']>>;
-  data: Shown<Above['data'] & DataOf<Options, Returned>>;
+  data: Shown<DataBeside<Above['data'], DataOf<Options, Returned>>>;
   dataAbove: Above['data'];
   dataOwn: DataOf<Options, Returned>;
   slots: Options extends unknown ? (Copied<Options> extends { slots: infer Slots } ? keyof Slots : never) : never;
@@ -117,6 +117,19 @@ export interface MatchingOf<Options, Above extends Matching> extends Matching {
     ? (Copied<Options> extends { query: infer Query } ? Omit<Above['query'], keyof Query> & Query : Above['query'])
     : never;
 }
+
+/*
+  A route's own data beside that of the routes above. Where both have a key, the route's own is the
+  one a page reads, so the other is left out. Data that takes any key hides none of those above. The
+  two are taken one member at a time, since a `data` function may return a key in one case alone.
+*/
+type DataBeside<Above, Own> = Own extends unknown
+  ? Above extends unknown
+    ? ([keyof Above & keyof Own] extends [never] ? Above & Own
+      : string extends keyof Own | keyof Above ? Above & Own
+      : Omit<Above, keyof Own> & Own)
+  : never
+  : never;
 
 /**
  * What a route's `data` gives the routes below.
