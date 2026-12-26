@@ -107,7 +107,8 @@ describe('@nav-router/polyfill in a browser without window.navigation', () => {
     expect(location.pathname).toBe('/sign-in');
   });
 
-  // after the tests that click a link: in a frame, Firefox's tab can crash at a click that follows a Back
+  // the last test of the file: in one file, which is one frame, Firefox crashes when a link is clicked while a page
+  // loads after a Back. test/browser/back-and-scroll.test.js has the whole of it
   it('goes Back and Forward to the page and its scroll position', async () => {
     const router = await openApp('/', { routes });
     scrollTo(0, 500);
