@@ -75,6 +75,25 @@ function Search() {
 }
 ```
 
+- **Saving a form.** A route has no form action. Save with your own `fetch()` in the submit handler, then `await invalidate()`. It runs `data` again for that route and the pages inside it while the page stays up, goes on once the new data is on screen, and never throws:
+
+```jsx
+import { invalidate } from '@nav-router/react';
+
+async function onSubmit(event) {
+  event.preventDefault();
+  setSaving(true);
+  const errors = await saveMember(member.id, new FormData(event.currentTarget));
+  setErrors(errors);
+  if (!errors) {
+    await invalidate('people');
+  }
+  setSaving(false);
+}
+```
+
+  In a `<dialog>`, close it after the `await`: the list behind it is already new. [Saving a form](https://navrouter.dev/guides/saving-a-form/) has the whole component.
+
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
 - **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
 - **TypeScript** (5.9 or newer). The routes are read as you write them, with nothing generated. A component written inside `router({...})` knows its own `params`, `query` and slots. Say once which router is yours, and `href()`, `navigate()` and `isActive()` take only the names that exist, with the right params. A component in its own file asks for what it reads by its route's name:

@@ -119,4 +119,5 @@ Updating `showArchived.value` re-runs the active loader in place.
 
 - **[Layouts and slots](/guides/layouts-and-slots/):** nest layouts and fill named slots from child routes.
 - **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
+- **[Saving a form](/guides/saving-a-form/):** save with `fetch()` and load the page's data again.
 - **[Preact API reference](/api/preact/):** reference for `NavLink`, `useRouter()`, `RouterView`, and the signals entry point.

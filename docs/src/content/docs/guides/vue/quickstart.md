@@ -105,4 +105,5 @@ Try this setup live in the [Vue example](/examples/vue/).
 
 - **[Routes and params](/guides/routes-and-params/):** write path patterns, group routes, and coerce parameters and query keys.
 - **[Loading data](/guides/loading-data/):** share parent layout data with child routes and handle missing records.
+- **[Saving a form](/guides/saving-a-form/):** save with `fetch()` and load the page's data again.
 - **[Vue API reference](/api/vue/):** reference for `VueRouter`, `RouterView`, and `NavLink`.
