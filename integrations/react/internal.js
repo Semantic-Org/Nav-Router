@@ -233,7 +233,7 @@ export class ReactRouter extends Router {
   // a component in a page of this router reads it, also when the helpers read another
   notify() {
     super.notify();
-    tellReaders();
+    notifyReaders();
   }
 
   stop() {
@@ -250,7 +250,7 @@ export class ReactRouter extends Router {
     // a header beside a RouterView is still there, so the helpers go on reading the router it had
     if (place?.root && !place.root.unmount) {
       setRouter(getRouter() ?? this);
-      tellReaders();
+      notifyReaders();
     }
     // hydrate() made the root, or a server or hydrate() had yet to show the place
     else if (place) {
@@ -393,7 +393,7 @@ export const RouterView = ({ router }) => {
 // follows when its RouterView is given another. changes counts, which tells useRouter when to read again
 const readers = new Set();
 let changes = 0;
-const tellReaders = () => {
+const notifyReaders = () => {
   changes++;
   for (const listener of readers) {
     listener();

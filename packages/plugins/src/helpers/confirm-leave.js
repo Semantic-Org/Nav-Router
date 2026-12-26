@@ -15,19 +15,19 @@ const isUnseen = (askedAt) =>
   isSafari() && performance.now() - askedAt < 100 && globalThis.confirm === nativeConfirm
   && !globalThis.navigator.webdriver && Boolean(globalThis.HTMLDialogElement?.prototype.showModal);
 
-const askInBrowser = (message, context) => {
+const confirmInBrowser = (message, context) => {
   if (!globalThis.confirm) {
     return false;
   }
   const askedAt = performance.now();
   const answer = globalThis.confirm(message);
-  return !answer && isUnseen(askedAt) ? askInPage(message, context) : answer;
+  return !answer && isUnseen(askedAt) ? confirmInPage(message, context) : answer;
 };
 
 // the questions that stand in the page, each with the navigation it is about
 const openDialogs = new Set();
 
-const askInPage = (message, { event }) =>
+const confirmInPage = (message, { event }) =>
   new Promise((resolve) => {
     // set from here the styles pass a strict policy, and they hold where an app resets every dialog and button
     const make = (tag, text, cssText) => {
@@ -137,7 +137,7 @@ const resolveDecision = (raw, context, onYes) => {
     // answer, or a confirm that forgets to return, keeps the page and whatever is unsaved on it
     // loaded by a lazy page, the plugin comes after the router, which kept the app's prompt on its root route
     const { config, root } = context.router;
-    const confirm = [config.confirm, root.confirm].find(isFunction) ?? askInBrowser;
+    const confirm = [config.confirm, root.confirm].find(isFunction) ?? confirmInBrowser;
     const answer = confirm(raw, context);
     const hear = (yes) => Boolean(yes && onYes());
     return isPromise(answer) ? answer.then(hear) : hear(answer);
@@ -168,7 +168,7 @@ export const install = () => {
     return;
   }
   isInstalled = true;
-  Router.defaults.confirm ??= askInBrowser;
+  Router.defaults.confirm ??= confirmInBrowser;
 
   const { runGuards, beforeCommit, afterCommit, applyCascade, stop } = routerProto;
   const { onNavigate, deferNavigate } = navProto;

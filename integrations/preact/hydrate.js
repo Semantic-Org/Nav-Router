@@ -2,7 +2,7 @@ import { View } from 'nav-router';
 import { hydrate as hydrateRouter } from 'nav-router/hydrate';
 import { h, hydrate as preactHydrate, render } from 'preact';
 
-import { flush, makePlace, Outlet, places, roots, shells, tellReaders } from './internal.js';
+import { flush, makePlace, notifyReaders, Outlet, places, roots, shells } from './internal.js';
 
 const NONE = {};
 
@@ -19,7 +19,7 @@ const mountFresh = (router, place, target) => {
   flush(() => {
     target.replaceChildren();
     render(h(Outlet, { view: place }), target);
-    tellReaders();
+    notifyReaders();
   });
 };
 
@@ -94,7 +94,7 @@ export const hydrate = async (router, { data = {}, shell, mount = router?.config
           target.replaceChildren();
           render(tree, target);
         }
-        tellReaders();
+        notifyReaders();
       });
     }
     catch (error) {
@@ -176,7 +176,7 @@ export const hydrate = async (router, { data = {}, shell, mount = router?.config
   }
 
   if (!target) {
-    tellReaders();
+    notifyReaders();
     return router;
   }
 
@@ -199,7 +199,7 @@ export const hydrate = async (router, { data = {}, shell, mount = router?.config
     roots.set(target, place);
     flush(() => {
       preactHydrate(h(Outlet, { view: place }), target);
-      tellReaders();
+      notifyReaders();
     });
   }
   else {

@@ -229,15 +229,15 @@ const nameNotReady = (fn, name) => (context) => {
 };
 
 // solid's resolve() isn't there on a server, so a hook that read a loading memo is asked again once it has loaded
-const askAgain = (ask) => {
+const retryWhenLoaded = (fn) => {
   try {
-    return ask();
+    return fn();
   }
   catch (error) {
     if (!(error instanceof NotReadyError)) {
       throw error;
     }
-    return Promise.resolve(error.source).then(() => askAgain(ask));
+    return Promise.resolve(error.source).then(() => retryWhenLoaded(fn));
   }
 };
 
@@ -397,7 +397,7 @@ export class SolidRouter extends ReactiveRouter {
     signal?.addEventListener('abort', () => question.waiting?.reject(signal.reason), { once: true });
     return (context) => {
       if (isServer) {
-        return askAgain(() => fn(context));
+        return retryWhenLoaded(() => fn(context));
       }
       // a navigation calls identity outside any reaction, so solid's resolve() waits for the memo instead
       if (!running) {
