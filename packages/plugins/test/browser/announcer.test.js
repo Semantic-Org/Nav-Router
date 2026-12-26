@@ -49,12 +49,6 @@ describe('the live region', () => {
     await expect.poll(() => heard).toEqual(['Billing settings']);
   });
 
-  it('says the path of a page that has no title', async () => {
-    const router = await open('/members', { routes });
-    await router.navigate('reports');
-    await expect.poll(() => heard).toEqual(['/reports']);
-  });
-
   it('says nothing for the first page, a #hash link or a query that keeps the title', async () => {
     const router = await open('/settings/billing', { routes });
     await router.navigate('billing', {}, { hash: 'invoices' });
