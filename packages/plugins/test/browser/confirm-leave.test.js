@@ -149,7 +149,8 @@ describe('confirmLeave()', () => {
     expect(typed()).toBe('Half a post');
   });
 
-  // after the tests that click a link: in a frame, Firefox's tab can crash at a click that follows a Back
+  // a test that clicks away from a page that still loads belongs in another file. in one file, which is one frame,
+  // Firefox crashes when such a click comes after a Back. test/browser/back-and-scroll.test.js has the whole of it
   it('asks once for Back too, and keeps the page when the answer is no', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await edit();
