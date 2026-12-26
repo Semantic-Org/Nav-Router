@@ -216,6 +216,7 @@ describe('replace(), back() and reload()', () => {
   });
 });
 
+// a link to one is left to the browser, see above, since the server may have a page there
 describe('an unknown URL', () => {
   it('shows the notFound view inside the root layout when it is opened directly', async () => {
     await openApp('/nowhere', {
