@@ -12,6 +12,8 @@ sizes:
 prose:
   - text: "Route: path '${…}' must start with parent path '${…}'"
     why: 'runtime route tree validation error in src/route.js'
+  - text: "Route: '*' must come last in path '${…}'"
+    why: 'runtime route tree validation error in src/route.js'
   - text: "view: nothing on the page matches the mount '${…}'"
     why: 'runtime missing mount error in src/view.js'
   - text: 'view: no layout above has a slot${…}'
