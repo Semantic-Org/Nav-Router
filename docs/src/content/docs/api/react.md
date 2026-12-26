@@ -181,7 +181,7 @@ createRoot(document.getElementById('root')).render(
 
 - **Context** — React Context from surrounding providers reaches every layout, slot, page, and status view.
 - **Sibling components** — Components beside [RouterView](#routerview) can render `<NavLink>` and call `useRouter()` immediately, while the rendered page stays null until first commit.
-- **Single active view** — Mounting a second `RouterView` for the same router transfers ownership and restarts data loading there.
+- **Single active view** — Swapping one `RouterView` for another in the same render moves the page without loading its data again. Mounting a second beside the first transfers ownership and restarts data loading there.
 - **Suspense** — Wrap `{children}` in `<Suspense>` inside your layout so suspending child views do not hold back the outer shell.
 - **Testing** — Render `<RouterView router={app} />` with React Testing Library; see [Testing](/guides/react/testing/).
 :::

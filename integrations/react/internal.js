@@ -345,17 +345,18 @@ export const RouterView = ({ router }) => {
     return place && !place.root ? createElement(Root, { view: place }) : null;
   });
   const mounted = useRef(null);
+  const isAway = useRef(false);
   const isPlace = () => places.get(router)?.root?.render === render;
 
   // a layout effect, so the router has started when an effect of the app's navigates
   useScreenEffect(() => {
-    // runs again when a <Suspense> above hid this and shows it again
-    if (isPlace()) {
+    let place = places.get(router);
+    // runs again when a <Suspense> above hid this and shows it again. one whose page moved on meanwhile stays empty
+    if (isPlace() || (place && isAway.current)) {
       return;
     }
-    let place = places.get(router);
     if (place && !place.root) {
-      place.root = { render };
+      place.root = { render, isAway };
       rootViews.add(place);
       return;
     }
@@ -364,13 +365,28 @@ export const RouterView = ({ router }) => {
         'RouterView: it starts the router, so remove start(), or give hydrate() the app around it, as `shell`',
       );
     }
-    // the same router in another RouterView moves here
+    // the RouterView that showed it went in the same moment, as when an app swaps its shell. the page moves here, and
+    // nothing loads again
+    if (place?.root.isAway?.current && router.navigator.attached) {
+      place.root.render(null);
+      place.root = { render, isAway };
+      render(createElement(Root, { view: place }));
+      return;
+    }
     leavePlace(router);
     place = makePlace(router);
-    place.root = { render };
+    place.root = { render, isAway };
     rootViews.add(place);
     router.start();
   }, [router]);
+
+  // away is off the page, or hidden by a <Suspense> above
+  useScreenEffect(() => {
+    isAway.current = false;
+    return () => {
+      isAway.current = true;
+    };
+  }, []);
 
   // stops the router here and not in the effect above, whose cleanup also runs when a <Suspense> hides this
   // a microtask later, since StrictMode takes a component away and puts it back at once
