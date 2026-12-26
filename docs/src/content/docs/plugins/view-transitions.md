@@ -166,7 +166,7 @@ Browsers cross-fade the root document by default. Assign `view-transition-name` 
 - **Settled renders only:** loading views swap without starting a transition, and the snapshot runs once the destination page is ready.
 - **No duplicate animations:** skips the initial startup render and browser-animated swipe gestures.
 - **Graceful fallback:** renders normally in browsers without View Transitions support.
-- **Fast clicks skip animations:** starting a new navigation mid-animation calls `skipTransition()` immediately.
+- **Fast clicks skip animations:** a running animation ends as soon as the next page is ready.
 - **Slow renders skip animations:** renders exceeding 100 ms skip the transition so pointer input stays responsive.
 
 ## Settings
@@ -180,7 +180,7 @@ Pass `viewTransitions` options when creating your router:
   description: View transition timing options.
   options:
     - name: waitFor
-      type: "'finished' | 'updateCallbackDone'"
-      default: "'finished'"
-      description: "Controls when the navigation handler settles. `'finished'` holds scroll and focus reset until the animation ends, while `'updateCallbackDone'` runs them as soon as the new DOM renders."
+      type: "'updateCallbackDone' | 'finished'"
+      default: "'updateCallbackDone'"
+      description: "Controls when the navigation handler settles. `'updateCallbackDone'` runs scroll and focus reset as soon as the new DOM renders, so the page animates in at its place, while `'finished'` holds them until the animation ends."
 ```
