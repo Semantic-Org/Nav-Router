@@ -39,7 +39,7 @@ href('issues', { org: 'acme', status: 'open', archived: true });
 ```
 
 - **Path and query splitting** — declared `:params` fill path segments and throw when missing, while remaining keys serialize as query parameters.
-- **Default omission** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
+- **Default omission** — query values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
 - **Carry-over and hashes** — pass `{ keepQuery: true }` as the third argument to preserve current query values, or `{ hash: 'comments' }` to append `#comments`.
 
 ## Programmatic navigation
