@@ -16,11 +16,11 @@ import { ReactiveRouter } from 'nav-router/reactive';
 import {
   createComponent,
   createEffect,
-  createErrorBoundary,
   createMemo,
   createRenderEffect,
   createRoot,
   createSignal,
+  Errored,
   flush,
   getObserver,
   getOwner,
@@ -187,7 +187,8 @@ export class SolidView extends View {
   // view.fail() runs once the failed update is over and the slot is empty again
   // an onError that throws is rethrown to the window, for the same reason
   render() {
-    return createErrorBoundary(() => createComponent(this.view, this.props), (error) => {
+    const draw = () => createComponent(this.view, this.props);
+    const fallback = (error) => {
       const isTakenOver = isHydrating();
       onSettled(() => {
         this.destroy();
@@ -202,6 +203,12 @@ export class SolidView extends View {
           reportError(thrown);
         }
       });
+    };
+    return Errored({
+      get children() {
+        return draw();
+      },
+      fallback,
     });
   }
 }
