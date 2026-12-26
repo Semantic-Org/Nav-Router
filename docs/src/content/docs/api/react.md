@@ -116,6 +116,7 @@ export function RemoveButton() {
 
 - **Stable during loads** — Reflects the rendered page on screen while the next route loads; read `r.current` via `useRouter()` for the committed URL.
 - **Layouts and slots** — Accepts the layout's own route name or any active ancestor section above it.
+- **Routes in their own files** — Takes the route that `section()` or `route()` returned in place of a name: `useView(member)`.
 - **Strict route check** — Throws and forwards to `onError` if `name` is not active above the component.
 - **Status views** — Not-found, forbidden, and error views replace the target page route, so read parameters from those views' own props.
 :::
@@ -131,7 +132,7 @@ Renders an anchor link for navigation menus that sets `aria-current="page"` on e
 
 **Props**
 
-- `to` — Name of the target route or section.
+- `to` — Name of the target route or section, or the route that `section()` or `route()` returned.
 - `args` — Route parameters and query values, matching [href()](/api/router/#href). When omitted, matches any parameter values on that route.
 - Standard anchor attributes and `ref`, overriding generated attributes when supplied.
 
