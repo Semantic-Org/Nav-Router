@@ -261,6 +261,8 @@ export const install = () => {
     }
     const { key, url, focused } = leftEntries.get(this);
     this.clearTimers();
+    // safari keeps a picture of what is on screen as an entry is left, and shows it at the next swipe there. so a dialog
+    // that has just closed gets a few frames to go
     const timer = setTimeout(() => {
       this.timers.delete(timer);
       const { navigator } = this;
@@ -273,7 +275,7 @@ export const install = () => {
       else if (url && url !== globalThis.location?.href) {
         navigator.navigate(url, { history: 'replace', info });
       }
-    }, 0);
+    }, isSafari() ? 50 : 0);
     this.timers.add(timer);
   };
 
