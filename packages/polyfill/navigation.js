@@ -1126,6 +1126,9 @@ export class PolyfillNavigation extends PolyfillEventTarget {
       win.scrollTo(x, y);
     };
     if (navigationType === 'traverse') {
+      if (this.#appScrollRestoration === 'manual') {
+        return;
+      }
       const saved = this.#scrollPositions.get(entry) ?? readSessionScroll(entry?.key);
       if (saved) {
         scrollTo(saved.x, saved.y);
