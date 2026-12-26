@@ -1,10 +1,8 @@
 /* playground-hide */
 // the playground serves this app under a path of its own, set as the router's base before
-// router() runs
+// createRouter() runs
 import './sandbox.js';
 /* playground-hide-end */
-import { router } from 'nav-router';
+import { router } from './router.js';
 
-import { routes } from './routes.js';
-
-await router({ mount: '#app', ...routes }).start();
+await router.start();

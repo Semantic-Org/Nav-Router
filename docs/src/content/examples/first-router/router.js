@@ -1,9 +1,11 @@
+import { createRouter } from 'nav-router';
 import { Layout } from './layout.js';
 
 const PEOPLE = { ada: 'Ada Park', mo: 'Mo Reyes' };
 const clone = (id) => document.querySelector(id).content.cloneNode(true);
 
-export const routes = {
+export const router = createRouter({
+  mount: '#app',
   name: 'home',
   layout: Layout,
   index: {
@@ -21,4 +23,4 @@ export const routes = {
       },
     },
   },
-};
+});
