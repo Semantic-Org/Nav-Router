@@ -1,8 +1,7 @@
 // the page's router without holding it: every verb and read. start() registers the instance here,
-// setRouter() does the same by hand for a second router or a server request, and window.router
-// is the fallback for a page that only attached the global. a read a template imports is
-// implemented here, so only the pages that use it carry it; the instance keeps the methods the
-// flow itself calls
+// and setRouter() does the same by hand for a second router or a server request. a read a template
+// imports is implemented here, so only the pages that use it carry it; the instance keeps the
+// methods the flow itself calls
 
 // where the current router is kept: one box for a page, and on a server one for each request
 const page = { router: null };
@@ -16,7 +15,7 @@ export const setRouter = (instance) => {
   scope().router = instance;
 };
 
-export const getRouter = () => scope().router ?? globalThis.router;
+export const getRouter = () => scope().router;
 
 // reads
 export const href = (...args) => getRouter().href(...args);
