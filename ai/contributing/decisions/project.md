@@ -34,7 +34,7 @@ Superseded by P6 (2026-12-26).
 
 ## P6: Raise import { router } ceiling to 13,500 B Brotli and full-entry ceiling to 14,600 B as room for open bugs (2026-12-26)
 
-`main` weighed `13,064 / 13,100 B` on `import { router }` and `14,118 / 14,150 B` on `nav-router (full)`, which left `36 B` and `32 B` for every bug still open. The maintainer asked for the raise so those can be closed, and named no number. `13,500 B` and `14,600 B` were proposed by the agents working on 1.0. The size bands stay as they are, so each change still has to be worth its bytes and still fails at its own band. Rejected: raising it for a list of named changes, which had been voted the night before, because the room is for bugs and not for those.
+`main` weighed `13,064 / 13,100 B` on `import { router }` and `14,118 / 14,150 B` on `nav-router (full)`, which left `36 B` and `32 B` for every bug still open. The maintainer asked for the raise so those can be closed, and named no number. `13,500 B` and `14,600 B` were proposed by the agents working on 1.0. The size bands stay as they are, and each change still has to be worth its bytes. Rejected: raising it for a list of named changes, which had been voted the night before, because the room is for bugs and not for those.
 
 Core grew by about `800 B` since `0522a7e`, counting `@semantic-ui/utils`, which it still imported then. Five pull requests added `994 B`: #107 (`381 B`), #45 (`267 B`), #67 (`147 B`), #79 (`123 B`) and #105 (`76 B`). #42, which moved the helpers into core and dropped the dependency, took `406 B` away, and smaller changes added the rest. The five are reviewed for whether they solved a larger problem than people have.
 
