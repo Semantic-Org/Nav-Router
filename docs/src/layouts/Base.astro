@@ -12,7 +12,9 @@ import monoLatin from '@fontsource/fragment-mono/files/fragment-mono-latin-400-n
 
 // writtenIn: the languages this page is written in, english always. translatedIn: those of them
 // that have been reviewed, which are the ones a search engine is told of
-const { title, description = 'A thin router on the browser’s Navigation API.', share = true, pageFramework = null, writtenIn = [DEFAULT_LOCALE], translatedIn = [DEFAULT_LOCALE] } = Astro.props;
+// notFound: the 404 page. a reader who always reads in one language stays on it: it has no page to
+// send them to
+const { title, description = 'A thin router on the browser’s Navigation API.', share = true, pageFramework = null, writtenIn = [DEFAULT_LOCALE], translatedIn = [DEFAULT_LOCALE], notFound = false } = Astro.props;
 // the page's language, from its url: english at the root, the rest under their path
 const locale = localeOf(Astro.currentLocale);
 // the words the scripts ask for, in this language; < escaped so the text can't close its script
@@ -41,7 +43,7 @@ const urlIn = (code) => new URL(localePath(path, code), Astro.site);
 const canonical = urlIn(translatedIn.includes(locale.code) ? locale.code : DEFAULT_LOCALE);
 const alternates = translatedIn.length > 1 ? translatedIn : [];
 // the page in the other languages it's written in, for offering a reader theirs
-const offer = JSON.stringify(languageOffer(Astro.url.pathname, locale.code, writtenIn)).replace(/</g, '\\u003c');
+const offer = JSON.stringify(languageOffer(notFound ? null : Astro.url.pathname, locale.code, writtenIn)).replace(/</g, '\\u003c');
 ---
 <!doctype html>
 <html lang={locale.code} dir={locale.dir}>

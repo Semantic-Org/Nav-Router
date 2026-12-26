@@ -13,8 +13,8 @@ const nav = navFor(ids, '');
 // every page that exists, for the did-you-mean
 const paths = ['/', ...ids.map((id) => `/${id}/`)];
 ---
-<Base title="Page not found · nav-router" description="This page isn’t here." share={false}>
-  <DocsTopbar nav={nav} menu={false} />
+<Base title="Page not found · nav-router" description="This page isn’t here." share={false} notFound>
+  <DocsTopbar nav={nav} menu={false} notFound />
   <main class="doc not-found" id="content">
     <p class="doc-crumb">404</p>
     <h1>This page isn’t here</h1>
