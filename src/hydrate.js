@@ -1,4 +1,4 @@
-import { isString } from './internal-helpers/utils.js';
+import { each, isString } from './internal-helpers/utils.js';
 
 export const hydrate = async (router, { data = {}, url, mount } = {}) => {
   if (mount === false) {
@@ -16,6 +16,20 @@ export const hydrate = async (router, { data = {}, url, mount } = {}) => {
       delete slot.dataset.fallback;
     }
   }
+
+  // the route whose layout has a slot in the server's html, for each that a browser would begin with further out
+  const { $slots } = data;
+  delete data.$slots;
+  const { createView } = router;
+  router.createView = function(options) {
+    const view = createView.call(this, options);
+    each($slots, (id, slot) => {
+      if (view?.route?.id === id) {
+        view.noteSlot?.(slot);
+      }
+    });
+    return view;
+  };
 
   const { updateEntries } = router.navigator;
   if (url != null) {
@@ -46,6 +60,7 @@ export const hydrate = async (router, { data = {}, url, mount } = {}) => {
   }
   finally {
     delete router.navigator.updateEntries;
+    delete router.createView;
     if (router.hydrating === state) {
       // no page took the server's over, as when a guard sends somebody to sign in: it can't stay up
       state.clear?.();

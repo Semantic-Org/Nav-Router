@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import { ComponentView, placeSlots } from './component-view.js';
 import { setRouter, setRouterScope } from './helpers/router.js';
-import { isFunction, noop } from './internal-helpers/utils.js';
+import { each, isFunction, noop } from './internal-helpers/utils.js';
 import { Router } from './router.js';
 import { View } from './view.js';
 
@@ -127,6 +128,20 @@ const failActiveView = (router, error) => {
   }
 };
 
+// a browser begins with a slot in the outermost layout. for each that the html has closer, the route whose layout shows it
+const getSlots = (router) => {
+  const slots = {};
+  each(router.page?.activeRoutes, ({ route: { rendered } }) => {
+    each(rendered?.slots, (view, slot) => {
+      const layout = view instanceof ComponentView && view.findLayout();
+      if (layout && layout !== view.ancestors.at(-1) && !layout.route.slots[slot]) {
+        slots[slot] = layout.route.id;
+      }
+    });
+  });
+  return slots;
+};
+
 // runs a per-request router at url inside AsyncLocalStorage without touching global router state.
 // integrations pass prepare(router) and render(router) callbacks to serialize framework trees
 export const resolvePage = (url, createApp, { View: CustomView, prepare, render } = {}) => {
@@ -159,6 +174,12 @@ export const resolvePage = (url, createApp, { View: CustomView, prepare, render 
       let renderFailed = false;
       try {
         html = await renderHtml();
+        // a layout says which slots it has a place for only as it renders, so a view that belongs closer is on the page
+        // in a second go
+        const moved = await Promise.all(placeSlots(router));
+        if (moved.length) {
+          html = await renderHtml();
+        }
       }
       catch (error) {
         renderFailed = true;
@@ -182,6 +203,11 @@ export const resolvePage = (url, createApp, { View: CustomView, prepare, render 
       const data = Object.fromEntries(
         (page?.activeRoutes ?? []).map(({ route, data: routeData }) => [route.id, routeData]),
       );
+      // beside the routes, and only on a page that needs it. hydrate() takes it out again
+      const slots = getSlots(router);
+      if (Object.keys(slots).length) {
+        data.$slots = slots;
+      }
       return {
         status: renderFailed ? 500 : (STATUS_CODES[page?.status] ?? 200),
         location: null,

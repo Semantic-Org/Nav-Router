@@ -39,7 +39,7 @@ const Slot = {
 };
 
 // vue gives a component its own copy of the slots, so a name that isn't among them is noted by what stands behind it
-const noteReads = (view, slots) =>
+export const noteReads = (view, slots) =>
   Object.setPrototypeOf(slots, new Proxy({}, { get: (_, name) => view.noteSlot(name) }));
 
 // one view as a vue component. a function with no declared props is called with the context itself

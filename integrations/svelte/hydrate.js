@@ -19,10 +19,10 @@ export const hydrate = async (router, { shell, props, ...options } = {}) => {
       throw new Error(`hydrate: nothing on the page matches the mount '${mount}'`);
     }
     const hasDom = Boolean(target.firstChild);
-    const sent = Object.keys(options.data ?? {});
     preparePlace(router);
     let served = null;
     const started = coreHydrate(router, { ...options, mount: false });
+    const sent = Object.keys(options.data ?? {});
     const { adopt } = router.hydrating ?? {};
     // svelte trusts html it takes over, so only the page the server drew is hydrated;
     // any mismatch (signed-out redirect, refusal, or empty mount) clears server html and mounts fresh

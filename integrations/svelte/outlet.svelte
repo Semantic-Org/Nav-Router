@@ -9,7 +9,8 @@
   setContext(routerKey, view.router);
 
   const slots = {};
-  // svelte asks each of the props it spreads whether it has a name before it reads it
+  // svelte asks each of the props it spreads whether it has a name before it reads it. on a server it copies them
+  view.noteOnServer?.(slots);
   const noted = new Proxy(slots, { has: (slots, name) => name in slots || view.noteSlot(name) });
 </script>
 

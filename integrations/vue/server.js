@@ -1,7 +1,7 @@
 import { resolvePage } from 'nav-router/server';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { RouterView } from './index.js';
+import { noteReads, RouterView, VueView } from './index.js';
 
 export * from 'nav-router/server';
 
@@ -16,6 +16,15 @@ const createServerApp = async (router, shell) => {
     router.config.setupApp?.(app);
   }
   app.config.warnHandler ??= warn;
+  // vue mounts nothing on a server, so what a layout reads is noted as it is created
+  app.mixin({
+    beforeCreate() {
+      const view = this.$parent?.$props.view;
+      if (view instanceof VueView) {
+        noteReads(view, this.$slots);
+      }
+    },
+  });
   // in production vue would log an error outside the RouterView and go on, and half a page would be a 200
   app.config.throwUnhandledErrorInProduction = true;
   return app;

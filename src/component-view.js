@@ -23,26 +23,29 @@ export class ComponentView extends View {
   // an integration calls it when this layout reads a slot that is empty there. it gives nothing back, as the slot did
   noteSlot(slot) {
     const { router, view } = this;
-    // not on a server, where the next request would begin with another layout than a browser does
-    if (router.navigator.attached && !hasRead(this, slot)) {
+    if (!hasRead(this, slot)) {
       slotsRead.set(view, new Set(slotsRead.get(view)).add(slot));
-      // before the next paint
-      queueMicrotask(() => placeSlots(router));
+      // before the next paint. a server renders the page again instead
+      if (router.navigator.attached) {
+        queueMicrotask(() => placeSlots(router));
+      }
     }
   }
 }
 
-// makes each view again that belongs in another layout than the one it is in
-const placeSlots = (router) => {
+// makes each view again that belongs in another layout than the one it is in, and gives back their batches
+export const placeSlots = (router) => {
+  const moved = [];
   each(router.page?.activeRoutes, ({ route: { rendered } }) => {
     each(rendered?.slots, (view, slot) => {
       if (view instanceof ComponentView && view.target !== view.findSlot()) {
         const { context, placement } = view;
-        router.batch(() => {
+        moved.push(router.batch(() => {
           router.destroyView({ rendered: view });
           rendered.slots[slot] = router.createView({ view: view.view, placement, context });
-        });
+        }));
       }
     });
   });
+  return moved;
 };

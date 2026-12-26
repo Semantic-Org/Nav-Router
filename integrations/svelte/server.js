@@ -1,6 +1,7 @@
 import { resolvePage } from 'nav-router/server';
 import { render } from 'svelte/server';
 
+import { SvelteView } from './index.svelte.js';
 import Outlet from './outlet.svelte';
 import { preparePlace } from './state.js';
 
@@ -8,6 +9,17 @@ export { withRouter } from 'nav-router/server';
 
 const noop = () => {};
 const renderError = (error) => error;
+
+// svelte copies the props of a layout on a server, and with them a getter, which hears of a slot that is empty there
+SvelteView.prototype.noteOnServer = function(slots) {
+  for (const { route } of this.router.page?.activeRoutes ?? []) {
+    for (const name of Object.keys(route.rendered.slots)) {
+      if (!this.names.includes(name)) {
+        Object.defineProperty(slots, name, { get: () => this.noteSlot(name), enumerable: true, configurable: true });
+      }
+    }
+  }
+};
 
 const hasFailedSlot = (router) =>
   Boolean(

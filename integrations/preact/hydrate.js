@@ -59,8 +59,8 @@ export const hydrate = async (router, { data = {}, shell, mount = router?.config
   if (shell) {
     shells.set(router, null);
   }
-  const sent = Object.keys(data);
   const loaded = hydrateRouter(router, { ...options, data, mount: false });
+  const sent = Object.keys(data);
   if (!shell) {
     config.mount = mount === false ? false : configured;
   }
