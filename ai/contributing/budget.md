@@ -9,6 +9,15 @@ sizes:
   small feature sized: 100
   feature sized: 250
   large feature sized: 500
+# a budget in Brotli bytes for nav-router/reactive and for each integration, apart from core's ceiling and bands.
+# None is settled yet, so each place is empty
+budgets:
+  'nav-router/reactive':
+  '@nav-router/preact':
+  '@nav-router/react':
+  '@nav-router/solid':
+  '@nav-router/svelte':
+  '@nav-router/vue':
 prose:
   - text: "Route: path '${…}' must start with parent path '${…}'"
     why: 'runtime route tree validation error in src/route.js'
@@ -26,13 +35,14 @@ prose:
 
 # Size Budget: Rows, the Ceiling, and Rules
 
-> The YAML frontmatter above is read by `npm run size:check` (`tools/gates/budget.js`) on the checked-out tree (`--base <dir>` compares against another local checkout when given). `ceiling`, `fullCeiling`, `sizes`, and `prose` are updated by the maintainer or by a recorded vote, never inside a feature PR to make its own check pass.
+> The YAML frontmatter above is read by `npm run size:check` (`tools/gates/budget.js`) on the checked-out tree (`--base <dir>` compares against another local checkout when given), and pull requests are evaluated against the `main` branch copy so a PR cannot raise its own ceiling. `ceiling`, `fullCeiling`, `sizes`, `budgets`, and `prose` are updated by the maintainer or by a recorded vote, never inside a feature PR to make its own check pass.
 
 ## Package-Specific Thresholds
 
 - **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **13,100 B** (raised from 13,000 B in P5 strictly for `update()` on-open landing scroll preservation and `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of what P3 names; tightens downward at `1.0` tag freeze if `main` settles 100 B or more below 13,100 B).
 - **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`, `invalidate`, `html`) cannot drift ungated. Set to **14,150 B** (raised from 13,900 B in P5 strictly for `update()` on-open landing scroll preservation alongside `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of `html` in P4).
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
+- **`budgets`**: Maximum total Brotli-11 bytes allowed for one row, given under the row's label: `nav-router/reactive`, weighed by what it adds beside `import { router }`, and each `@nav-router/<framework>`. A row over its number fails the Size check, and a label with no number is shown as `not set` and fails nothing. None is set yet.
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
 
 ## Raising the Ceiling
@@ -52,11 +62,13 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 | Row | What it is | Part |
 |---|---|---|
 | `import { router }` | Common consumer entry (`Router` + default `DomView`) | The ceiling, PR size bands, and headline verdict |
-| `nav-router/reactive` | `ReactiveRouter` scaffold for signal frameworks | Shown for reference |
-| `nav-router (full)` | Full core barrel (`import *`) | Shown for reference |
+| `nav-router/reactive` | Marginal bytes added to `import { router }` by `ReactiveRouter`, the scaffold for signal frameworks | Listed when changed, held to its number in `budgets` |
+| `nav-router/hydrate` | `hydrate()` for starting on a server-rendered page | Listed when changed |
+| `nav-router (full)` | Full core barrel (`import *`) | Held to `fullCeiling`, listed when changed |
 | `plugins/<name>` | Marginal bytes added to `import { router }` by one plugin | Listed when changed, checked for dev prose |
 | `core + all plugins` | `import { router }` with every plugin | Shown for reference and dev-strip verification |
-| `@nav-router/<framework>` | Integration adapter with framework peer deps external | Shown for reference |
+| `@nav-router/<framework>` | Integration adapter with framework peer deps external | Listed when changed, held to its number in `budgets` |
+| `@nav-router/polyfill/sync` | Navigation API polyfill, synchronous entry | Listed when changed |
 
 ## Per-PR Byte Limits by Category
 
@@ -66,7 +78,7 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 | `Refactor:`, `Perf:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Build:`, `Harness:`, `Docs:`, `Test:`, `Chore:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Feat:` | ~0 bytes in core (prefer plugins) unless priced via `Expected bytes: <N>` | `import { router }` grows past `large feature sized` (500 B) |
-| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose |
+| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose, `nav-router (full)` exceeds `fullCeiling`, or a row exceeds its number in `budgets` |
 
 ## Budget Rules
 

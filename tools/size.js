@@ -101,26 +101,29 @@ export const integrationSpecs = (resolveDir = root) => {
 const CORE = 'import { router }';
 const ALL_PLUGINS = 'core + all plugins';
 
-// shared target list printed by `npm run size` and checked by budget.js
+// shared target list printed by `npm run size`, checked by budget.js, and rendered by reporter.js
 // headline    import { router } — used for the size ceiling and headline PR delta
+// package     an entry an app imports on its own, listed on a pull request when its minified size changes
 // diagnostic  reference row shown in All bundles without failing budget checks
 // plugin      marginal bytes added when importing one plugin alongside core
 // overhead    dev-only diagnostic bytes stripped in production builds
 export const rowsFrom = (plugins, integrations = []) => [
   { label: CORE, part: 'headline', entry: routerEntryWith() },
+  // weighed by what it adds beside core, as a plugin is: ReactiveRouter extends Router, so alone it would weigh core again
   {
     label: 'nav-router/reactive',
-    part: 'diagnostic',
-    entry: `import { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
+    part: 'package',
+    entry: `${routerEntryWith()}\nimport { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
+    beside: CORE,
   },
   {
     label: 'nav-router/hydrate',
-    part: 'diagnostic',
+    part: 'package',
     entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
   },
   {
     label: 'nav-router (full)',
-    part: 'diagnostic',
+    part: 'package',
     entry: `import * as core from 'nav-router'; console.log(core);`,
   },
   ...plugins.map((name) => ({
@@ -132,13 +135,13 @@ export const rowsFrom = (plugins, integrations = []) => [
   ...(plugins.length ? [{ label: ALL_PLUGINS, part: 'diagnostic', entry: routerEntryWith(plugins) }] : []),
   ...integrations.map(({ pkgName, external }) => ({
     label: pkgName,
-    part: 'diagnostic',
+    part: 'package',
     entry: `import * as mod from '${pkgName}'; console.log(mod);`,
     external,
   })),
   {
     label: '@nav-router/polyfill/sync',
-    part: 'diagnostic',
+    part: 'package',
     entry: `import * as polyfill from '@nav-router/polyfill/sync'; console.log(polyfill);`,
   },
   {
@@ -195,8 +198,8 @@ export function printRows(rows) {
   const kb = (bytes, sign = '') => `${sign}${(bytes / 1000).toFixed(2)} kB`;
   console.log('\nTarget'.padEnd(32) + 'Minified'.padStart(12) + 'Brotli (q11)'.padStart(15));
   console.log('-'.repeat(59));
-  for (const { label, part, sizes, error } of rows.filter((row) => row.part !== 'overhead')) {
-    const adds = part === 'plugin';
+  for (const { label, beside, sizes, error } of rows.filter((row) => row.part !== 'overhead')) {
+    const adds = Boolean(beside);
     const name = adds ? `  + ${label}` : label;
     if (error) {
       console.log(name.padEnd(31) + 'did not build'.padStart(28));
