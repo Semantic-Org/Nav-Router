@@ -71,10 +71,10 @@ export class ReactiveRouter extends Router {
     });
   }
 
-  // a field of the router backed by a cell: the write is the field's, the read tracks it
-  defineCell(key, equals) {
-    const cell = this.createSignal(this[key], { equals });
-    Object.defineProperty(this, key, { get: cell.get, set: cell.set, enumerable: true, configurable: true });
+  // a field of the router, or of the target given, backed by a cell: the write is the field's, the read tracks it
+  defineCell(key, equals, target = this) {
+    const cell = this.createSignal(target[key], { equals });
+    Object.defineProperty(target, key, { get: cell.get, set: cell.set, enumerable: true, configurable: true });
   }
 
   // the navigator's readouts move when the current entry does, so reading current first makes them live
@@ -329,10 +329,8 @@ export class ReactiveRouter extends Router {
   createActiveRoute(route, data) {
     const activeRoute = super.createActiveRoute(route, data);
     activeRoute.store = this.createStore(data);
-    // the title is a signal so titles below it can track it. the router reads it with peek, since
-    // some integrations return what is on screen for a tracked read, one write behind
-    const { peek, set } = activeRoute.titleCell = this.createSignal(null, { equals: Object.is });
-    Object.defineProperty(activeRoute, 'title', { get: peek, set, enumerable: true });
+    // so a title below that reads it follows it
+    this.defineCell('title', Object.is, activeRoute);
     return activeRoute;
   }
 
@@ -403,7 +401,7 @@ export class ReactiveRouter extends Router {
       // titles above are live too. the title's own route is last in activeRoutes, so it is left out
       if (context.titles) {
         const above = activeRoutes.slice(0, -1);
-        const readTitles = () => this.getTitles(above.map(({ titleCell }) => ({ title: titleCell.get() })));
+        const readTitles = () => this.getTitles(above);
         Object.defineProperty(hookContext, 'titles', { get: readTitles, enumerable: true });
       }
       return hookContext;
