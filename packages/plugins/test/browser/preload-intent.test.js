@@ -52,6 +52,15 @@ describe('a link that is hovered, focused or touched', () => {
     await expect.poll(() => chunk).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the page when it is then clicked, and loads the view no second time', async () => {
+    await open();
+    await userEvent.hover(link('analytics'));
+    await expect.poll(() => chunk).toHaveBeenCalledTimes(1);
+    await userEvent.click(link('analytics'));
+    await expect.poll(shown).toBe('Analytics');
+    expect(chunk).toHaveBeenCalledTimes(1);
+  });
+
   it('runs no guard and no data(), and stays on the page', async () => {
     await open();
     await userEvent.hover(link('analytics'));
@@ -89,7 +98,7 @@ describe('preload()', () => {
     expect(location.pathname).toBe('/');
   });
 
-  it('uses the router that was started when it is imported on its own', async () => {
+  it('loads the lazy views of a route of the app when it is imported from the plugin', async () => {
     await open();
     await preload('analytics', { org: 'acme' });
     expect(chunk).toHaveBeenCalledTimes(1);
