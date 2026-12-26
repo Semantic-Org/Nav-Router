@@ -182,5 +182,5 @@ Pass `viewTransitions` options when creating your router:
     - name: waitFor
       type: "'updateCallbackDone' | 'finished'"
       default: "'updateCallbackDone'"
-      description: "Controls when the navigation handler settles. `'updateCallbackDone'` runs scroll and focus reset as soon as the new DOM renders, so the page animates in at its place, while `'finished'` holds them until the animation ends."
+      description: "Controls when the navigation handler settles. `'updateCallbackDone'` runs scroll and focus reset as soon as the new DOM renders, while `'finished'` holds them until the animation ends."
 ```
