@@ -123,6 +123,10 @@ export class Route {
     if (parent?.path && parent.path !== '/' && path !== parent.path && !path.startsWith(`${parent.path}/`)) {
       throw new Error(`Route: path '${path}' must start with parent path '${parent.path}'`);
     }
+    // it takes the rest of the url, so what is written after it would never be asked for
+    if (path.includes('/*/')) {
+      throw new Error(`Route: '*' must come last in path '${path}'`);
+    }
   }
 
   resolveId(routeOptions, parent) {
