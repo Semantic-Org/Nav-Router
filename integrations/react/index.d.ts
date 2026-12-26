@@ -1,4 +1,4 @@
-import type { AnyRoutes, LinkTo, RegisteredRouter, RouteName, RouterOptions, RoutesOf, ViewContext } from 'nav-router';
+import type { AnyRoutes, Args, LinkTo, RegisteredRouter, Route, RouteName, RouterOptions, RoutesOf, ViewContext } from 'nav-router';
 import { Router, View } from 'nav-router';
 import type { AnchorHTMLAttributes, Component, ReactElement, ReactNode, RefAttributes } from 'react';
 
@@ -115,6 +115,34 @@ export function RouterView(props: { router: ReactRouter<any> }): ReactElement | 
  */
 export function useRouter<Selected>(read: (router: RegisteredRouter) => Selected): Selected;
 
+type ReadsOfRoute<Of> = Of extends Route<infer Read> ? Read : never;
+
+// what a view is given, read off its route and not off a name. an interface, so that a page made with its
+// route in one file can read that route: nothing in it is worked out until a member is used
+interface RouteView<Of extends Route<any>> extends Omit<ViewContext, 'params' | 'query' | 'data'> {
+  params: ReadsOfRoute<Of>['params'];
+  query: ReadsOfRoute<Of>['query'];
+  data: ReadsOfRoute<Of>['data'];
+}
+
+/**
+ * The same for a route in a file of its own: it takes what `section()` or `route()` returned, in place of a name.
+ *
+ * @param route - The page's `Route`, or that of a section it is in
+ *
+ * @example
+ * ```tsx
+ * export const member = team.route({ path: '/teams/:org/members/:id', view: MemberPage });
+ *
+ * function MemberPage() {
+ *   const { params } = useView(member);
+ *   return <h1>{params.id}</h1>;
+ * }
+ * ```
+ *
+ * @see {@link https://navrouter.dev/api/react/#useview useView}
+ */
+export function useView<Of extends Route<any>>(route: Of): RouteView<Of>;
 /**
  * Gives a component what the view around it was given as its props: `params`, `query`, `data`, `user`,
  * `page`, `route` and `router`. While the next page loads, it goes on saying what this one is.
@@ -138,13 +166,16 @@ export function useView<Name extends RouteName>(name: Name): ViewContext<Name>;
 
 /**
  * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ * A `NavLink` takes a `Route` as `to` as well, with that route's args.
  *
  * @see {@link https://navrouter.dev/api/react/#navlink NavLink}
  */
-export type NavLinkProps =
-  & LinkTo
-  & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>
-  & RefAttributes<HTMLAnchorElement>;
+export type NavLinkProps = LinkTo & AnchorProps;
+
+type AnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & RefAttributes<HTMLAnchorElement>;
+
+// the same for a link that is given the route itself
+type RouteLink<To extends Route<any>> = { to: To } & ({} extends Args<To> ? { args?: Args<To> } : { args: Args<To> });
 
 /**
  * A link to a route that says when somebody is there, for a menu. On that page it has
@@ -160,4 +191,4 @@ export type NavLinkProps =
  *
  * @see {@link https://navrouter.dev/api/react/#navlink NavLink}
  */
-export function NavLink(props: NavLinkProps): ReactElement;
+export function NavLink<To extends Route<any> = never>(props: NavLinkProps | (RouteLink<To> & AnchorProps)): ReactElement;

@@ -1,4 +1,4 @@
-import type { AnyRoutes, LinkTo, RegisteredRouter, RouterOptions, RoutesOf } from 'nav-router';
+import type { AnyRoutes, Args, LinkTo, RegisteredRouter, Route, RouterOptions, RoutesOf } from 'nav-router';
 import { Router, View } from 'nav-router';
 import type { ComponentChildren, ComponentClass, JSX, VNode } from 'preact';
 
@@ -126,10 +126,16 @@ export function useRouter<Selected>(read: (router: RegisteredRouter) => Selected
 
 /**
  * What a `NavLink` takes: the route's name and its args, checked together, and any attribute of an `<a>`.
+ * A `NavLink` takes a `Route` as `to` as well, with that route's args.
  *
  * @see {@link https://navrouter.dev/api/preact/#navlink NavLink}
  */
-export type NavLinkProps = LinkTo & Omit<JSX.IntrinsicElements['a'], 'href'>;
+export type NavLinkProps = LinkTo & AnchorProps;
+
+type AnchorProps = Omit<JSX.IntrinsicElements['a'], 'href'>;
+
+// the same for a link that is given the route itself
+type RouteLink<To extends Route<any>> = { to: To } & ({} extends Args<To> ? { args?: Args<To> } : { args: Args<To> });
 
 /**
  * A link to a route that says when somebody is there, for a menu. On that page it has
@@ -145,4 +151,4 @@ export type NavLinkProps = LinkTo & Omit<JSX.IntrinsicElements['a'], 'href'>;
  *
  * @see {@link https://navrouter.dev/api/preact/#navlink NavLink}
  */
-export function NavLink(props: NavLinkProps): VNode;
+export function NavLink<To extends Route<any> = never>(props: NavLinkProps | (RouteLink<To> & AnchorProps)): VNode;

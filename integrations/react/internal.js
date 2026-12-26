@@ -435,14 +435,22 @@ const isSame = (value, other) => {
     && keys.every((key) => key in other && Object.is(value[key], other[key]));
 };
 
+// whether a route is the one asked for, by its name or as itself. a dev server that runs a route's file again makes the
+// route anew while the page still stands on the old one, so a route is known by its place in the tree
+const isTarget = (route, target) =>
+  route.name === target
+  || (['id', 'path', 'isLeaf'].every((key) => route[key] === target?.[key])
+    && route.ancestors.length === target.ancestors.length);
+
 // what the page or the section around a component was given as its props: const { params } = useView('member')
-export const useView = (name) => {
+// a route from a file of its own does for its name: useView(member)
+export const useView = (target) => {
   const view = useContext(Scope);
   if (!view) {
     throw new Error('useView: this component is in no page. Beside one, read useRouter((router) => router.page)');
   }
-  if (!view.activeRoutes.some(({ route }) => route.name === name)) {
-    throw new Error(`useView: '${name}' is not a route this component is in`);
+  if (!view.activeRoutes.some(({ route }) => isTarget(route, target))) {
+    throw new Error(`useView: '${target?.id ?? target}' is not a route this component is in`);
   }
   return view;
 };
