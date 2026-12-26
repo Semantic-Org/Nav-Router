@@ -244,7 +244,49 @@ View.prototype.start = function(context) {
   }
   finally {
     this.view = view;
+    watchSlot(this);
   }
+};
+
+// a page's slot goes to the nearest layout, which can be one that has no place for it. then it's shown nowhere, and
+// nobody is told. a framework reads `view` off a view when it draws it, so the first read of it is watched for
+// * looks a moment after the view has begun, when a framework has long drawn
+// * says nothing where a route above names the slot. that is the cure, and the way to say that a layout shows it only at
+//   times, such as a drawer that is shut
+const watchSlot = (instance) => {
+  const { slot, view, router, ancestors } = instance;
+  const layout = globalThis.document && slot && instance.findLayout();
+  if (!layout || ancestors.length < 2 || ancestors.some(({ route }) => slot in route.slots)) {
+    return;
+  }
+  let isDrawn = false;
+  const unwatch = (value) =>
+    Object.defineProperty(instance, 'view', { value, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(instance, 'view', {
+    get: () => {
+      isDrawn = true;
+      unwatch(view);
+      return view;
+    },
+    set: unwatch,
+    configurable: true,
+    enumerable: true,
+  });
+  setTimeout(() => {
+    if (isDrawn || instance.failed || instance.ended || !router.page) {
+      return;
+    }
+    const nameLayout = ({ route }) => (route.parent ? `route '${nameOf(route)}'` : 'the router itself');
+    warnOnce(
+      `route '${
+        nameOf(instance.route)
+      }' fills the slot '${slot}', and nothing shows it: it went to the nearest layout, that of ${
+        nameLayout(layout)
+      }. Add \`slots: { ${slot}: null }\` to the one whose layout has the place for it, ${
+        ancestors.slice(1).map(nameLayout).join(' or ')
+      }. Or to ${nameLayout(layout)}, if its layout shows the slot only at times`,
+    );
+  }, 500);
 };
 
 View.prototype.findSlot = function() {
