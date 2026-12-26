@@ -81,7 +81,7 @@ export function match(url: string | URL | null | undefined): Match | null;
  * @example
  * ```ts
  * navigate('issues', { org: 'acme', status: 'closed' }); // '/projects/acme/issues?status=closed'
- * await navigate('/settings/profile', {}, { history: 'replace' }).finished;
+ * await navigate('/settings/profile', {}, { history: 'replace' });
  * ```
  *
  * @see {@link https://navrouter.dev/api/router/#navigate navigate}
@@ -130,14 +130,15 @@ export function reload(options?: { state?: unknown; info?: unknown }): Navigatio
 /**
  * Forgets what a route of the registered router loaded, so that its `data` is called again, and
  * loads the current page afresh where that route is on it. With no route, forgets what every
- * route loaded.
+ * route loaded. While another page is loading, `await` goes on at once, and the data loads again
+ * when that page lands.
  *
  * @param target - A route name or a `Route`. Every route when left out
  *
  * @example
  * ```ts
  * await saveMember(form);
- * invalidate('member');
+ * await invalidate('member'); // the new data is on screen
  * ```
  *
  * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}

@@ -50,16 +50,21 @@ export const update = (args = {}, options = {}) => {
           resolve(
             error
               ? Promise.reject(error)
-              : (to === router.current.url && opts.state === undefined && opts.info === undefined
-                ? null
-                : navigator.navigate(to, opts)),
+              // in a list, since a promise would wait for an answer given by itself
+              : [
+                to === router.current.url && opts.state === undefined && opts.info === undefined
+                  ? null
+                  : navigator.navigate(to, opts),
+              ],
           );
         };
       });
       transition.result = navigator.catchNavigation({
-        committed: done.then((nav) => nav?.committed),
-        finished: done.then((nav) => nav?.finished),
+        committed: done.then(([nav]) => nav?.committed),
+        finished: done.then(([nav]) => nav?.finished),
       });
+      // awaited itself it goes on at once: an onRender that waited for it would hold the landing it waits for
+      transition.result.then = (...told) => Promise.resolve().then(...told);
     }
     return transition.result;
   });

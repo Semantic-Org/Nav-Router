@@ -195,7 +195,7 @@ export interface NavigateOptions extends HrefOptions {
   resetScroll?: boolean;
   resetFocus?: boolean;
 }
-export interface NavigationResult {
+export interface NavigationResult extends PromiseLike<void> {
   committed: Promise<unknown>;
   finished: Promise<unknown>;
 }
