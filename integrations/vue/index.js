@@ -24,7 +24,7 @@ import {
 } from 'vue';
 
 // one slot of a layout, or the one an app is mounted with. a view replacing another re-renders the slot
-// and not the layout around it. keyed, so two routes that share a component dont share its state
+// and not the layout around it. keyed, so a view that takes another's place starts anew
 const Slot = {
   props: ['fills', 'name', 'root'],
   setup(props) {

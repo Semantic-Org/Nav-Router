@@ -97,7 +97,7 @@ export class ReactView extends View {
   static place = 'element';
   static count = 0;
 
-  // a key per view, so two routes that share a component dont share its state
+  // a key per view, so a view that takes another's place starts anew
   id = ReactView.count++;
 
   // the views in each slot by name, and the element passed to the layout for each

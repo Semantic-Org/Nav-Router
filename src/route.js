@@ -273,8 +273,9 @@ export class Route {
       }
       return undefined;
     }
-    return prior
-      ? this.router.updateView({ rendered: prior, view, placement, context: context() })
+    const rendered = prior ?? this.router.takeLeftView(view, placement);
+    return rendered
+      ? this.router.updateView({ rendered, view, placement, context: context() })
       : this.router.createView({ view, placement, context: context() });
   }
 

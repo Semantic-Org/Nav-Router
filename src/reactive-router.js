@@ -314,13 +314,17 @@ export class ReactiveRouter extends Router {
     const activeRoutes = this.createSignal(context.activeRoutes, { equals: this.constructor.equality.activeRoutes });
     // one status view can stand for one route after another
     const route = this.createSignal(context.route, { equals: Object.is });
+    // another one when two routes share the view
+    const signal = this.createSignal(context.signal, { equals: Object.is });
     const data = this.createViewData(context.data);
     const live = {
       get route() {
         return route.get();
       },
       router,
-      signal: context.signal,
+      get signal() {
+        return signal.get();
+      },
       params: this.params,
       query: this.query,
       get user() {
@@ -339,6 +343,7 @@ export class ReactiveRouter extends Router {
     const update = (next) => {
       const loadedRoutes = next.activeRoutes.filter((activeRoute) => !inArray(activeRoute, activeRoutes.peek()));
       activeRoutes.set(next.activeRoutes);
+      signal.set(next.signal);
       route.set(next.route);
       data.write(next.data, loadedRoutes);
     };

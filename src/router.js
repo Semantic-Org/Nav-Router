@@ -36,6 +36,9 @@ const unseen = new WeakSet();
 // what the navigation on its way has asked of each route, the router's loads once it lands
 const nextLoads = new WeakMap();
 
+// the pages and layouts that routes have left, the innermost first, until the next page has taken their places
+const leftViews = new WeakMap();
+
 // whether a param or a query key is another value than it was
 const keysChanged = (keys, previous, next) => keys.some((key) => !isEqual(previous?.[key], next[key]));
 const formatParam = (value) => (value instanceof Date ? value.toISOString() : String(value));
@@ -1511,8 +1514,13 @@ export class Router {
     each(page.unresolvedRoutes, ({ route }) => {
       this.loads.delete(route);
     });
+    const left = [];
+    leftViews.set(this, left);
     each([...before].reverse(), (route) => {
       if (!inArray(route, after)) {
+        const { rendered } = route;
+        left.push(...[rendered.view, rendered.layout].filter(Boolean));
+        rendered.view = rendered.layout = undefined;
         this.destroyRoute(route, this.lifecycleContext(route, page, previous));
       }
     });
@@ -1551,6 +1559,7 @@ export class Router {
         }
       }
     });
+    each(left.splice(0), (rendered) => this.destroyView({ rendered }));
   }
 
   destroyRoute(route, context) {
@@ -1824,6 +1833,17 @@ export class Router {
     return View ? new View({ router: this, view, placement }).start(context) : undefined;
   }
 
+  // what a route has left in this place stays where the next one shows the same component there. another one ends, and
+  // what hangs inside it before that. a named slot is the route's own
+  takeLeftView(view, { parent, slot }) {
+    const left = leftViews.get(this) ?? [];
+    const index = slot ? -1 : left.findIndex((rendered) => rendered.parent === parent);
+    if (left[index]?.view === view) {
+      return left.splice(index, 1)[0];
+    }
+    each(left.splice(0, index + 1), (rendered) => this.destroyView({ rendered }));
+  }
+
   // a view that was updated is the same view, unless it answers with the one that took its place.
   // one that failed to render, or the error view standing in for it, is made again
   updateView({ rendered, view, placement, context }) {
@@ -1831,7 +1851,7 @@ export class Router {
       this.destroyView({ rendered });
       return this.createView({ view, placement, context });
     }
-    rendered.context = context;
+    Object.assign(rendered, { context, placement, route: placement.route ?? context.route });
     return rendered.update(context) ?? rendered;
   }
 
