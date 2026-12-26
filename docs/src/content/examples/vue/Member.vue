@@ -13,7 +13,7 @@ async function save() {
   try {
     await follow(params.id);
     // loads this member again, and leaves the team alone
-    await invalidate('member').finished.catch(() => {});
+    await invalidate('member');
   }
   finally {
     saving.value = false;
