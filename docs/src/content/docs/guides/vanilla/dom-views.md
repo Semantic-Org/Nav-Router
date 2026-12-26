@@ -8,7 +8,7 @@ updated: 2026-12-25
 
 Plain DOM rendering is built into `nav-router`. Any view, layout, named slot, or status view can return markup, a `<template>` element, or live DOM nodes:
 
-- **[`` html`...` ``](/api/view/#html) or an HTML string:** a single root or sibling nodes. Only `html` escapes what you fill in.
+- **[`` html`...` ``](/api/view/#html) or an HTML string:** a single root or sibling nodes. Tagged `html` templates escape interpolated values; plain strings do not.
 - **`<template>` element:** clones `template.content` on each render, leaving the template element in the document.
 - **`DocumentFragment`, element, or node array:** inserted directly in order without adding a wrapper element.
 
@@ -44,10 +44,6 @@ export const router = createRouter({
 await router.start();
 ```
 
-`html` escapes every value you fill in. Lists and nested `html` go in as they are, and `null`, `undefined`, `true`, and `false` are left out. Put quotes around an attribute's value.
-
-It cannot tell a bad link from a good one, so check an address that comes from somebody else (`javascript:` is one). Markup somebody else wrote needs a sanitizer first: `html.unsafe(DOMPurify.sanitize(article.body))`.
-
 When attaching element listeners directly to DOM nodes, clone a `<template>` inside your view function:
 
 ```js title="post-view.js"
@@ -61,6 +57,25 @@ export function PostView({ data }) {
 ```
 
 When an active route re-renders on a parameter or query update, any focused form control with an `id` keeps its focus and text selection.
+
+### Escaping and raw HTML
+
+Tagged `` html`...` `` templates escape interpolated values, while [`html.unsafe()`](/api/view/#htmlunsafe) interpolates raw HTML inside the same template to mix escaped text and raw markup tags. Always wrap dynamic attribute values in quotes so spaces cannot inject extra attributes.
+
+Nested templates and mapped arrays splice directly without `.join('')`. Nullish and boolean values render nothing, so short-circuit `` && html`...` `` expressions omit optional elements.
+
+HTML escaping does not block `javascript:` URLs, so validate the scheme of any user-supplied link address. When rendering untrusted HTML or pre-rendered Markdown, sanitize it first with a library such as `DOMPurify`:
+
+```js title="article-view.js"
+import DOMPurify from 'dompurify';
+import { html } from 'nav-router';
+
+export const ArticleView = ({ data }) => html`
+  <article>
+    <h1>${data.post.title}</h1>
+    <div>${html.unsafe(DOMPurify.sanitize(data.post.bodyHtml))}</div>
+  </article>`;
+```
 
 ## View context
 
