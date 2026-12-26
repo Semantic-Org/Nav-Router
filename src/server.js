@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { setRouter, setRouterScope } from './helpers/router.js';
-import { isFunction, noop } from './internal-helpers/utils.js';
+import { isArray, isFunction, noop } from './internal-helpers/utils.js';
 import { Router } from './router.js';
 import { View } from './view.js';
 
@@ -32,7 +32,7 @@ export class ServerDomView extends View {
 
   create({ view, context }) {
     const result = isFunction(view) ? view(context) : view;
-    this.raw = result == null ? '' : String(result);
+    this.raw = isArray(result) ? result.flat(Infinity).filter(Boolean).join('') : String(result ?? '');
     if (this.parent instanceof ServerDomView) {
       (this.parent.fills[this.slot ?? ''] ??= []).push(this);
     }

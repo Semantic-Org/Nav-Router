@@ -110,8 +110,10 @@ export interface Html extends String {
 }
 
 export interface ViewKinds<Context> {
-  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | MarkupList | readonly Node[]);
 }
+
+interface MarkupList extends ReadonlyArray<string | number | Html | MarkupList | false | null | undefined> {}
 
 type AnyView = ViewKinds<any>[keyof ViewKinds<any>];
 type ViewOption = AnyView | Lazy<AnyView> | Promise<AnyView | { default: AnyView }> | { default: AnyView };
