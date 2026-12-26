@@ -1,6 +1,6 @@
 import { generateHydrationScript, renderToStream } from '@solidjs/web';
 import { resolvePage } from 'nav-router/server';
-import { createComponent, createErrorBoundary, getOwner } from 'solid-js';
+import { createComponent, Errored, getOwner } from 'solid-js';
 import { SolidView } from './index.js';
 
 export { withRouter } from 'nav-router/server';
@@ -9,12 +9,19 @@ export { withRouter } from 'nav-router/server';
 // come after. so a view that threw is only noted here, and told once the page has been rendered
 class ServerView extends SolidView {
   render() {
-    return createErrorBoundary(() => {
+    const draw = () => {
       this.scope = getOwner().id;
       return createComponent(this.view, this.props);
-    }, () => {
+    };
+    const fallback = () => {
       this.router.screen.failed.add(this);
       this.destroy();
+    };
+    return Errored({
+      get children() {
+        return draw();
+      },
+      fallback,
     });
   }
 
