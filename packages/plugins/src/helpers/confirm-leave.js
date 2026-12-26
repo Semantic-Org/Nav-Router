@@ -10,7 +10,26 @@ const askInBrowser = (message) => (globalThis.confirm ? globalThis.confirm(messa
 const routerProto = Router.prototype;
 const navProto = Navigator.prototype;
 
-const bypassKey = Symbol('nav-router/bypass-confirm');
+const stayKey = Symbol('nav-router/stay');
+
+// the entry the page on screen belongs to, while the address is already another's
+const leftEntries = new WeakMap();
+
+// firefox scrolls to the other page's place as a back lands, whatever is on screen
+const keepPlace = ({ place: [x, y] }) => {
+  if (globalThis.scrollX !== x || globalThis.scrollY !== y) {
+    globalThis.scrollTo(x, y);
+  }
+};
+
+// the field somebody is typing in, through any shadow root
+const findFocused = () => {
+  let focused = globalThis.document?.activeElement;
+  while (focused?.shadowRoot?.activeElement) {
+    focused = focused.shadowRoot.activeElement;
+  }
+  return focused;
+};
 
 // what a guard answered. a message asks the user, false refuses, and anything else lets go, so a
 // guard that returns nothing when there is nothing to lose needs no else
@@ -136,23 +155,67 @@ export const install = () => {
     return dispose;
   };
 
+  // puts the address back to the page that stayed, where it is another's. a task later, so that the navigation it
+  // follows is over
+  routerProto.returnToPage = function() {
+    if (!leftEntries.has(this)) {
+      return;
+    }
+    const { key, url, focused } = leftEntries.get(this);
+    this.clearTimers();
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      const { navigator } = this;
+      const info = { [stayKey]: this };
+      // the platform's focus reset came with the navigation
+      focused?.focus?.({ preventScroll: true });
+      if (key !== navigator.entry?.key && navigator.entries.some((entry) => entry.key === key)) {
+        navigator.traverseTo(key, { info });
+      }
+      else if (url && url !== globalThis.location?.href) {
+        navigator.navigate(url, { history: 'replace', info });
+      }
+    }, 0);
+    this.timers.add(timer);
+  };
+
   navProto.onNavigate = function(event) {
     const router = this.router;
+    // the page is still on screen with what was typed in it, so only the address moves. drawn again, it would be empty
+    const stays = event?.info?.[stayKey];
+    if (stays === router) {
+      const entry = { url: event.destination.url };
+      const left = leftEntries.get(router);
+      leftEntries.delete(router);
+      event.intercept({
+        focusReset: 'manual',
+        scroll: 'manual',
+        handler: async () => {
+          left && keepPlace(left);
+          // safari 26.x says nothing of the move in private browsing (webkit 314976)
+          if (router.current?.url !== router.match(entry.url)?.url) {
+            router.entryChanged(entry, event);
+          }
+        },
+      });
+      return;
+    }
     // a leave the modal already approved comes back as a plain document load of the same url, the browser's alone
     if (router.leaveApproved && router.leaveApproved === event?.destination?.url) {
       router.leaveApproved = null;
       return;
     }
-    if (event?.info?.[bypassKey] || (event && this.isDownload(event))) {
+    // another router's page stayed, and this one goes back with it
+    if (stays || (event && this.isDownload(event))) {
       return onNavigate.call(this, event);
     }
 
     // an external link takes the whole document, so every route leaves, whatever its url would match
     const matched = this.isExternalLink(event) ? null : router.match(event.destination?.url);
-    const { current } = router;
+    const { page } = router;
     if (
-      event.hashChange && current?.route === matched?.route && isEqual(current?.params, matched?.params)
-      && isEqual(current?.query, matched?.query)
+      event.hashChange && page?.route === matched?.route && isEqual(page?.params, matched?.params)
+      && isEqual(page?.query, matched?.query)
     ) {
       return onNavigate.call(this, event);
     }
@@ -184,9 +247,14 @@ export const install = () => {
       return onNavigate.call(this, event);
     }
 
-    const fromKey = this.entry?.key ?? null;
-    // the address and not the entry's url, which can stand still in safari 26.x private browsing (webkit 314976)
-    const fromUrl = globalThis.location?.href ?? router.page?.url ?? null;
+    const isOurs = this.shouldIntercept(event) && matched;
+    const from = leftEntries.get(router) ?? {
+      key: this.entry?.key,
+      // the address and not the entry's url, which can stand still in safari 26.x private browsing (webkit 314976)
+      url: globalThis.location?.href ?? page?.url,
+      place: [globalThis.scrollX, globalThis.scrollY],
+      focused: findFocused(),
+    };
     // a guard or a confirm that throws has not said yes. it is taken as a promise that rejects, which
     // keeps the page and tells onError, where an error left to escape here would hand the browser
     // the navigation to do by itself
@@ -201,10 +269,12 @@ export const install = () => {
     if (!isPromise(decision)) {
       if (!decision && event.cancelable) {
         event.preventDefault();
+        // refused while a back was being asked about, the address is that one's
+        router.returnToPage();
         return;
       }
       if (decision) {
-        if (!this.shouldIntercept(event) || !matched) {
+        if (!isOurs) {
           router.disarmBeforeUnload();
         }
         return onNavigate.call(this, event);
@@ -215,7 +285,7 @@ export const install = () => {
 
     // external or unrouted links never enter intercept, so async confirmation resumes them explicitly.
     // the approved url is let through once, with beforeunload disarmed, so the modal does not reopen
-    if (!this.shouldIntercept(event) || !matched) {
+    if (!isOurs) {
       if (event.cancelable) {
         event.preventDefault();
       }
@@ -225,11 +295,17 @@ export const install = () => {
           router.disarmBeforeUnload();
           globalThis.location.assign(event.destination.url);
         }
-      }, (error) => router.onError(error));
+        else if (!allowed) {
+          router.returnToPage();
+        }
+      }, (error) => {
+        router.returnToPage();
+        router.onError(error);
+      });
       return;
     }
 
-    const pending = { signal: event.signal ?? null, decision: decisionPromise, fromKey, fromUrl };
+    const pending = { signal: event.signal ?? null, decision: decisionPromise, from };
     router.pendingLeave = pending;
     event.signal?.addEventListener('abort', () => {
       if (router.pendingLeave === pending) {
@@ -254,40 +330,44 @@ export const install = () => {
     const pending = this.pendingLeave;
     if (pending && (!event?.signal || pending.signal === event.signal)) {
       this.pendingLeave = null;
-      if (!(await pending.decision)) {
+      let allowed = false;
+      try {
+        allowed = await pending.decision;
+      }
+      finally {
+        // a link clicked while a back was being asked about
+        if (!allowed && !this.isAborted(event.signal)) {
+          this.returnToPage();
+        }
+      }
+      if (!allowed) {
         throw new DOMException('Navigation cancelled', 'AbortError');
       }
     }
     return beforeCommit.call(this, work, event, controller);
   };
 
-  routerProto.afterCommit = async function(work, event, { precommitRan = false } = {}) {
-    const pending = !precommitRan ? this.pendingLeave : null;
+  routerProto.afterCommit = async function(work, event, options) {
+    const pending = this.pendingLeave;
     if (pending && (!event?.signal || pending.signal === event.signal)) {
       this.pendingLeave = null;
-      const askedAt = globalThis.location?.href;
-      if (!(await pending.decision)) {
-        const timer = setTimeout(() => {
-          this.timers.delete(timer);
-          // somebody who has gone on to another page before answering stays there
-          if (globalThis.location?.href !== askedAt) {
-            return;
-          }
-          if (pending.fromKey && pending.fromKey !== this.entry?.key) {
-            this.navigator.traverseTo(pending.fromKey, { info: { [bypassKey]: true } });
-          }
-          else if (pending.fromUrl) {
-            this.navigator.navigate(pending.fromUrl, { history: 'replace', info: { [bypassKey]: true } });
-          }
-        }, 0);
-        this.timers.add(timer);
+      leftEntries.set(this, pending.from);
+      const allowed = await pending.decision.catch((error) => {
+        this.onError(error);
+      });
+      if (!allowed) {
+        // somebody who has gone on before answering is asked again there
+        if (!this.isAborted(event.signal)) {
+          this.returnToPage();
+        }
         throw new DOMException('Navigation cancelled', 'AbortError');
       }
     }
-    return afterCommit.call(this, work, event, { precommitRan });
+    return afterCommit.call(this, work, event, options);
   };
 
   routerProto.applyCascade = async function(matched, resolved, event = null) {
+    leftEntries.delete(this);
     await applyCascade.call(this, matched, resolved, event);
     this.syncBeforeUnload();
   };
@@ -297,6 +377,7 @@ export const install = () => {
     this.leaveGuards?.clear();
     this.leaveGuards = null;
     this.pendingLeave = null;
+    leftEntries.delete(this);
     return stop.call(this);
   };
 };
