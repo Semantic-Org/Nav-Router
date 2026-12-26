@@ -8,7 +8,7 @@ import type {
   RoutesOf,
   ViewContext as CoreViewContext,
 } from 'nav-router';
-import { View } from 'nav-router';
+import { ComponentView } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 
 export * from 'nav-router';
@@ -73,7 +73,7 @@ export type LayoutContext<Name extends RouteName = any> = CoreLayoutContext<Name
  *
  * @see {@link https://navrouter.dev/api/solid/#solidview SolidView}
  */
-export class SolidView extends View {}
+export class SolidView extends ComponentView {}
 
 /**
  * The router for a Solid app. Its state is reactive, so what a component, a memo or an effect

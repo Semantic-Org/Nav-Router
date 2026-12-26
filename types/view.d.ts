@@ -103,14 +103,31 @@ export class View {
    * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
    */
   fail(error: unknown): void;
+}
+
+/**
+ * The view for a framework whose layouts take their slots as props. An integration extends it.
+ *
+ * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
+ */
+export class ComponentView extends View {
   /**
-   * The layout this view goes in, when that layout is of the same kind. `null` when it is another
-   * kind's or there is none, which leaves the place to the `<slot>` a DOM layout wrote. A kind
-   * calls it from `findSlot()`.
+   * The layout this view goes in: for a named slot, the nearest one that has a place for it. `null`
+   * when that layout is another kind's or there is none, which leaves the place to the `<slot>` a DOM
+   * layout wrote. A kind calls it from `findSlot()`.
    *
    * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
    */
   findLayout(): this | null;
+  /**
+   * Notes that this layout has a place for a slot. A kind calls it when the layout reads a slot that
+   * nothing fills there, and the view of a page below that fills it moves here.
+   *
+   * @param slot - The name the layout read
+   *
+   * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
+   */
+  noteSlot(slot: string | symbol): void;
 }
 
 /**

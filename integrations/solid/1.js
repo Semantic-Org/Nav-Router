@@ -1,4 +1,4 @@
-import { getRouter, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, setRouter } from 'nav-router';
 import { navLinkProps } from 'nav-router/internal/nav-link';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
@@ -39,7 +39,7 @@ const report = (fn) => {
 
 // a solid component. its props are the router's reactive context, so it updates only for the keys it read,
 // plus a layout's slots: the view below it as children, and each named slot under its name
-export class SolidView extends View {
+export class SolidView extends ComponentView {
   slots = {};
 
   // a signal holding the view that fills a slot of this layout
@@ -57,7 +57,12 @@ export class SolidView extends View {
     const { context: live, update } = this.router.liveContext(context);
     this.props = new Proxy(live, {
       // any other name a layout reads is a slot, children or a named one, filled or not
-      get: (props, key) => (key in props || typeof key === 'symbol' ? props[key] : this.getSlot(key).get()?.render()),
+      get: (props, key) => {
+        if (key in props || typeof key === 'symbol') {
+          return props[key];
+        }
+        return this.getSlot(key).get()?.render() ?? this.noteSlot(key);
+      },
       // solid's mergeProps() and splitProps() copy the props of an object without $PROXY, and would miss a slot
       has: (props, key) => key === $PROXY || key in props,
     });

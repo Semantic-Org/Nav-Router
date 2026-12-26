@@ -1,4 +1,4 @@
-import { getRouter, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, setRouter } from 'nav-router';
 import { navLinkProps } from 'nav-router/internal/nav-link';
 import { ReactiveRouter } from 'nav-router/reactive';
 import {
@@ -38,6 +38,10 @@ const Slot = {
   },
 };
 
+// vue gives a component its own copy of the slots, so a name that isn't among them is noted by what stands behind it
+const noteReads = (view, slots) =>
+  Object.setPrototypeOf(slots, new Proxy({}, { get: (_, name) => view.noteSlot(name) }));
+
 // one view as a vue component. a function with no declared props is called with the context itself
 // as a component it would get a copy, and re-render for every key in it and not only those it read
 const Outlet = {
@@ -45,10 +49,11 @@ const Outlet = {
   setup({ view }) {
     const component = view.view;
     catchErrors(view.router, view);
+    const onVnodeBeforeMount = ({ component }) => noteReads(view, component.slots);
     return () =>
       typeof component === 'function' && !component.props
-        ? component(view.live, { slots: view.slots, attrs: {} })
-        : h(component, view.props, view.slots);
+        ? component(view.live, { slots: noteReads(view, view.slots), attrs: {} })
+        : h(component, { ...view.props, onVnodeBeforeMount }, view.slots);
   },
 };
 
@@ -113,7 +118,7 @@ const renderErrors = /^(setup function|render function|component update)$|#runti
 // a view inside a layout renders where its template has <slot />, or <slot name="sidebar" /> for a named
 // slot, so a layout is plain vue and what it provides reaches the views inside it
 // a view with no vue layout above it gets a vue app
-export class VueView extends View {
+export class VueView extends ComponentView {
   static place = 'element';
   static count = 0;
 

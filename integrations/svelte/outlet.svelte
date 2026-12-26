@@ -9,6 +9,8 @@
   setContext(routerKey, view.router);
 
   const slots = {};
+  // svelte asks each of the props it spreads whether it has a name before it reads it
+  const noted = new Proxy(slots, { has: (slots, name) => name in slots || view.noteSlot(name) });
 </script>
 
 {#each view.names as name (name)}
@@ -24,6 +26,6 @@
   <SlotSnippet {view} {slots} {name} {snippet} />
 {/each}<svelte:boundary onerror={(error) => view.fail(error)}>
   <!-- view.names is read here so a layout sees a slot that is filled for the first time -->
-  <view.view {...view.props} {...view.names && slots} />
+  <view.view {...view.props} {...view.names && noted} />
   {#snippet failed(error)}{#if !view.failed}{@const _ = view.fail(error)}{/if}{/snippet}
 </svelte:boundary>

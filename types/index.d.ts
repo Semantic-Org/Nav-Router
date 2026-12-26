@@ -2,7 +2,7 @@
 export { createNavigator, Navigator } from './navigator.js';
 export { Route, route } from './route.js';
 export { createRouter, Router, router } from './router.js';
-export { DomView, View } from './view.js';
+export { ComponentView, DomView, View } from './view.js';
 
 // helpers
 export { canAccess } from './helpers/can-access.js';

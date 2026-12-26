@@ -1,4 +1,4 @@
-import { getRouter, Router, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, Router, setRouter } from 'nav-router';
 import { navLinkProps } from 'nav-router/internal/nav-link';
 import { Component, h, options, render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -127,7 +127,8 @@ class Body extends Component {
       props[name] = view.slots[name] ??= h(Slot, { layout: view, name });
     }
     const child = h(view.view, null);
-    child.props = props;
+    // h() would copy the props, and a layout's read of an empty slot would not reach the view
+    child.props = new Proxy(props, { get: (props, name) => (name in props ? props[name] : view.noteSlot(name)) });
     return child;
   }
 }
@@ -184,7 +185,7 @@ let count = 0;
 
 // a view in a dom mount or dom slot gets a passthrough root there. a view inside a preact layout or a
 // RouterView has none: its parent renders it as children or as the prop named for its slot
-export class PreactView extends View {
+export class PreactView extends ComponentView {
   static place = 'element';
 
   static register(router) {

@@ -1,5 +1,5 @@
 import type { AnyRoutes, Args, LinkTo, RegisteredRouter, Route, RouterOptions, RoutesOf } from 'nav-router';
-import { Router, View } from 'nav-router';
+import { ComponentView, Router } from 'nav-router';
 import type { ComponentChildren, ComponentClass, JSX, VNode } from 'preact';
 
 export * from 'nav-router';
@@ -40,7 +40,7 @@ declare module 'nav-router' {
  *
  * @see {@link https://navrouter.dev/api/preact/#preactview PreactView}
  */
-export class PreactView extends View {}
+export class PreactView extends ComponentView {}
 
 /**
  * The router for a Preact app. It renders every queued component update as it commits a page,

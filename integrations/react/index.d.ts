@@ -1,5 +1,5 @@
 import type { AnyRoutes, Args, LinkTo, RegisteredRouter, Route, RouteName, RouterOptions, RoutesOf, ViewContext } from 'nav-router';
-import { Router, View } from 'nav-router';
+import { ComponentView, Router } from 'nav-router';
 import type { AnchorHTMLAttributes, Component, ReactElement, ReactNode, RefAttributes } from 'react';
 
 export * from 'nav-router';
@@ -42,7 +42,7 @@ declare module 'nav-router' {
  *
  * @see {@link https://navrouter.dev/api/react/#reactview ReactView}
  */
-export class ReactView extends View {}
+export class ReactView extends ComponentView {}
 
 /**
  * The router for a React app. It renders a page in one commit, however many views changed, so

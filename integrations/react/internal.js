@@ -1,5 +1,5 @@
 // what index.js, hydrate.js and server.js share. an app imports none of this by itself
-import { getRouter, Router, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, Router, setRouter } from 'nav-router';
 import { navLinkProps } from 'nav-router/internal/nav-link';
 import {
   Component,
@@ -16,6 +16,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { jsx } from 'react/jsx-runtime';
 
 // active react roots, and the views leaving during a batch. kept here so they stay off window.router
 export const rootViews = new Set();
@@ -61,13 +62,21 @@ const Outlet = memo(({ view }) => {
     props[name] = view.slots[name] ??= createElement(Slot, { layout: view, name });
   }
   const { End } = rendering;
+  const noted = new Proxy(props, { get: (props, name) => (name in props ? props[name] : view.noteSlot(name)) });
+  // jsx() hands props on as they are, so a layout's read of an empty slot reaches the view. react 18 copies them, and
+  // gets them put back
+  const element = jsx(view.view, noted);
   // null in a browser. the two have to have as many children, or the ids from useId would differ
   return createElement(
     Boundary,
     { view },
     view.ended
       ? null
-      : createElement(Scope.Provider, { value: view.context ?? null }, createElement(view.view, props)),
+      : createElement(
+        Scope.Provider,
+        { value: view.context ?? null },
+        element.props === noted ? element : { ...element, props: noted },
+      ),
     End ? createElement(End, { view }) : null,
   );
 });
@@ -93,7 +102,7 @@ class Boundary extends Component {
 // a react component. the top view has a root in the mount. a view inside a react layout has none:
 // its layout renders it, as children, or as the prop named for its slot, so a layout is plain react,
 // ({ children, sidebar }) => ..., and what a layout provides reaches the views inside it
-export class ReactView extends View {
+export class ReactView extends ComponentView {
   static place = 'element';
   static count = 0;
 

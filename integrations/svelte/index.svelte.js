@@ -1,4 +1,4 @@
-import { getRouter, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, setRouter } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import { flushSync, mount, unmount, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -12,7 +12,7 @@ let batchDepth = 0;
 // a svelte 5 component. the top view mounts once in the target element, or inside a RouterView.
 // a view inside a svelte layout mounts through the layout's children or named snippet prop, so
 // layouts are plain svelte and setContext reaches every view below
-export class SvelteView extends View {
+export class SvelteView extends ComponentView {
   static place = 'element';
 
   // reactive so a layout's filled slots drop a failed view at once and show its fallback

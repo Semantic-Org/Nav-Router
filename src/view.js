@@ -183,17 +183,6 @@ export class View {
     }
   }
 
-  // the layout this view renders into, for an integration whose slots are props and not dom, or null
-  // a named slot goes to the nearest layout whose route gives it a view, or names it with null, or else to the
-  // nearest layout. that one can't say if it shows the slot, so a <slot> that a dom layout above really has comes first
-  findLayout() {
-    const { ancestors, parent, slot } = this;
-    const layout = ancestors.find(({ route }) => route.slots[slot])
-      ?? ancestors.find(({ route }) => slot in route.slots)
-      ?? (this.findSlotElement() ? null : parent);
-    return layout instanceof this.constructor ? layout : null;
-  }
-
   // a shadow host projects its children by their slot attribute, so the view's elements carry it
   project() {
     if (this.host) {

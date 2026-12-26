@@ -1,5 +1,5 @@
 import type { AnyRoutes, LinkTo, RouterOptions, RoutesOf } from 'nav-router';
-import { View } from 'nav-router';
+import { ComponentView } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import type {
   AnchorHTMLAttributes,
@@ -61,7 +61,7 @@ declare module 'nav-router' {
  *
  * @see {@link https://navrouter.dev/api/vue/#vueview VueView}
  */
-export class VueView extends View {}
+export class VueView extends ComponentView {}
 
 /**
  * The router for a Vue app. Its state is reactive: `router.page`, or one key of `router.params`,

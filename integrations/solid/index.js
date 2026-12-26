@@ -8,7 +8,7 @@ import {
   ssrElement,
   unregisterDelegatedRoot,
 } from '@solidjs/web';
-import { getRouter, setRouter, View } from 'nav-router';
+import { ComponentView, getRouter, setRouter } from 'nav-router';
 import { createDeferred } from 'nav-router/internal/deferred';
 import { navLinkProps } from 'nav-router/internal/nav-link';
 import { isPromise, noop } from 'nav-router/internal/utils';
@@ -121,7 +121,7 @@ class ElementSlot extends Slot {
 
 // a solid component. its props are the router's reactive context, so it updates only for the keys it read,
 // plus a layout's slots: the child view as children, and each named slot under its name
-export class SolidView extends View {
+export class SolidView extends ComponentView {
   static place = 'element';
   slots = {};
 
@@ -141,7 +141,12 @@ export class SolidView extends View {
     Object.defineProperty(live, 'children', { get: () => this.getSlot().render(), enumerable: true });
     // any other name a layout reads is a named slot, filled or not
     this.props = new Proxy(live, {
-      get: (props, key) => (key in props || typeof key === 'symbol' ? props[key] : this.getSlot(key).render()),
+      get: (props, key) => {
+        if (key in props || typeof key === 'symbol') {
+          return props[key];
+        }
+        return this.getSlot(key).render() ?? this.noteSlot(key);
+      },
     });
     this.tell = update;
     // `mount: false` and no RouterView: the router is asked for its state alone

@@ -7,7 +7,7 @@ import type {
   RoutesOf,
   ViewContext as CoreViewContext,
 } from 'nav-router';
-import { View } from 'nav-router';
+import { ComponentView } from 'nav-router';
 import { ReactiveRouter } from 'nav-router/reactive';
 import type { Component, Snippet } from 'svelte';
 import type { HTMLAnchorAttributes } from 'svelte/elements';
@@ -77,7 +77,7 @@ export type LayoutContext<Name extends RouteName = any> = CoreLayoutContext<Name
  *
  * @see {@link https://navrouter.dev/api/svelte/#svelteview SvelteView}
  */
-export class SvelteView extends View {}
+export class SvelteView extends ComponentView {}
 
 /**
  * The router for a Svelte 5 app. Its state is reactive: reading it in a template, a `$derived`

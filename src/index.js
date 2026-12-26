@@ -1,4 +1,5 @@
 // classes
+export { ComponentView } from './component-view.js';
 export { createNavigator, Navigator } from './navigator.js';
 export { Route, route } from './route.js';
 export { createRouter, Router, router } from './router.js';

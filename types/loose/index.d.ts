@@ -370,9 +370,12 @@ export class View {
   destroy(): void;
   findSlot(): unknown;
   fail(error: unknown): void;
-  findLayout(): this | null;
 }
 export class DomView extends View {}
+export class ComponentView extends View {
+  findLayout(): this | null;
+  noteSlot(slot: string | symbol): void;
+}
 
 /*******************************
             Helpers
