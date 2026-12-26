@@ -16,7 +16,9 @@ import {
   splitProps,
   untrack,
 } from 'solid-js';
-import { getNextElement, insert, isServer, runHydrationEvents, spread, ssrElement } from 'solid-js/web';
+import { insert, isServer, spread, ssrElement } from 'solid-js/web';
+// solid's server build has no getNextElement() before 1.9, and a name that isn't there stops the import in node
+import * as web from 'solid-js/web';
 
 import { places, shells } from './1/places.js';
 
@@ -312,9 +314,9 @@ export const NavLink = (props) => {
   if (isServer) {
     return ssrElement('a', attributes, undefined, true);
   }
-  const element = getNextElement(() => document.createElement('a'));
+  const element = web.getNextElement(() => document.createElement('a'));
   spread(element, attributes);
-  runHydrationEvents();
+  web.runHydrationEvents();
   return element;
 };
 
