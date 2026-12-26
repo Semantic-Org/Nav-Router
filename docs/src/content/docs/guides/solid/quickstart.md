@@ -90,4 +90,5 @@ Try this setup live in the [Solid example](/examples/solid/).
 
 - **[Views and props](/guides/solid/views/):** per-key reactive props and named slot props in Solid views.
 - **[Reactive state](/guides/solid/state/):** track Solid signals inside route loaders and guards.
+- **[Saving a form](/guides/saving-a-form/):** save with `fetch()` and load the page's data again.
 - **[Solid API reference](/api/solid/):** reference for `createRouter()`, `NavLink`, and Solid 1 support.
