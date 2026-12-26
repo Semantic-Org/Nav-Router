@@ -511,6 +511,14 @@ const rawPaths = new WeakMap();
 Route.prototype.normalizePath = function(rawPath, parent) {
   if (rawPath != null) {
     rawPaths.set(this, rawPath);
+    const named = rawPath.split('/').find((segment) => segment.includes('*') && segment !== '*');
+    if (named) {
+      warnOnce(
+        `route '${
+          nameOf(this)
+        }': \`${named}\` in '${rawPath}' is no wildcard. A wildcard is \`*\` by itself at the end of a path, and what it matched is \`params['*']\``,
+      );
+    }
   }
   return normalizePath.call(this, rawPath, parent);
 };
@@ -520,6 +528,9 @@ Route.prototype.assertPathPrefix = function(path, parent) {
     return assertPathPrefix.call(this, path, parent);
   }
   catch (error) {
+    if (path.includes('/*/')) {
+      throw error;
+    }
     const raw = rawPaths.get(this) ?? path;
     // a path with no leading slash was meant as relative, so the full path is known
     const full = raw.startsWith('/') ? '' : ` '${parent.path}${path}'`;
