@@ -5,15 +5,81 @@ import { needRouter } from './need-router.js';
 
 // holds dirty forms and in-flight edits on the page across link clicks, traverses and tab close.
 // sync guards refuse inside navigate before intercept runs, async modals hold precommit or roll back
-const askInBrowser = (message) => (globalThis.confirm ? globalThis.confirm(message) : false);
+const nativeConfirm = globalThis.confirm;
+
+const isSafari = () => /^Apple/.test(globalThis.navigator?.vendor);
+
+// after a back or forward of safari's own, confirm() says no by itself and shows nothing, on an iphone with 27.3 until
+// the page is loaded again. a test that answers it, or replaces it, is as quick, and means it
+const isUnseen = (askedAt) =>
+  isSafari() && performance.now() - askedAt < 100 && globalThis.confirm === nativeConfirm
+  && !globalThis.navigator.webdriver && Boolean(globalThis.HTMLDialogElement?.prototype.showModal);
+
+const askInBrowser = (message, context) => {
+  if (!globalThis.confirm) {
+    return false;
+  }
+  const askedAt = performance.now();
+  const answer = globalThis.confirm(message);
+  return !answer && isUnseen(askedAt) ? askInPage(message, context) : answer;
+};
+
+// the questions that stand in the page, each with the navigation it is about
+const openDialogs = new Set();
+
+const askInPage = (message, { event }) =>
+  new Promise((resolve) => {
+    // set from here the styles pass a strict policy, and they hold where an app resets every dialog and button
+    const make = (tag, text, cssText) => {
+      const element = Object.assign(globalThis.document.createElement(tag), { textContent: text });
+      element.style.cssText = cssText;
+      return element;
+    };
+    const dialog = make(
+      'dialog',
+      '',
+      'margin:auto;max-width:20rem;padding:1.25rem;border:1px solid GrayText;border-radius:.75rem;text-align:end',
+    );
+    dialog.ariaLabel = message;
+    dialog.append(make('p', message, 'margin:0 0 1rem;text-align:start;white-space:pre-line'));
+    // confirm() speaks the user's language, and these two need none
+    each([['✕', 'Cancel', ''], ['OK', 'OK', 'leave']], ([text, name, value]) => {
+      const button = make(
+        'button',
+        text,
+        'margin-inline-start:.5rem;padding:.6rem 1.2rem;border:1px solid GrayText;border-radius:.5rem;'
+          + 'background:none;color:inherit;font:inherit',
+      );
+      button.type = 'button';
+      button.ariaLabel = name;
+      button.addEventListener('click', () => dialog.close(value));
+      dialog.append(button);
+    });
+    const item = { dialog, event };
+    // escape closes it without a value
+    dialog.addEventListener('close', () => {
+      openDialogs.delete(item);
+      dialog.remove();
+      resolve(dialog.returnValue === 'leave');
+    });
+    globalThis.document.body.append(dialog);
+    dialog.showModal();
+    openDialogs.add(item);
+  });
+
+const closeDialogs = (event) => {
+  each([...openDialogs], (item) => {
+    if (item.event !== event) {
+      item.dialog.close();
+    }
+  });
+};
 
 const routerProto = Router.prototype;
 const navProto = Navigator.prototype;
 
 const stayKey = Symbol('nav-router/stay');
 const answeredKey = Symbol('nav-router/answered');
-
-const isSafari = () => /^Apple/.test(globalThis.navigator?.vendor);
 
 // where somebody was on each page they left, by the key of its entry, and the entries whose own memory of it is gone:
 // a browser notes the scroll as an entry is left, and there it was the page that stayed
@@ -243,6 +309,8 @@ export const install = () => {
       });
       return;
     }
+    // whatever stands in the page was asked about a navigation that is over
+    closeDialogs(event);
     // a leave the modal already approved comes back as a plain document load of the same url, the browser's alone
     if (router.leaveApproved && router.leaveApproved === event?.destination?.url) {
       router.leaveApproved = null;
@@ -299,7 +367,8 @@ export const install = () => {
       place: [globalThis.scrollX, globalThis.scrollY],
       focused: findFocused(),
     };
-    departures.set(router, { from, answered });
+    const departure = { from, answered };
+    departures.set(router, departure);
     if (from.key) {
       places.set(from.key, from.place);
     }
@@ -354,7 +423,7 @@ export const install = () => {
           router.disarmBeforeUnload();
           globalThis.location.assign(event.destination.url);
         }
-        else if (!allowed) {
+        else if (!allowed && departures.get(router) === departure) {
           router.returnToPage();
         }
       }, (error) => {
@@ -455,6 +524,7 @@ export const install = () => {
   };
 
   routerProto.stop = function() {
+    closeDialogs();
     this.disarmBeforeUnload();
     this.leaveGuards?.clear();
     this.leaveGuards = null;
