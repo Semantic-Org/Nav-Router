@@ -1443,6 +1443,9 @@ export class Router {
         user: this.user,
       };
       this.hydrating?.adopt(activeRoutes);
+      if (this.navigator.transition?.reset && resolved.status !== 'error') {
+        this.navigator.transition.page = this.page;
+      }
       this.settleRoutes(previous, this.page);
       this.writeTitle(previous);
       return this.page;
