@@ -174,13 +174,14 @@ export async function languagesOf(entry) {
 // each other language it's written in, with the offer in that language's own words, and the question
 // asked after a switch, in the page's
 export function languageOffer(pathname, code, writtenIn) {
-  const path = unlocalized(pathname);
+  // null for the 404 page, which has no page in another language to offer or to send a reader to
+  const path = pathname === null ? null : unlocalized(pathname);
   return {
     page: code,
     english: DEFAULT_LOCALE,
     // the page under every language, written in it or not: where a reader who always reads in one goes
-    paths: Object.fromEntries(ENABLED.map((l) => [l.code, localePath(path, l.code)])),
-    others: writtenIn.filter((other) => other !== code).map((other) => ({
+    paths: path === null ? {} : Object.fromEntries(ENABLED.map((l) => [l.code, localePath(path, l.code)])),
+    others: path === null ? [] : writtenIn.filter((other) => other !== code).map((other) => ({
       code: other,
       dir: localeOf(other).dir,
       href: localePath(path, other),

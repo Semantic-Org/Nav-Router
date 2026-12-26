@@ -4,7 +4,9 @@ import { ICON, MARK } from '../lib/icons.js';
 import { languageMenu, localePath, t } from '../lib/i18n.js';
 import { versionMenu } from '../lib/versions.js';
 
-const { nav, sectionKey = null, menu = true } = Astro.props;
+// notFound: the 404 page, shown at whatever address was asked for and written in no other language.
+// its language links lead to each language's homepage
+const { nav, sectionKey = null, menu = true, notFound = false } = Astro.props;
 const code = Astro.currentLocale;
 ---
 <header class="topbar docs-topbar">
@@ -16,7 +18,7 @@ const code = Astro.currentLocale;
     </nav>
     <div class="topbar-tools">
       <Fragment set:html={versionMenu(Astro.site, code)} />
-      <Fragment set:html={languageMenu(Astro.url.pathname, code)} />
+      <Fragment set:html={languageMenu(notFound ? '/' : Astro.url.pathname, code)} />
       <button class="search-trigger" type="button" aria-keyshortcuts="Meta+K Control+K"><Fragment set:html={ICON.search} /><span class="label">{t(code, 'search.label')}</span><span class="keys" aria-hidden="true"><kbd>⌘</kbd><kbd>K</kbd></span></button>
         <a class="icon-btn" href="https://github.com/Semantic-Org/Nav-Router" aria-label={t(code, 'nav.github')} set:html={ICON.github} />
       <button class="icon-btn" type="button" data-theme-toggle aria-label={t(code, 'nav.theme')} set:html={ICON.theme} />
