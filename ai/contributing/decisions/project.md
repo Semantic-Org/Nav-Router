@@ -36,6 +36,6 @@ Superseded by P6 (2026-12-26).
 
 `main` weighed `13,064 / 13,100 B` on `import { router }` and `14,118 / 14,150 B` on `nav-router (full)`, which left `36 B` and `32 B` for every bug still open. The maintainer asked for the raise so those can be closed, and named no number. `13,500 B` and `14,600 B` were proposed by the agents working on 1.0. They are the two numbers of a vote held the night before for other changes, and nobody has counted what the open bugs will weigh. The size bands stay as they are, and each change still has to be worth its bytes. Rejected: raising it for the changes that vote was about, because the room is for bugs and not for those.
 
-Core grew by about `800 B` since `0522a7e`, counting `@semantic-ui/utils`, which it still imported then. Five pull requests added `994 B`: #107 (`381 B`), #45 (`267 B`), #67 (`147 B`), #79 (`123 B`) and #105 (`76 B`). #42, which moved the helpers into core and dropped the dependency, took `406 B` away, and smaller changes added the rest. The maintainer asked for the five to be reviewed, for whether they solved a larger problem than people have.
+Core grew by about `800 B` since `0522a7e`, counting `@semantic-ui/utils`, which it still imported then. Five pull requests added `994 B`: #107 (`381 B`), #45 (`267 B`), #67 (`147 B`), #79 (`123 B`) and #105 (`76 B`). #42, which moved the helpers into core and dropped the dependency, took `406 B` away, and smaller changes added the rest.
 
 Reopen: At the `1.0` tag, set both again from what `main` weighs and the bugs that are open then.
