@@ -90,7 +90,7 @@ export const routes = {
 
 - **Static** — `/pricing` matches that exact segment.
 - **Dynamic `:param`** — `/blog/:slug` decodes one segment onto `params.slug`.
-- **Optional `:param?`** — matches when present or omitted at the end of `/blog/archive/:year?` or in the middle of `/:lang?/about`. Unset segments resolve to `undefined` or their `default`, and [`href()`](/api/router/#href) omits them.
+- **Optional `:param?`** — matches when present or omitted at the end of `/blog/archive/:year?` or in the middle of `/:lang?/about`. A segment left out takes its `default`, which [`href()`](/api/router/#href) writes into the URL, and with no default it is `undefined` and stays out of the URL.
 - **Wildcard `*`** — captures zero or more trailing segments joined by `'/'` on `params['*']`, or `''` at `/files`.
 
 ## Grouping routes and index pages
@@ -577,7 +577,7 @@ export const issuesRoute = {
 - **Repeated keys** — `[String]` or `[Number]` collects repeated query keys like `?tags=ui&tags=bug` into an array and defaults to `[]`.
 - **Spec objects** — set `type`, `default`, `allowed`, and `validator(value)`, or `load: false` to [skip re-running `data`](/guides/loading-data/#when-data-re-runs).
 
-Child routes inherit parent specs, and undeclared query keys pass through as strings. [`href()`](/api/router/#href) omits default values and writes true booleans as `?archived`; try it in the [Query params](/examples/query-params/) playground.
+Child routes inherit parent specs, and undeclared query keys pass through as strings. [`href()`](/api/router/#href) omits default query values and writes true booleans as `?archived`; try it in the [Query params](/examples/query-params/) playground.
 
 :::note[Invalid params vs. invalid query values]
 An invalid path parameter rejects the route match so another route or `notFound` view can handle the URL. An invalid query value keeps the match and falls back to its declared default.
