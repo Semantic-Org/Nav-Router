@@ -436,14 +436,15 @@ const isSame = (value, other) => {
 };
 
 // what the page or the section around a component was given as its props: const { params } = useView('member')
-// a route from a file of its own does for its name: useView(member)
+// a route from a file of its own does for its name: useView(member). it is known by its id, since a dev server
+// that runs the file again makes the route anew while the page still stands on the old one
 export const useView = (target) => {
   const view = useContext(Scope);
   if (!view) {
     throw new Error('useView: this component is in no page. Beside one, read useRouter((router) => router.page)');
   }
-  if (!view.activeRoutes.some(({ route }) => route.name === target || route === target)) {
-    throw new Error(`useView: '${target.id ?? target}' is not a route this component is in`);
+  if (!view.activeRoutes.some(({ route }) => route.name === target || route.id === target?.id)) {
+    throw new Error(`useView: '${target?.id ?? target}' is not a route this component is in`);
   }
   return view;
 };
