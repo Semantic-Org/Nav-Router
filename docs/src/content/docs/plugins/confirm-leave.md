@@ -185,7 +185,7 @@ Each guard receives the current page, destination, and navigation type, and retu
 - **`true` or `undefined`:** allow leaving without prompting.
 - **A non-empty string:** pass the message to [`confirm`](#settings) and cancel if declined.
 - **`false`:** block navigation silently, or trigger the browser prompt on tab close.
-- **A `Promise`:** hold link clicks and history traversal until the prompt resolves.
+- **A `Promise`:** hold link clicks and history traversal until the prompt resolves. Safari shows the other page's address while Back or Forward waits for the answer.
 
 A guard or prompt that throws keeps the current page on screen and forwards the error to `onError`.
 

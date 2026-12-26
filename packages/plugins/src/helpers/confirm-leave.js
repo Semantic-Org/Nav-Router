@@ -12,6 +12,10 @@ const navProto = Navigator.prototype;
 
 const stayKey = Symbol('nav-router/stay');
 
+// in safari a back that was refused makes the next one skip a page, 27.3 on an iphone too. so there it lands with the
+// page still on screen, and staying goes forward again
+const losesEntries = () => /^Apple/.test(globalThis.navigator?.vendor);
+
 // the entry the page on screen belongs to, while the address is already another's
 const leftEntries = new WeakMap();
 
@@ -248,6 +252,7 @@ export const install = () => {
     }
 
     const isOurs = this.shouldIntercept(event) && matched;
+    const lands = isOurs && event.navigationType === 'traverse' && losesEntries();
     const from = leftEntries.get(router) ?? {
       key: this.entry?.key,
       // the address and not the entry's url, which can stand still in safari 26.x private browsing (webkit 314976)
@@ -267,7 +272,7 @@ export const install = () => {
     }
 
     if (!isPromise(decision)) {
-      if (!decision && event.cancelable) {
+      if (!decision && event.cancelable && !lands) {
         event.preventDefault();
         // refused while a back was being asked about, the address is that one's
         router.returnToPage();
@@ -305,7 +310,7 @@ export const install = () => {
       return;
     }
 
-    const pending = { signal: event.signal ?? null, decision: decisionPromise, from };
+    const pending = { signal: event.signal ?? null, decision: decisionPromise, from, lands };
     router.pendingLeave = pending;
     event.signal?.addEventListener('abort', () => {
       if (router.pendingLeave === pending) {
@@ -329,6 +334,9 @@ export const install = () => {
   routerProto.beforeCommit = async function(work, event, controller) {
     const pending = this.pendingLeave;
     if (pending && (!event?.signal || pending.signal === event.signal)) {
+      if (pending.lands) {
+        return;
+      }
       this.pendingLeave = null;
       let allowed = false;
       try {
