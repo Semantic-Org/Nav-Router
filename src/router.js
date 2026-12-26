@@ -1124,7 +1124,7 @@ export class Router {
   // null when the route may be entered, otherwise the redirect or forbidden result
   async runGuards(matched, navigation) {
     const { signal } = navigation;
-    const { params, routes } = matched;
+    const { params, routes, hash } = matched;
 
     for (const ancestor of routes) {
       if (ancestor.redirect) {
@@ -1135,7 +1135,13 @@ export class Router {
         );
         // a redirect that answers nothing leaves the navigation on its way, as it does on the standing page
         if (target) {
-          return { status: 'redirect', redirect: this.href(target, this.paramsFor(target, params)) };
+          const address = this.href(target, this.paramsFor(target, params));
+          // a page that has moved takes the fragment along unless the new address has one, as a browser does with a
+          // redirect from a server. a function has decided where to go, and what came with a sign-in may be in it
+          return {
+            status: 'redirect',
+            redirect: isFunction(ancestor.redirect) || address.includes('#') ? address : address + hash,
+          };
         }
       }
     }
