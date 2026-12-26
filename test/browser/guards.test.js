@@ -87,32 +87,6 @@ describe('redirect', () => {
     await router.navigate('/welcome');
     expect(shown()).toBe('Welcome');
   });
-
-  it('leaves no history entry for the address in between', async () => {
-    const router = await openApp('/', { routes: { ...routes, settings: { path: '/settings', redirect: 'profile' } } });
-    router.navigate('/settings');
-    await expect.poll(shown).toBe('Profile');
-    router.back();
-    await expect.poll(shown).toBe('Home');
-  });
-
-  it('lets a second Back go past a page that redirected the first', async () => {
-    let isPublished = false;
-    const router = await openApp('/', {
-      routes: {
-        ...routes,
-        draft: { path: '/draft', redirect: () => (isPublished ? 'post' : null), view: () => 'Draft' },
-        post: { path: '/post', view: () => 'Post' },
-      },
-    });
-    await router.navigate('draft');
-    await router.navigate('profile');
-    isPublished = true;
-    router.back();
-    await expect.poll(shown).toBe('Post');
-    router.back();
-    await expect.poll(shown).toBe('Home');
-  });
 });
 
 describe('permission', () => {

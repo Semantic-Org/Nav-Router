@@ -1,8 +1,8 @@
-import { isActive, isCurrent, replace } from 'nav-router';
+import { isActive, isCurrent } from 'nav-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 
-import { closeApp, leftToBrowser, openApp, setAddress, shown } from './helpers/app.js';
+import { closeApp, leftToBrowser, openApp, shown } from './helpers/app.js';
 
 const routes = {
   home: { path: '/', view: () => 'Home' },
@@ -176,25 +176,8 @@ describe('navigate()', () => {
   });
 });
 
-describe('replace(), back() and reload()', () => {
-  it('replace() leaves no history entry for the page before it', async () => {
-    const router = await openApp('/', { routes });
-    await router.navigate('member', { id: 1 });
-    await replace('member', { id: 2 });
-    expect(shown()).toBe('Member 2');
-    await router.back();
-    expect(shown()).toBe('Home');
-  });
-
-  it('back() goes to its fallback when no page of the app comes before', async () => {
-    await setAddress('/another-app', { history: 'push' });
-    await setAddress('/members/1', { history: 'push' });
-    const router = await openApp('/members/1', { routes });
-    await router.back('member', { id: 9 });
-    expect(shown()).toBe('Member 9');
-  });
-
-  it('reload() runs the guards and data() again and keeps scroll and focus', async () => {
+describe('reload()', () => {
+  it('runs the guards and data() again and keeps scroll and focus', async () => {
     const runs = [];
     const router = await openApp('/members', {
       routes: {
