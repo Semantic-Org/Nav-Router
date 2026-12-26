@@ -255,9 +255,9 @@ export function buildReport({ measurements, head, body = '', run = {}, repo = ''
   const band = headline.delta ? bandOf(bands, headline.delta.br) : null;
   const kind = kindOf(head.msg);
   const headSha = head.sha ?? changed.head?.sha ?? '';
-  const budgets = budgetsOf({ rows, checks });
+  const overBudget = overBudgetOf({ rows, checks });
   const base = escapeText(changed.base?.ref ?? 'main');
-  const reds = redsOf({ rows, checks, budgets, kind, base, head: headSha, repo });
+  const reds = redsOf({ rows, checks, overBudget, kind, base, head: headSha, repo });
   const red = reds.length > 0;
   const differs = rows.some((row) =>
     row.delta === null || row.head === null || row.base === null || SIZES.some((key) => row.delta[key] !== 0)
@@ -283,25 +283,19 @@ export function buildReport({ measurements, head, body = '', run = {}, repo = ''
     measurementChanged: changedFiles.filter((file) => MEASUREMENT.test(file)),
     reach,
     checks,
-    budgets,
   };
   report.summary = summaryOf(report);
   report.sentence = sentenceOf(report, { grew, shrank, inReach });
   return report;
 }
 
-// the packages budget.md gives a budget of their own, those this PR changed or leaves over it.
-// a place with no number yet is shown and fails nothing
-function budgetsOf({ rows, checks }) {
-  return Object.entries(checks.budgets).flatMap(([label, given]) => {
+// the packages over the budget that budget.md gives them, and by how much the base was over already
+function overBudgetOf({ rows, checks }) {
+  return Object.entries(checks.budgets).flatMap(([label, limit]) => {
     const row = rows.find((entry) => entry.label === label);
-    if (!row?.delta || !row.head) { return []; }
-    const limit = Number.isFinite(given) ? given : null;
-    const overBy = (sizes) => (limit === null || !sizes ? 0 : Math.max(0, sizes.br - limit));
-    const over = overBy(row.head);
-    return over || row.changed
-      ? [{ label, weight: row.head.br, limit, over, was: overBy(row.base), delta: row.delta.br }]
-      : [];
+    const overBy = (sizes) => Math.max(0, (sizes?.br ?? 0) - limit);
+    const over = overBy(row?.head);
+    return over ? [{ label, limit, over, was: overBy(row.base), delta: row.delta?.br ?? 0 }] : [];
   });
 }
 
@@ -324,7 +318,7 @@ const nameOf = (row) => `\`${escapeCode(row.label)}\``;
 const leakedText = (leaked) =>
   leaked.map((entry) => `"${escapeText(entry.text)}" at \`${escapeCode(entry.at)}\``).join(', ');
 
-function redsOf({ rows, checks, budgets, kind, base, head, repo }) {
+function redsOf({ rows, checks, overBudget, kind, base, head, repo }) {
   const headline = rows.find((row) => row.part === 'headline');
   const reds = [];
   const lineOf = (name, fields) => fill(REDS[name].line, fields);
@@ -420,7 +414,7 @@ function redsOf({ rows, checks, budgets, kind, base, head, repo }) {
   }
   // after every reason of core's, so a package never takes the heading from core. each line says "over"
   // by itself, since it may stand under another heading, and names the base when the base was over first
-  for (const { label, limit, over, was, delta: own } of budgets.filter((entry) => entry.over)) {
+  for (const { label, limit, over, was, delta: own } of overBudget) {
     const name = nameOf({ label });
     const adds = own > 0 ? `adds ${count(own)} more` : own < 0 ? `removes ${count(own)}` : 'adds none';
     add('over its budget', { bundle: name, over: count(over) }, [
@@ -561,7 +555,6 @@ export function renderComment(report) {
   lines.push('### Packages Changed');
   renderChanged(lines, report);
   if (report.expected) { lines.push(escapeText(report.expected), ''); }
-  renderBudgets(lines, report);
   renderAttribution(lines, report);
   renderAllBundles(lines, report);
   lines.push(`<sub>${footerOf(report)}</sub>`);
@@ -618,18 +611,6 @@ function renderChanged(lines, report) {
     );
   }
   for (const row of [...increases, ...decreases]) { lines.push(changedRow(row)); }
-  lines.push('');
-}
-
-function renderBudgets(lines, { budgets }) {
-  if (budgets.length === 0) { return; }
-  lines.push('### Package Budgets', '| package | brotli | budget | left |', '|---|---:|---:|---:|');
-  for (const { label, weight, limit, over } of budgets) {
-    const left = limit === null ? '—' : over ? `${RED.icon} ${count(over)} B over` : `${count(limit - weight)} B`;
-    lines.push(
-      `| ${nameOf({ label })} | ${count(weight)} B | ${limit === null ? 'not set' : `${count(limit)} B`} | ${left} |`,
-    );
-  }
   lines.push('');
 }
 

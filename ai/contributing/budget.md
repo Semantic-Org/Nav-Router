@@ -9,15 +9,13 @@ sizes:
   small feature sized: 100
   feature sized: 250
   large feature sized: 500
-# a budget in Brotli bytes for nav-router/reactive and for each integration, apart from core's ceiling and bands.
-# None is settled yet, so each place is empty
+# Brotli bytes each integration may add to core: its size on 2026-12-26 plus 500, rounded to the nearest 250
 budgets:
-  'nav-router/reactive':
-  '@nav-router/preact':
-  '@nav-router/react':
-  '@nav-router/solid':
-  '@nav-router/svelte':
-  '@nav-router/vue':
+  '@nav-router/preact': 2750
+  '@nav-router/react': 2250
+  '@nav-router/solid': 4750
+  '@nav-router/svelte': 4750
+  '@nav-router/vue': 4250
 prose:
   - text: "Route: path '${…}' must start with parent path '${…}'"
     why: 'runtime route tree validation error in src/route.js'
@@ -42,7 +40,7 @@ prose:
 - **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **13,100 B** (raised from 13,000 B in P5 strictly for `update()` on-open landing scroll preservation and `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of what P3 names; tightens downward at `1.0` tag freeze if `main` settles 100 B or more below 13,100 B).
 - **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`, `invalidate`, `html`) cannot drift ungated. Set to **14,150 B** (raised from 13,900 B in P5 strictly for `update()` on-open landing scroll preservation alongside `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of `html` in P4).
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
-- **`budgets`**: Maximum total Brotli-11 bytes allowed for one row, given under the row's label: `nav-router/reactive`, weighed by what it adds beside `import { router }`, and each `@nav-router/<framework>`. A row over its number fails the Size check, and a label with no number is shown as `not set` and fails nothing. None is set yet.
+- **`budgets`**: Maximum Brotli-11 bytes each integration may add to `core`. A budget is there to catch a regression and not to be filled. A pull request on an integration shoots for 0 bytes, however much room is left.
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
 
 ## Raising the Ceiling
@@ -62,12 +60,12 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 | Row | What it is | Part |
 |---|---|---|
 | `core` | `import { router }`, what an app starts with (`Router` + default `DomView`) | The ceiling, PR size bands, and headline verdict |
-| `nav-router/reactive` | Marginal bytes added to `import { router }` by `ReactiveRouter`, the scaffold for signal frameworks | Listed when changed, held to its number in `budgets` |
+| `nav-router/reactive` | Marginal bytes added to `import { router }` by `ReactiveRouter`, the scaffold for signal frameworks | Listed when changed |
+| `@nav-router/<framework>` | Marginal bytes added to `core` by `createRouter`, `RouterView` and `NavLink`, with `nav-router/reactive` where the integration is built on it and the framework external | Listed when changed, held to its number in `budgets` |
 | `plugins/<name>` | Marginal bytes added to `import { router }` by one plugin | Listed when changed, checked for dev prose |
 | `core + helpers` | Everything `nav-router` exports (`import *`), without plugins | Held to `fullCeiling`, listed when changed |
 | `core + plugins` | `import { router }` with every plugin | Shown for reference and dev-strip verification |
 | `nav-router/hydrate` | `hydrate()` for starting on a server-rendered page | Listed when changed |
-| `@nav-router/<framework>` | Integration adapter with framework peer deps external | Listed when changed, held to its number in `budgets` |
 | `@nav-router/polyfill/sync` | Navigation API polyfill, synchronous entry | Listed when changed |
 
 ## Per-PR Byte Limits by Category
@@ -78,11 +76,13 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 | `Refactor:`, `Perf:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Build:`, `Harness:`, `Docs:`, `Test:`, `Chore:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Feat:` | ~0 bytes in core (prefer plugins) unless priced via `Expected bytes: <N>` | `import { router }` grows past `large feature sized` (500 B) |
-| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose, `core + helpers` exceeds `fullCeiling`, or a row exceeds its number in `budgets` |
+| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose, `core + helpers` exceeds `fullCeiling`, or an integration exceeds its number in `budgets` |
 
 ## Budget Rules
 
 1. **Default expected growth is ~0 bytes.**
-2. **Optional capabilities belong in `@nav-router/plugins/*`** unless nearly every app needs them on initial load.
-3. **Strip diagnostic prose from production builds** behind `isDevelopment ? '...' : 0` so production apps never pay for dev-only explanations.
-4. **Raising a ceiling for one feature does not create slack for unrelated additions.**
+2. **Justify deltas against expected cost, not remaining ceiling headroom.** Landing above `Expected bytes:` requires a line-by-line explanation.
+3. **Thresholds catch regressions rather than setting spending targets.** Aim for 0 bytes on fixes and minimal bytes on features.
+4. **Optional capabilities belong in `@nav-router/plugins/*`** unless nearly every app needs them on initial load.
+5. **Strip diagnostic prose from production builds** behind `isDevelopment ? '...' : 0` so production apps never pay for dev-only explanations.
+6. **Raising a ceiling for one feature does not create slack for unrelated additions.**

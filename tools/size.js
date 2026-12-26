@@ -90,9 +90,9 @@ export const integrationSpecs = (resolveDir = root) => {
     .filter((entry) => entry.isDirectory() && existsSync(resolve(dir, entry.name, 'package.json')))
     .map((entry) => {
       const pkg = JSON.parse(readFileSync(resolve(dir, entry.name, 'package.json'), 'utf8'));
-      const peers = Object.keys(pkg.peerDependencies ?? {});
-      // externalize peer packages and subpaths (e.g. react-dom/client, solid-js/web)
-      const external = [...new Set([...peers, ...peers.map((p) => `${p}/*`), 'nav-router/reactive'])];
+      // externalize the framework and its subpaths (e.g. react-dom/client, solid-js/web)
+      const peers = Object.keys(pkg.peerDependencies ?? {}).filter((name) => name !== 'nav-router');
+      const external = [...peers, ...peers.map((name) => `${name}/*`)];
       return { name: entry.name, pkgName: pkg.name, external };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -116,6 +116,15 @@ export const rowsFrom = (plugins, integrations = []) => [
     entry: `${routerEntryWith()}\nimport { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
     beside: CORE,
   },
+  // what an app on that framework loads beside core, nav-router/reactive included where the integration is built on it
+  ...integrations.map(({ pkgName, external }) => ({
+    label: pkgName,
+    part: 'package',
+    entry:
+      `import { createRouter, NavLink, RouterView } from '${pkgName}'; console.log(createRouter, NavLink, RouterView);`,
+    beside: CORE,
+    external,
+  })),
   ...plugins.map((name) => ({
     label: `plugins/${name}`,
     part: 'plugin',
@@ -133,12 +142,6 @@ export const rowsFrom = (plugins, integrations = []) => [
     part: 'package',
     entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
   },
-  ...integrations.map(({ pkgName, external }) => ({
-    label: pkgName,
-    part: 'package',
-    entry: `import * as mod from '${pkgName}'; console.log(mod);`,
-    external,
-  })),
   {
     label: '@nav-router/polyfill/sync',
     part: 'package',

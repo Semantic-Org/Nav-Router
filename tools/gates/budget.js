@@ -22,8 +22,7 @@ if (!Number.isFinite(budget.ceiling)) {
   throw new Error("ai/contributing/budget.md is missing 'ceiling' in frontmatter");
 }
 
-// `budgets` gives a package a budget of its own in Brotli bytes, by the label of its row, apart from core's ceiling
-// and bands. A label with no number keeps the package's place until one is settled
+// `budgets` gives a package a budget of its own in Brotli bytes, by the label of its row, apart from core's ceiling and bands
 const budgets = budget.budgets ?? {};
 const packaged = rowsFrom(pluginNames(root), integrationSpecs(root)).filter((row) => row.part === 'package');
 for (const [label, limit] of Object.entries(budgets)) {
@@ -32,10 +31,8 @@ for (const [label, limit] of Object.entries(budgets)) {
       `ai/contributing/budget.md: 'budgets' names '${label}', which is not a package row in tools/size.js`,
     );
   }
-  if (limit !== null && !(Number.isFinite(limit) && limit > 0)) {
-    throw new Error(
-      `ai/contributing/budget.md: the budget of '${label}' is '${limit}'. Give a number of bytes or leave it empty`,
-    );
+  if (!(Number.isFinite(limit) && limit > 0)) {
+    throw new Error(`ai/contributing/budget.md: the budget of '${label}' is '${limit}'. Give a number of bytes`);
   }
 }
 
