@@ -7,7 +7,7 @@
 - Nested layouts and named slots
 - Lazy views, loaded with their route
 - Plugins you import only if you use them
-- About 12 KB brotli, with no framework required
+- About 13 KB brotli, with no framework required
 
 Nav Router leaves navigation to the platform. The browser's [Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API) intercepts links, history, focus and scroll, and the router adds what an app declares on top: which route a URL matches, who may enter it, what data it loads and what it shows.
 
