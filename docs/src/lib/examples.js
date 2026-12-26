@@ -5,6 +5,8 @@ const RAW = import.meta.glob('../content/examples/*/*', { query: '?raw', import:
 // carry: this module, imported first and folded away in app.js, makes that path the router's base
 // before routes.js creates the router
 const SANDBOX = `import { Router } from 'nav-router';
+// a recording in the performance panel shows what the router did, in a track of its own
+import '@nav-router/plugins/timeline';
 
 Router.defaults.base = new URL('.', import.meta.url).pathname.replace(/\\/$/, '');
 
