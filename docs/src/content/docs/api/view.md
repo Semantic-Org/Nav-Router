@@ -151,10 +151,11 @@ const app = createRouter({
 
 ```js signature
 html`<h1>${value}</h1>`
-html.unsafe(markup)
 ```
 
-Writes a view's markup and escapes every value filled into it. Another `html` template renders as markup, alone or in a list, and `null`, `undefined`, `true`, and `false` render nothing. Leave out `join('')`, which turns a list back into a plain string.
+Tagged template for DOM views that escapes interpolated values so strings render as text rather than HTML markup. Nested templates and arrays of templates splice directly without `.join('')`.
+
+Interpolating `null`, `undefined`, or a boolean renders nothing, so short-circuit conditionals can omit optional markup:
 
 ```js title="team-page.js"
 import { html } from 'nav-router';
@@ -168,7 +169,48 @@ export const TeamPage = ({ data }) => html`
 `;
 ```
 
-- **Quote attributes** — write `title="${name}"`, since a value without quotes around it can add attributes of its own.
-- **Links from users** — escaping does not stop a `javascript:` URL, so check the scheme of an `href` somebody else wrote.
-- **Trusted markup** — `html.unsafe()` renders markup as it is. Clean what users wrote first, as in `html.unsafe(DOMPurify.sanitize(article.body))`.
+- **Quote attribute values** — Wrap interpolated attributes in quotes like `title="${name}"` so spaces or special characters cannot inject extra attributes.
+- **Validate user-supplied URLs** — HTML escaping does not block `javascript:` URLs, so allowlist safe schemes like `https:` before binding untrusted `href` or `src` values.
+- **Raw HTML markup** — Interpolate [`html.unsafe()`](#htmlunsafe) inside `` html`...` `` when rendering trusted or sanitized HTML strings alongside escaped values.
+:::
+
+:::entry
+### `html.unsafe()` :kind[function]
+
+```js signature
+html.unsafe(markup)
+```
+
+Marks a string as raw HTML to interpolate inside an `` html`...` `` template, letting you mix escaped text and raw HTML without escaping the markup tags.
+
+Plain interpolated strings still render as escaped text. Sanitize untrusted or user-authored HTML and pre-rendered Markdown from external input with a library such as `DOMPurify` first.
+
+**Parameters**
+
+```params
+- name: markup
+  type: "string | null | undefined"
+  description: Raw HTML string to insert without escaping. Passing `null` or `undefined` renders nothing.
+```
+
+**Returns**
+
+```returns
+type: Html
+description: Marked HTML value that an enclosing `html` template splices directly without escaping.
+```
+
+```js title="post-page.js"
+import DOMPurify from 'dompurify';
+import { html } from 'nav-router';
+
+export const PostPage = ({ data }) => html`
+  <article>
+    <h1>${data.post.title}</h1>
+    <div class="prose">
+      ${html.unsafe(DOMPurify.sanitize(data.post.bodyHtml))}
+    </div>
+  </article>
+`;
+```
 :::
