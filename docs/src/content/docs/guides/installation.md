@@ -38,7 +38,7 @@ Each framework package re-exports every core helper alongside `createRouter`, so
 
 `nav-router` runs on the browser's [Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API), which ships natively in Chrome and Edge 105+, Firefox 147+, and Safari 26.4+.
 
-For Safari before 26.4 or Firefox before 147, install `@nav-router/polyfill`. Import it once at the top of your entry file:
+For browsers without native `window.navigation`, such as Safari before 26.2 or Firefox before 147, install `@nav-router/polyfill`. Import it once at the top of your entry file:
 
 ```sh
 npm install @nav-router/polyfill
