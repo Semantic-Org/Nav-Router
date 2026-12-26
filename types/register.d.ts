@@ -54,12 +54,12 @@ export type RegisteredRouter = Register extends { router: infer App extends Rout
 export type RegisteredRoutes = Register extends { router: Router<infer Routes> } ? Routes : Record<DeclareRegister, RouteInfo>;
 
 /*
-  What stands where the route names would be until the app has registered its router. It is
-  written to be read in an error, since that is the only place anyone meets it: a route name
-  given to an imported helper is told it is not assignable to this sentence.
+  What stands where the route names would be until the app has registered its router. Two people read
+  it: whoever hands a route name to an imported helper in TypeScript is told that it isn't assignable
+  to this, and whoever hovers `href()` in an app without TypeScript sees it as the type. So it's short,
+  and leads to the page with the lines to write. An editor and a terminal make a link of it.
 */
-type DeclareRegister =
-  "a route name, once the app has said which router is its own: declare module 'nav-router' { interface Register { router: typeof app } }";
+type DeclareRegister = 'a registered route name, see https://navrouter.dev/guides/installation/#typescript';
 
 /**
  * The user the guards read, `unknown` until the app declares it as `user` on `Register`.
