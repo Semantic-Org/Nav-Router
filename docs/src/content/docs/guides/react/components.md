@@ -1,7 +1,7 @@
 ---
 title: Components and hooks
 lede: "Read route data with `useView()` and connect React Context and live router state across layouts."
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 ## Reading the page with useView
@@ -71,38 +71,22 @@ Exact route matches set `aria-current="page"` while active parent sections set `
 
 ## Saving changes and signing out
 
-After saving a mutation, call [`invalidate()`](/api/router/#invalidate) so active loaders refresh in place without resetting scroll position:
+A form saves with its own `fetch()` and then awaits [`invalidate()`](/api/router/#invalidate). [Saving a form](/guides/saving-a-form/) has the component.
 
-```jsx title="MemberForm.jsx"
-import { invalidate, useView } from '@nav-router/react';
+To sign somebody out, assign the router's user:
+
+```jsx title="SignOut.jsx"
 import { router } from './routes.jsx';
 
-export function MemberForm() {
-  const { params, data } = useView('member');
-
-  async function onSubmit(event) {
-    event.preventDefault();
-    const body = new FormData(event.currentTarget);
-    await fetch(`/api/people/${params.userId}`, { method: 'PATCH', body });
-    invalidate('member');
-  }
-
-  async function onSignOut() {
+export function SignOut() {
+  async function onClick() {
     await fetch('/api/signout', { method: 'POST' });
     router.user = null;
   }
 
-  return (
-    <form key={params.userId} onSubmit={onSubmit}>
-      <input name="name" defaultValue={data.member.name} />
-      <button type="submit">Save</button>
-      <button type="button" onClick={onSignOut}>Sign out</button>
-    </form>
-  );
+  return <button type="button" onClick={onClick}>Sign out</button>;
 }
 ```
-
-Keying the form by `params.userId` mounts a fresh form for each member. See [Saving a form](/guides/saving-a-form/) for pending states and validation errors.
 
 Assigning `router.user = null` re-runs active permission guards and redirects protected pages to `signInRoute`.
 
