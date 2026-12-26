@@ -105,7 +105,7 @@ For regular content links, render `<a href={href(...)}>`.
 
 **Props**
 
-- `to` — Name of the target route or section.
+- `to` — Name of the target route or section, or the route that `section()` or `route()` returned.
 - `args` — Route parameters and query values, matching [href()](/api/router/#href). When omitted, matches any parameter values on that route.
 - Standard anchor attributes and `ref`, overriding generated attributes when supplied.
 
