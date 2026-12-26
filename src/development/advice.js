@@ -583,8 +583,10 @@ const plainShape = (route) =>
 const shapesByRouter = new WeakMap();
 const namesByRouter = new WeakMap();
 
-// a dev server runs a saved file again, and the routes in it come a second time as they were
-const isSameAgain = (prior, route) => prior.id === route.id && prior.path === route.path;
+// a dev server runs a saved file again, and the routes in it come a second time as they were. that is once a page
+// stands: before it, the same route twice is somebody's mistake
+const isSameAgain = (router, prior, route) =>
+  prior === route || (router.page && prior.id === route.id && prior.path === route.path);
 
 // a name belongs to one route, and the last one to take it wins. an index shares its section's
 const checkNames = (router, leaf) => {
@@ -600,7 +602,7 @@ const checkNames = (router, leaf) => {
     }
     const prior = names.get(route.name);
     names.set(route, true).set(route.name, route);
-    if (prior && !isSameAgain(prior, route)) {
+    if (prior && !isSameAgain(router, prior, route)) {
       // a section is announced with its first page, so the one that comes by last need not be the one that has the name
       const { path } = router.routesByName.get(route.name);
       warnOnce(
@@ -637,7 +639,7 @@ Router.prototype.routeAdded = function() {
       shapesByRouter.set(this, shapes);
     }
     const prior = shapes.get(shape);
-    if (!prior || isSameAgain(prior, leaf)) {
+    if (!prior || isSameAgain(this, prior, leaf)) {
       shapes.set(shape, leaf);
     }
     else {
