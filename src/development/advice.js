@@ -21,7 +21,7 @@ import { warnOnce } from './warn-once.js';
 
 const nameOf = (route) => route.name ?? route.path ?? 'root';
 
-const { documentLoad } = Navigator.prototype;
+const { catchNavigation, documentLoad } = Navigator.prototype;
 const {
   afterCommit,
   begin,
@@ -656,6 +656,17 @@ Router.prototype.routeAdded = function() {
 /*******************************
           Environment
 *******************************/
+
+// the browser refused it: a state it can't copy, or an entry that isn't there. awaiting it doesn't throw, so it's said here
+Navigator.prototype.catchNavigation = function(result) {
+  const caught = catchNavigation.call(this, result);
+  caught.finished?.catch((error) => {
+    if (error?.name !== 'AbortError' && error !== this.router.error?.error) {
+      warnOnce(`the browser refused a navigation: ${error?.message ?? error}`);
+    }
+  });
+  return caught;
+};
 
 // without window.navigation, navigate(), reload() and back() fall back to a full page load and
 // return promises that never settle. a real browser unloads the page. jsdom and happy-dom hang the test

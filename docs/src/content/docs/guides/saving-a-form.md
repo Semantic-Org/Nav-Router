@@ -43,7 +43,7 @@ document.addEventListener('submit', async (event) => {
     line.textContent = errors?.[line.dataset.error] ?? '';
   }
   if (!errors) {
-    await invalidate('people').finished.catch(() => {});
+    await invalidate('people');
   }
   button.disabled = false;
   button.textContent = 'Save';
@@ -75,7 +75,7 @@ export function MemberForm({ member }) {
     const errors = await saveMember(member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people').finished.catch(() => {});
+      await invalidate('people');
     }
     setSaving(false);
   }
@@ -107,7 +107,7 @@ export function MemberForm({ member }) {
     const errors = await saveMember(member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people').finished.catch(() => {});
+      await invalidate('people');
     }
     setSaving(false);
   }
@@ -139,7 +139,7 @@ export function MemberForm(props) {
     const errors = await saveMember(props.member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people').finished.catch(() => {});
+      await invalidate('people');
     }
     setSaving(false);
   }
@@ -171,7 +171,7 @@ async function onSubmit(event) {
   saving.value = true;
   errors.value = await saveMember(member.id, new FormData(event.currentTarget));
   if (!errors.value) {
-    await invalidate('people').finished.catch(() => {});
+    await invalidate('people');
   }
   saving.value = false;
 }
@@ -202,7 +202,7 @@ async function onSubmit(event) {
     saving = true;
     errors = await saveMember(member.id, new FormData(event.currentTarget));
     if (!errors) {
-      await invalidate('people').finished.catch(() => {});
+      await invalidate('people');
     }
     saving = false;
   }
@@ -219,8 +219,8 @@ async function onSubmit(event) {
 
 - **Validation errors** — rendering field errors in place preserves typed input because no route reloads until the save succeeds.
 - **Layout and page refresh** — `invalidate('people')` re-runs the parent section and active child loaders together, updating the sidebar list and heading in one pass.
-- **Pending state** — awaiting `.finished` holds `Saving…` until fresh data renders, which also works before closing an edit modal.
-- **Superseded refreshes** — `.finished` rejects with an `AbortError` if the user clicks away mid-refresh, so `.catch(() => {})` ignores the cancelled wait.
+- **Pending state** — awaiting `invalidate()` holds `Saving…` until fresh data renders, which also works before closing an edit modal.
+- **Clicking away** — the wait ends without an error if the user leaves mid-refresh, or if the refresh fails and the error view shows.
 - **Duplicate submits** — disabling the submit button blocks extra clicks and Enter presses while the request is in flight.
 
 :::note[Form actions in React 19]{for="react"}
@@ -325,7 +325,7 @@ On a dedicated edit route, invalidate the parent section and navigate once the s
 if (!errors) {
   invalidate('people');
   if (isCurrent('editMember', { userId: member.id })) {
-    await navigate('member', { userId: member.id }).finished.catch(() => {});
+    await navigate('member', { userId: member.id });
   }
 }
 ```

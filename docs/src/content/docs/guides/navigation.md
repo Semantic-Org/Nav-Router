@@ -49,13 +49,14 @@ Import navigation helpers from `nav-router` or your framework package:
 ```js
 import { back, navigate, reload, replace, update } from 'nav-router';
 
-await navigate('member', { org: 'acme', id: 42 }).finished;
+await navigate('member', { org: 'acme', id: 42 }); // the new page is on screen
 replace('onboarding-complete');
 update({ status: 'closed', q: undefined });
-await reload().finished;
+await reload();
 back('projects', { org: 'acme' });
 ```
 
+- **Waiting** — `await` goes on when the page has settled, or as soon as the user goes elsewhere, and never throws. `await navigate(...).finished` throws when the page fails or the user leaves.
 - **[`update()`](/api/update/)** — merges parameter or query keys into the current URL with `history: 'replace'`, keeping scroll and focus in place; pass `undefined` to remove a key.
 - **[`reload()`](/api/router/#reload)** — re-runs `identity`, guards, and `data` for the current URL in place.
 - **[`back()`](/api/router/#back)** — steps back when `router.canGoBack` is `true`, or navigates to your fallback route when opened directly in a new tab; try the [Back and forward example](/examples/back-and-forward/).

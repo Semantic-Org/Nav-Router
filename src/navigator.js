@@ -178,20 +178,20 @@ export class Navigator {
     };
   }
 
-  // the platform marks finished as handled and committed not, so both are caught here
+  // the platform's answer, or one for a navigation there was no need for. it marks finished as handled and committed
+  // not, so both are caught here. awaited itself, it goes on once finished has settled either way, and never throws
   catchNavigation(result) {
-    if (!result) {
-      return { committed: Promise.resolve(), finished: Promise.resolve() };
-    }
-    result.committed?.catch(noop);
-    result.finished?.catch(noop);
+    result ||= { committed: Promise.resolve(), finished: Promise.resolve() };
+    result.committed.catch(noop);
+    const settled = result.finished.catch(noop).then(noop);
+    result.then = (...told) => settled.then(...told);
     return result;
   }
 
   // the platform's own shape for a navigation that leaves the document: promises that never settle
   documentLoad(load) {
     load();
-    return { committed: new Promise(noop), finished: new Promise(noop) };
+    return this.catchNavigation({ committed: new Promise(noop), finished: new Promise(noop) });
   }
 
   deferNavigate(url, options) {

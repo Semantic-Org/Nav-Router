@@ -107,19 +107,20 @@ export interface NavigateOptions extends HrefOptions {
 }
 
 /**
- * What a navigation returns: two promises to wait on, where the code needs the URL or the page.
+ * What a navigation returns. `await` it to go on when the page has settled, be it the new page or its
+ * error view, or as soon as somebody goes elsewhere. It never throws. `finished` says how it ended.
  *
  * @example
  * ```ts
- * await navigate('member', { org: 'acme', id: 42 }).finished;
+ * await navigate('member', { org: 'acme', id: 42 });
  * ```
  *
  * @see {@link https://navrouter.dev/api/router/#navigate navigate}
  */
-export interface NavigationResult {
+export interface NavigationResult extends PromiseLike<void> {
   /** Settles when the URL has changed. */
   committed: Promise<unknown>;
-  /** Settles when the page has rendered, and rejects when the navigation fails or is cancelled. */
+  /** Settles when the page has rendered, and rejects when the navigation fails or is overtaken by another. */
   finished: Promise<unknown>;
 }
 
@@ -773,7 +774,7 @@ export class Router<Routes = AnyRoutes> {
    * @example
    * ```ts
    * app.navigate('issues', { org: 'acme', status: 'closed' }); // '/projects/acme/issues?status=closed'
-   * await app.navigate('/settings/profile', {}, { history: 'replace' }).finished;
+   * await app.navigate('/settings/profile', {}, { history: 'replace' });
    * ```
    *
    * @see {@link https://navrouter.dev/api/router/#navigate navigate}
@@ -793,14 +794,15 @@ export class Router<Routes = AnyRoutes> {
   reload(options?: { state?: unknown; info?: unknown }): NavigationResult;
   /**
    * Forgets what a route loaded, so that its `data` is called again, and loads the current page
-   * afresh where that route is on it. With no route, forgets what every route loaded.
+   * afresh where that route is on it. With no route, forgets what every route loaded. While another
+   * page is loading, `await` goes on at once, and the data loads again when that page lands.
    *
    * @param target - A route name or a `Route`. Every route when left out
    *
    * @example
    * ```ts
    * await saveMember(form);
-   * app.invalidate('member');
+   * await app.invalidate('member'); // the new data is on screen
    * ```
    *
    * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}

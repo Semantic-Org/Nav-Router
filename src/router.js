@@ -685,7 +685,7 @@ export class Router {
   }
 
   // a route, by name or as a Route, and those below it ask for their data again at the next visit, or now where
-  // they are on the page. one on its way lands first
+  // they are on the page. one on its way lands first, and nobody waits for that: data() itself may be asking
   invalidate(target = this.root) {
     const route = this.routesByName.get(target) ?? target;
     this.forget(route);
