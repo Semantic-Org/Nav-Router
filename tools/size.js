@@ -98,8 +98,8 @@ export const integrationSpecs = (resolveDir = root) => {
     .sort((a, b) => a.name.localeCompare(b.name));
 };
 
-const CORE = 'import { router }';
-const ALL_PLUGINS = 'core + all plugins';
+const CORE = 'core';
+const ALL_PLUGINS = 'core + plugins';
 
 // shared target list printed by `npm run size`, checked by budget.js, and rendered by reporter.js
 // headline    import { router } — used for the size ceiling and headline PR delta
@@ -116,23 +116,23 @@ export const rowsFrom = (plugins, integrations = []) => [
     entry: `${routerEntryWith()}\nimport { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
     beside: CORE,
   },
-  {
-    label: 'nav-router/hydrate',
-    part: 'package',
-    entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
-  },
-  {
-    label: 'nav-router (full)',
-    part: 'package',
-    entry: `import * as core from 'nav-router'; console.log(core);`,
-  },
   ...plugins.map((name) => ({
     label: `plugins/${name}`,
     part: 'plugin',
     entry: routerEntryWith([name]),
     beside: CORE,
   })),
+  {
+    label: 'core + helpers',
+    part: 'package',
+    entry: `import * as core from 'nav-router'; console.log(core);`,
+  },
   ...(plugins.length ? [{ label: ALL_PLUGINS, part: 'diagnostic', entry: routerEntryWith(plugins) }] : []),
+  {
+    label: 'nav-router/hydrate',
+    part: 'package',
+    entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
+  },
   ...integrations.map(({ pkgName, external }) => ({
     label: pkgName,
     part: 'package',

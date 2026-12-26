@@ -42,7 +42,7 @@ for (const [label, limit] of Object.entries(budgets)) {
 export async function checkTree(dir = root) {
   const { rows, builds } = await measureRows(resolve(dir));
   const headline = rows.find((row) => row.part === 'headline');
-  const allPlugins = rows.find((row) => row.label === 'core + all plugins') ?? headline;
+  const allPlugins = rows.find((row) => row.label === 'core + plugins') ?? headline;
   const overhead = rows.find((row) => row.part === 'overhead');
   const allowed = new Set((budget.prose ?? []).map(({ text }) => text));
 
@@ -95,7 +95,7 @@ export async function checkTree(dir = root) {
   const stale = skipped.length ? [] : [...allowed].filter((text) => !carried.has(text));
 
   const weight = headline.sizes?.br ?? null;
-  const fullRow = rows.find((row) => row.label === 'nav-router (full)');
+  const fullRow = rows.find((row) => row.label === 'core + helpers');
   const fullWeight = fullRow?.sizes?.br ?? null;
   const fullLimit = Number.isFinite(budget.fullCeiling) ? budget.fullCeiling : null;
   return {
@@ -108,7 +108,7 @@ export async function checkTree(dir = root) {
     fullCeiling: fullLimit === null
       ? null
       : {
-        label: 'nav-router (full)',
+        label: 'core + helpers',
         limit: fullLimit,
         headline: fullWeight,
         distance: fullWeight === null ? null : fullLimit - fullWeight,

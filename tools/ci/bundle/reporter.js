@@ -332,7 +332,7 @@ function redsOf({ rows, checks, budgets, kind, base, head, repo }) {
     reds.push({ name, title: fill(REDS[name].title, fields), body: blocks.filter(Boolean).join('\n\n') });
   const main = capitalize(base);
 
-  // dependent rows fail whenever core fails, and core + all plugins fails whenever any plugin fails,
+  // dependent rows fail whenever core fails, and core + plugins fails whenever any plugin fails,
   // so report only the root failing bundle(s)
   const failed = rows.filter((row) => row.status === 'failed');
   const plugins = failed.filter(isDriving);

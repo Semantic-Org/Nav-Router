@@ -61,12 +61,12 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 
 | Row | What it is | Part |
 |---|---|---|
-| `import { router }` | Common consumer entry (`Router` + default `DomView`) | The ceiling, PR size bands, and headline verdict |
+| `core` | `import { router }`, what an app starts with (`Router` + default `DomView`) | The ceiling, PR size bands, and headline verdict |
 | `nav-router/reactive` | Marginal bytes added to `import { router }` by `ReactiveRouter`, the scaffold for signal frameworks | Listed when changed, held to its number in `budgets` |
-| `nav-router/hydrate` | `hydrate()` for starting on a server-rendered page | Listed when changed |
-| `nav-router (full)` | Full core barrel (`import *`) | Held to `fullCeiling`, listed when changed |
 | `plugins/<name>` | Marginal bytes added to `import { router }` by one plugin | Listed when changed, checked for dev prose |
-| `core + all plugins` | `import { router }` with every plugin | Shown for reference and dev-strip verification |
+| `core + helpers` | Everything `nav-router` exports (`import *`), without plugins | Held to `fullCeiling`, listed when changed |
+| `core + plugins` | `import { router }` with every plugin | Shown for reference and dev-strip verification |
+| `nav-router/hydrate` | `hydrate()` for starting on a server-rendered page | Listed when changed |
 | `@nav-router/<framework>` | Integration adapter with framework peer deps external | Listed when changed, held to its number in `budgets` |
 | `@nav-router/polyfill/sync` | Navigation API polyfill, synchronous entry | Listed when changed |
 
@@ -78,7 +78,7 @@ The rows are `rowsFrom` in `tools/size.js` (`esbuild` minified with `NODE_ENV: '
 | `Refactor:`, `Perf:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Build:`, `Harness:`, `Docs:`, `Test:`, `Chore:` | 0 bytes | `import { router }` grows past `large feature sized` (500 B) |
 | `Feat:` | ~0 bytes in core (prefer plugins) unless priced via `Expected bytes: <N>` | `import { router }` grows past `large feature sized` (500 B) |
-| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose, `nav-router (full)` exceeds `fullCeiling`, or a row exceeds its number in `budgets` |
+| Any category | None | `import { router }` exceeds `ceiling` or ships unallowlisted dev prose, `core + helpers` exceeds `fullCeiling`, or a row exceeds its number in `budgets` |
 
 ## Budget Rules
 
