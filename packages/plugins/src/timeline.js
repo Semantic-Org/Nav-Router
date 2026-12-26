@@ -1,5 +1,5 @@
 import { Router } from 'nav-router';
-import { markTimeline, measureTimeline } from './helpers/timeline.js';
+import { measureTimeline } from './helpers/timeline.js';
 
 import { isDevelopment } from 'nav-router/internal/environment';
 
@@ -25,8 +25,10 @@ proto.closeNavigationSpan = function(status, color, tooltipText = 0) {
     return;
   }
   this.navigationSpan = null;
+  const { label, type } = span;
   span.close({
-    detail: () => detail(this, 'navigation', color, [['route', span.label], ['status', status]], tooltipText),
+    detail: () =>
+      detail(this, 'navigation', color, [['route', label], ['type', type], ['status', status]], tooltipText),
   });
 };
 
@@ -55,22 +57,12 @@ proto.start = async function(...args) {
 
 proto.intercepted = function(matched, event) {
   const label = routeLabel(matched);
-  const type = event?.navigationType ?? 'push';
-  markTimeline('router:intercepted', {
-    detail: () =>
-      detail(
-        this,
-        'navigation',
-        'primary',
-        [['route', label], ['type', type]],
-        isDevelopment ? `Intercepted ${label}` : 0,
-      ),
-  });
   if (this.navigationSpan) {
     this.closeNavigationSpan('aborted', 'tertiary', isDevelopment ? `Aborted ${this.navigationSpan.label}` : 0);
   }
   this.navigationSpan = {
     label,
+    type: event?.navigationType ?? 'push',
     signal: event?.signal ?? null,
     close: measureTimeline(`router:navigate ${label}`),
   };

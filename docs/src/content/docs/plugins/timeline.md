@@ -40,7 +40,7 @@ await router.start();
 
 Traces appear under a DevTools track group named `router` with two tracks:
 
-- **`navigation` track:** marks intercepted navigations and measures startup and each transition through completion.
+- **`navigation` track:** measures startup and each navigation through completion, with its route, type, and status.
 - **`cascade` track:** breaks each navigation down by phase:
   - **`router:guards`:** redirect and permission checks with their outcome.
   - **`router:data`:** route loaders and lazy view imports.
