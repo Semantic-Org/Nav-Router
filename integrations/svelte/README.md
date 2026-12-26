@@ -4,7 +4,7 @@ Svelte 5 integration for `nav-router` (`svelte >= 5.18`).
 
 Layouts are plain Svelte 5 components: the default slot arrives as `children`, named slots arrive as snippet props (absent when empty, so `{#if sidebar}{@render sidebar()}{:else}...{/if}` shows your fallback), and `setContext`/`getContext` crosses from layouts into views and named slots. Svelte 4 `<slot />` layouts are not supported; use Svelte 5 `children` and named snippet props (`{@render children()}`).
 
-A route fills a named slot with `slots: { sidebar: Sidebar }`, and the view goes to the nearest layout above it. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view. Child routes write their full path, so any URL can be found with one search. Every view receives reactive props: `params`, `query`, `data`, `route`, `router`, `user`, `page`, and `signal`.
+A route fills a named slot with `slots: { sidebar: Sidebar }`, and the view goes to the nearest layout above it. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root names that slot, with a default view or `null`. Child routes write their full path, so any URL can be found with one search. Every view receives reactive props: `params`, `query`, `data`, `route`, `router`, `user`, `page`, and `signal`.
 
 ```svelte
 <!-- layout.svelte -->
