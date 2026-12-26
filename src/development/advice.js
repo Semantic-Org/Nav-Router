@@ -598,25 +598,27 @@ const checkNames = (router, leaf) => {
     const prior = names.get(route.name);
     names.set(route, true).set(route.name, route);
     if (prior) {
+      // a section is announced with its first page, so the one that comes by last need not be the one that has the name
+      const { path } = router.routesByName.get(route.name);
       warnOnce(
-        `two routes are named '${route.name}' ('${prior.path}' and '${route.path}'), so \`href('${route.name}')\` always gives '${route.path}'. Give one of them another \`name\``,
+        `two routes are named '${route.name}' ('${prior.path}' and '${route.path}'), so \`href('${route.name}')\` always gives '${path}'. Give one of them another \`name\``,
       );
     }
   });
 };
 
-// href(), navigate() and update() take params and query in one object, where a param comes first
+// href(), navigate() and update() take params and query in one object, where a param comes first.
+// a route below inherits both, so it is said of the topmost route that has the two
 const checkKeys = (leaf) => {
-  each(leaf?.ancestors ?? [], (route) => {
-    each(Object.keys(route.querySpecs), (key) => {
-      if (leaf.ancestors.some(({ paramSpecs }) => paramSpecs[key])) {
-        warnOnce(
-          `route '${
-            nameOf(route)
-          }': '${key}' is both a param and a query key, and \`href()\`, \`navigate()\` and \`update()\` always take it for the param. Rename one of them`,
-        );
-      }
-    });
+  each(Object.keys(leaf?.querySpecs ?? {}), (key) => {
+    const route = leaf.ancestors.find(({ paramSpecs, querySpecs }) => paramSpecs[key] && querySpecs[key]);
+    if (route) {
+      warnOnce(
+        `route '${
+          nameOf(route)
+        }': '${key}' is both a param and a query key, and \`href()\`, \`navigate()\` and \`update()\` always take it for the param. Rename one of them`,
+      );
+    }
   });
 };
 
