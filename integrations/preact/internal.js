@@ -26,7 +26,7 @@ const hold = (process) => {
 // follows when its RouterView is given another. changes counts, which tells useRouter when to read again
 const readers = new Set();
 let changes = 0;
-export const tellReaders = () => {
+export const notifyReaders = () => {
   changes++;
   for (const listener of readers) {
     listener();
@@ -196,7 +196,7 @@ export class PreactView extends View {
 
   static tell(router) {
     if (getRouter() === router) {
-      tellReaders();
+      notifyReaders();
     }
   }
 
@@ -215,7 +215,7 @@ export class PreactView extends View {
           render(null, shellTarget);
         }
       });
-      tellReaders();
+      notifyReaders();
       return;
     }
     const place = places.get(router);
@@ -223,7 +223,7 @@ export class PreactView extends View {
       fn();
       if (place) {
         setRouter(getRouter() ?? router);
-        tellReaders();
+        notifyReaders();
       }
     };
     place?.unmounting ? run() : router.batch(run);
@@ -470,7 +470,7 @@ export const RouterView = (props) => {
           hookUnmount();
           this.activeRouter = router;
           this.activePlace = this.place;
-          tellReaders();
+          notifyReaders();
           if (fresh) {
             this.clearRoot();
             flush(() => this.setState({ _: 0 }));
@@ -494,7 +494,7 @@ export const RouterView = (props) => {
       this.activePlace = this.place;
       places.set(router, this.place);
       router.start();
-      tellReaders();
+      notifyReaders();
       if (fresh) {
         this.clearRoot();
         flush(() => this.setState({ _: 0 }));
@@ -506,7 +506,7 @@ export const RouterView = (props) => {
         leavePlace(router, unmounting);
         // a header that is still there goes on using the helpers
         setRouter(getRouter() ?? router);
-        tellReaders();
+        notifyReaders();
       }
     }
 

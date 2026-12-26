@@ -359,7 +359,7 @@ export class ReactiveRouter extends Router {
     const routes = new Set([...this.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
     const runs = [...routes].flatMap(({ runs }) => [...(runs ?? [])]);
     each([...runs, ...this.pendingRuns], (run) => {
-      if (run.asksParent && run.route !== route && inArray(route, run.route.ancestors)) {
+      if (run.usesParentData && run.route !== route && inArray(route, run.route.ancestors)) {
         run.wake();
       }
     });
@@ -392,7 +392,7 @@ export class ReactiveRouter extends Router {
     const createHookContext = (extra) => {
       const hookContext = { ...context, ...extra };
       if (parent) {
-        hookContext.parent = askParent;
+        hookContext.parent = getParentData;
       }
       else {
         hookContext.data = this.getLiveData(activeRoutes);
@@ -409,10 +409,10 @@ export class ReactiveRouter extends Router {
     // a run under the route's own signal is the route's from the start; one under a navigation's
     // is the navigation's until it is attached to the route at settle
     const run = { kind, route, changed, latest: null, attached: signal === route.abortSignal };
-    // data() alone has parent(). on the standing page it answers with the data there now, and a run that called it
-    // is woken when that changes, wherever in data() the call was
-    const askParent = () => {
-      run.asksParent = true;
+    // what data() gets as parent(): the data of the routes above, from the page once the run is attached. a run that
+    // called it is woken when that data changes, also when the call came after an await
+    const getParentData = () => {
+      run.usesParentData = true;
       if (!run.attached) {
         return parent();
       }
