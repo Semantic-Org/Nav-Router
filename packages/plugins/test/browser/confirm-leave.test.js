@@ -1,5 +1,5 @@
 import { confirmLeave } from '@nav-router/plugins/confirm-leave';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { closeApp, leftToBrowser, openApp } from './helpers/app.js';
@@ -37,33 +37,24 @@ afterEach(async () => {
 });
 
 describe('confirmLeave()', () => {
-  it('asks with its message when a link is clicked, and keeps the page when the answer is no', async () => {
+  it('asks once with its message when a link is clicked, and keeps the page when the answer is no', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await edit();
     confirmLeave(() => question);
     await clickPosts();
-    expect(confirm).toHaveBeenCalledWith(question);
+    expect(confirm.mock.calls).toEqual([[question]]);
     expect(location.pathname).toBe('/posts/7/edit');
     expect(typed()).toBe('Half a post');
   });
 
   it('opens the page of the link when the answer is yes', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     await edit();
     confirmLeave(() => question);
     await clickPosts();
     await expect.poll(shown).toBe('Posts');
     expect(location.pathname).toBe('/posts');
-  });
-
-  it('asks for Back too, and keeps the page when the answer is no', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await edit();
-    confirmLeave(() => question);
-    history.back();
-    await expect.poll(() => confirm).toHaveBeenCalledWith(question);
-    await expect.poll(() => location.pathname).toBe('/posts/7/edit');
-    expect(typed()).toBe('Half a post');
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it('asks for a link to another site too, and lets the browser go there only when the answer is yes', async () => {
@@ -71,12 +62,13 @@ describe('confirmLeave()', () => {
     await edit();
     confirmLeave(() => question);
     await clickHelp();
-    expect(confirm).toHaveBeenCalledWith(question);
+    expect(confirm.mock.calls).toEqual([[question]]);
     expect(leftToBrowser).toEqual([]);
 
     confirm.mockReturnValue(true);
     await clickHelp();
     expect(leftToBrowser).toEqual(['https://example.com/']);
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 
   it('leaves without asking when it returns true, and stays without asking when it returns false', async () => {
@@ -107,11 +99,12 @@ describe('confirmLeave()', () => {
     await edit({ confirm });
     confirmLeave(() => question);
     await clickPosts();
-    expect(confirm).toHaveBeenCalledWith(question, expect.anything());
+    expect(confirm.mock.calls).toEqual([[question, expect.anything()]]);
     expect(typed()).toBe('Half a post');
 
     answer(true);
     await expect.poll(shown).toBe('Posts');
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it('has the browser ask when the tab is closed', async () => {
@@ -155,6 +148,22 @@ describe('confirmLeave()', () => {
     expect(location.pathname).toBe('/posts/7/edit');
     expect(typed()).toBe('Half a post');
   });
+
+  // after the tests that click a link: in a frame, Firefox's tab can crash at a click that follows a Back
+  it('asks once for Back too, and keeps the page when the answer is no', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await edit();
+    confirmLeave(() => question);
+    // in the frame a test runs in, no browser lets a Back be stopped. it lands, and the address is put back after it
+    const moves = [];
+    const note = () => moves.push(location.pathname);
+    navigation.addEventListener('currententrychange', note);
+    onTestFinished(() => navigation.removeEventListener('currententrychange', note));
+    history.back();
+    await expect.poll(() => moves.at(-1)).toBe('/posts/7/edit');
+    expect(confirm.mock.calls).toEqual([[question]]);
+    expect(typed()).toBe('Half a post');
+  });
 });
 
 describe('canLeave', () => {
@@ -170,7 +179,7 @@ describe('canLeave', () => {
     });
   };
 
-  it('is asked for another page, another :param and a declared query key', async () => {
+  it('is called for another page, another :param and a declared query key', async () => {
     const router = await openDraft();
     await router.navigate('drafts');
     expect(canLeave).toHaveBeenCalledTimes(1);
