@@ -224,6 +224,8 @@ export interface HookContextWith<Read extends Reads = AnyReads> extends Context<
   data: {};
 }
 
+// the symbol alone would be widened to any `symbol` where a function returns nothing else, as in
+// `load().then(...).catch(() => notFound())`, and its data would then be read as an empty object
 declare const NOT_FOUND: unique symbol;
 
 /**
@@ -239,7 +241,7 @@ declare const NOT_FOUND: unique symbol;
  *
  * @see {@link https://navrouter.dev/guides/loading-data/#missing-pages-and-errors Missing pages and errors}
  */
-export type NotFound = typeof NOT_FOUND;
+export type NotFound = typeof NOT_FOUND & { readonly [NOT_FOUND]?: never };
 
 /**
  * What a `data` function is called with.
