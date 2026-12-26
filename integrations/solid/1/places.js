@@ -7,5 +7,5 @@ export const shells = new WeakMap();
 
 // a slot for the page of a router that starts before its RouterView is there
 export const holdPlace = (router) => {
-  places.set(router, Object.assign(router.createSignal(null, { equals: Object.is }), { isWaiting: true }));
+  places.set(router, Object.assign(router.createCell(null), { isWaiting: true }));
 };

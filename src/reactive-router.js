@@ -73,7 +73,7 @@ export class ReactiveRouter extends Router {
 
   // a field of the router backed by a cell: the write is the field's, the read tracks it
   defineCell(key, equals) {
-    const cell = this.createSignal(this[key], { equals });
+    const cell = this.createCell(this[key], equals);
     Object.defineProperty(this, key, { get: cell.get, set: cell.set, enumerable: true, configurable: true });
   }
 
@@ -205,10 +205,26 @@ export class ReactiveRouter extends Router {
             Provider
   *******************************/
 
-  // { get, set, peek }, equal values leaving dependents alone. equals is the cell's comparator, handed
-  // by the scaffold from its equality table, so a provider's own default never decides
-  createSignal(initialValue, { equals } = {}) {
-    throw new Error('ReactiveRouter: a provider supplies `createSignal(value, { equals })`');
+  // { get, set }: the provider's own signal. a write wakes whoever read it. only createCell calls it, which hands it an
+  // object, since some frameworks call a value that is a function
+  createSignal(value) {
+    throw new Error('ReactiveRouter: a provider supplies `createSignal(value)`');
+  }
+
+  // { get, set, peek }: the signal, and beside it what the router wrote last, which peek reads. a value equal to that
+  // wakes nobody. the value rides in the signal too, since solid 2 shows a write only with the rest of its update
+  createCell(value, equals = Object.is) {
+    const signal = this.createSignal({ value });
+    return {
+      get: () => signal.get().value,
+      set: (next) => {
+        if (!this.untrack(() => equals(value, next))) {
+          value = next;
+          signal.set({ value });
+        }
+      },
+      peek: () => value,
+    };
   }
 
   // runs fn(isFirst) now and again whenever what it read changes; returns the dispose
@@ -231,10 +247,7 @@ export class ReactiveRouter extends Router {
     const cell = (key) => {
       if (!cells.has(key)) {
         // a data cell compares as the router's dataChanged says, the instance's word on data
-        cells.set(
-          key,
-          this.createSignal(initialValue[key], { equals: (a, b) => !this.config.dataChanged(a, b) }),
-        );
+        cells.set(key, this.createCell(initialValue[key], (a, b) => !this.config.dataChanged(a, b)));
       }
       return cells.get(key);
     };
@@ -265,9 +278,9 @@ export class ReactiveRouter extends Router {
         update: noop,
       };
     }
-    const activeRoutes = this.createSignal(context.activeRoutes, { equals: this.constructor.equality.activeRoutes });
+    const activeRoutes = this.createCell(context.activeRoutes, this.constructor.equality.activeRoutes);
     // one status view can stand for one route after another
-    const route = this.createSignal(context.route, { equals: Object.is });
+    const route = this.createCell(context.route);
     // the merged data is built once per active routes array, the cells inside it doing the tracking
     let cachedRoutes = null;
     let cachedData = null;
@@ -331,7 +344,7 @@ export class ReactiveRouter extends Router {
     activeRoute.store = this.createStore(data);
     // the title is a signal so titles below it can track it. the router reads it with peek, since
     // some integrations return what is on screen for a tracked read, one write behind
-    const { peek, set } = activeRoute.titleCell = this.createSignal(null, { equals: Object.is });
+    const { peek, set } = activeRoute.titleCell = this.createCell(null);
     Object.defineProperty(activeRoute, 'title', { get: peek, set, enumerable: true });
     return activeRoute;
   }
@@ -422,7 +435,7 @@ export class ReactiveRouter extends Router {
         .filter((activeRoute) => activeRoute.route !== route && inArray(activeRoute.route, route.ancestors));
       return Promise.resolve(this.getData(above));
     };
-    const calls = parent && this.createSignal(0, { equals: Object.is });
+    const calls = parent && this.createCell(0);
     run.isLoad = Boolean(parent);
     run.wake = () => calls.set(calls.peek() + 1);
     run.stop = this.createReaction((isFirst) => {

@@ -136,17 +136,13 @@ export class SvelteRouter extends ReactiveRouter {
   }
 
   // $state.raw, so a value is held as given and never wrapped in a proxy
-  // equals decides the write and reads untracked, so a reaction that writes a signal doesnt depend on it
-  createSignal(initialValue, { equals }) {
+  createSignal(initialValue) {
     let value = $state.raw(initialValue);
     return {
       get: () => value,
       set: (next) => {
-        if (!untrack(() => equals(value, next))) {
-          value = next;
-        }
+        value = next;
       },
-      peek: () => untrack(() => value),
     };
   }
 

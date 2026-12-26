@@ -44,7 +44,7 @@ export class SolidView extends View {
 
   // a signal holding the view that fills a slot of this layout
   getSlot(name = 'children') {
-    return this.slots[name] ??= this.router.createSignal(null, { equals: Object.is });
+    return this.slots[name] ??= this.router.createCell(null);
   }
 
   // the top view goes in the RouterView, or in the mount without one
@@ -149,10 +149,9 @@ export class SolidRouter extends ReactiveRouter {
   }
 
   // solid runs effects at the write, so one of the app's that throws would stop the router midway
-  // a thunk to the setter, so a function value is stored and not called
-  createSignal(initialValue, { equals }) {
-    const [get, set] = createSignal(initialValue, { equals });
-    return { get, set: (value) => this.attempt(() => set(() => value)), peek: () => untrack(get) };
+  createSignal(value) {
+    const [get, set] = createSignal(value);
+    return { get, set: (next) => this.attempt(() => set(next)) };
   }
 
   // no owner, so a component around it neither suspends for it nor catches what the navigation has to know
@@ -252,7 +251,7 @@ const showPages = (router) => {
     // solid doesn't compare text with the html it takes over, so what the server drew of another page, or of this
     // one before a click or for somebody else, is dropped first
     const isSame = shown.page === router.page && shown.user === router.user;
-    const isDrawn = router.createSignal(isSame, { equals: Object.is });
+    const isDrawn = router.createCell(isSame);
     if (!isSame) {
       onMount(() => isDrawn.set(true));
     }
@@ -264,7 +263,7 @@ const showPages = (router) => {
       'RouterView: it starts the router itself, so remove the call to start(), or give hydrate() your shell',
     );
   }
-  const place = router.createSignal(null, { equals: Object.is });
+  const place = router.createCell(null);
   places.set(router, place);
   // a moment later, since another RouterView may be about to show it, as when one shell takes the place of another
   onCleanup(() => queueMicrotask(() => leave(router, place)));

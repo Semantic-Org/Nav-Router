@@ -4,7 +4,6 @@ import { ReactiveRouter } from 'nav-router/reactive';
 import {
   computed,
   createApp,
-  customRef,
   effectScope,
   getCurrentInstance,
   h,
@@ -276,27 +275,13 @@ export class VueRouter extends ReactiveRouter {
             Provider
   *******************************/
 
-  // a ref that tracks and triggers by hand, so equals decides what counts as a change
-  createSignal(initialValue, { equals }) {
-    let value = initialValue;
-    const cell = customRef((track, trigger) => ({
-      get() {
-        track();
-        return value;
-      },
-      set(next) {
-        if (!equals(value, next)) {
-          value = next;
-          trigger();
-        }
-      },
-    }));
+  createSignal(value) {
+    const ref = shallowRef(value);
     return {
-      get: () => cell.value,
+      get: () => ref.value,
       set: (next) => {
-        cell.value = next;
+        ref.value = next;
       },
-      peek: () => value,
     };
   }
 

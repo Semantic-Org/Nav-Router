@@ -25,7 +25,7 @@ const takeOver = (router, options) => {
       && activeRoutes.every(({ route }) => Object.hasOwn(data, route.id));
 
     if (router.config.mount === false) {
-      router.screen.hold();
+      router.screen.hold(router);
     }
     hydrating.hasKeys = (element) => hasKeys(element, '_hk');
     hydrating.takeOver = (top) => {

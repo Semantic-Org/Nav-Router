@@ -21,7 +21,7 @@
     waiting || moving || {
       fills: new SvelteMap(),
       leaving: new SvelteMap(),
-      owner: router.createSignal(null, { equals: Object.is }),
+      owner: router.createCell(null),
     },
   );
   const shown = $derived.by(() => {

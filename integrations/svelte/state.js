@@ -28,7 +28,7 @@ export const preparePlace = (router) => {
   const place = {
     fills: new SvelteMap(),
     leaving: new SvelteMap(),
-    owner: router.createSignal(null, { equals: Object.is }),
+    owner: router.createCell(null),
     isWaiting: true,
   };
   places.set(router, place);

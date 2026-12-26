@@ -33,36 +33,18 @@ import {
   untrack,
 } from 'solid-js';
 
-// a component reads what is on the screen, and the router what it wrote last
-const createCell = (value, equals = Object.is) => {
-  // nothing renders again on a server, and solid doesn't let a signal be written there
-  if (isServer) {
-    const get = () => value;
-    return { get, set: (next) => (value = next), peek: get };
-  }
-  // wrapped in an object, since solid would call a value that is a function
-  const [read, write] = createSignal({ value }, { ownedWrite: true });
-  return {
-    get: () => read().value,
-    set: (next) => {
-      if (!equals(value, next)) {
-        value = next;
-        write({ value });
-      }
-    },
-    peek: () => value,
-  };
-};
-
 // core's getRouter() tells nobody when it answers with another router, so a NavLink beside a RouterView reads this too
-const changes = createCell(0);
-const countChange = () => changes.set(changes.peek() + 1);
+const [changes, setChanges] = createSignal(0, { ownedWrite: true });
+const countChange = () => !isServer && setChanges((count) => count + 1);
 
 // a layout prop or a RouterView, holding the view that fills it. solid renders the view where the prop is
 // read, so it gets the context there, and disposes it when another takes its place
 class Slot {
-  view = createCell(null);
-  isHidden = createCell(false);
+  constructor(router) {
+    this.router = router;
+    this.view = router.createCell(null);
+    this.isHidden = router.createCell(false);
+  }
 
   fill(view) {
     view.container = this;
@@ -94,7 +76,7 @@ class Slot {
   redraw() {
     const { isHidden } = this;
     // a signal of its own, since one written now still reads as it was in a render that comes first
-    this.isHidden = createCell(true);
+    this.isHidden = this.router.createCell(true);
     isHidden.set(true);
     onSettled(() => this.isHidden.set(false));
   }
@@ -103,8 +85,8 @@ class Slot {
 // a slot that is an element: the mount, or a <slot> in a layout that isnt solid's
 // it gets a solid root of its own, since solid handles delegated events like clicks only under one
 class ElementSlot extends Slot {
-  constructor(element) {
-    super();
+  constructor(router, element) {
+    super(router);
     this.element = element;
   }
 
@@ -126,7 +108,7 @@ export class SolidView extends View {
   slots = {};
 
   getSlot(name = 'children') {
-    return this.slots[name] ??= new Slot();
+    return this.slots[name] ??= new Slot(this.router);
   }
 
   // the top view goes in the RouterView, or in the mount without one
@@ -150,7 +132,7 @@ export class SolidView extends View {
     }
     let container = target;
     if (!(target instanceof Slot)) {
-      container = new ElementSlot(target);
+      container = new ElementSlot(router, target);
       const { hydrating } = router;
       // a server's html is taken over at the end of the batch, once every view is in its slot
       if (this.parent || !hydrating?.dom) {
@@ -275,8 +257,8 @@ class Screen {
   }
 
   // a slot for the page of a router that starts before its RouterView is there
-  hold() {
-    this.top = new Slot();
+  hold(router) {
+    this.top = new Slot(router);
     this.top.isWaiting = true;
   }
 
@@ -310,12 +292,17 @@ export class SolidRouter extends ReactiveRouter {
     }
   }
 
-  createSignal(value, { equals }) {
-    return createCell(value, equals);
+  createSignal(value) {
+    // nothing renders again on a server, and solid warns of a signal that is written there
+    if (isServer) {
+      return { get: () => value, set: (next) => (value = next) };
+    }
+    const [get, set] = createSignal(value, { ownedWrite: true });
+    return { get, set };
   }
 
   defineCell(key, equals) {
-    const cell = this.createSignal(this[key], { equals });
+    const cell = this.createCell(this[key], equals);
     Object.defineProperty(this, key, {
       get: () => (getObserver() ? cell.get() : cell.peek()),
       set: cell.set,
@@ -528,7 +515,7 @@ const showPages = (router) => {
     return top.take(router);
   }
 
-  const slot = new Slot();
+  const slot = new Slot(router);
   // a server's page and no hydrate(): nobody can say whose it is
   if (isHydrating()) {
     slot.redraw();
@@ -585,7 +572,7 @@ export const RouterView = (props) =>
 // the element is made as solid's compiler makes `<a {...own} {...props} />`, since <Dynamic> is 2 kB more
 export const NavLink = (props) => {
   const link = () => {
-    changes.get();
+    changes();
     return navLinkProps(getRouter(), props.to, props.args, props);
   };
   const own = {

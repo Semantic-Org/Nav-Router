@@ -40,17 +40,13 @@ export class SignalsRouter extends ReactiveRouter {
     PreactView.stop(this, () => super.stop());
   }
 
-  // a preact signal compares by identity only, so equals is checked before the write
-  createSignal(initialValue, { equals }) {
-    const cell = signal(initialValue);
+  createSignal(value) {
+    const cell = signal(value);
     return {
       get: () => cell.value,
-      set: (value) => {
-        if (!equals(cell.peek(), value)) {
-          cell.value = value;
-        }
+      set: (next) => {
+        cell.value = next;
       },
-      peek: () => cell.peek(),
     };
   }
 

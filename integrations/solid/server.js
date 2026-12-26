@@ -66,7 +66,7 @@ export const renderPage = async (url, createRouter, { shell, manifest } = {}) =>
 
   const page = await resolvePage(url, createRouter, {
     View: ServerView,
-    prepare: (router) => router.screen.hold(),
+    prepare: (router) => router.screen.hold(router),
     render,
   });
   return {
