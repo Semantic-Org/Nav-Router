@@ -351,18 +351,18 @@ export class ReactiveRouter extends Router {
       });
     });
     if (changed) {
-      this.rerunBelow(activeRoute.route);
+      this.wakeBelow(activeRoute.route);
     }
     return changed;
   }
 
-  // reruns the data() of routes below that called parent(), on the page, in the navigation in flight or cached
-  rerunBelow(route) {
+  // a data() below that called parent() runs again, on the page, on its way there or kept by a cache
+  wakeBelow(route) {
     const routes = new Set([...this.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
     const runs = [...routes].flatMap(({ runs }) => [...(runs ?? [])]);
     each([...runs, ...this.pendingRuns], (run) => {
       if (run.usesParentData && run.route !== route && inArray(route, run.route.ancestors)) {
-        run.rerun();
+        run.wake();
       }
     });
   }
@@ -412,7 +412,7 @@ export class ReactiveRouter extends Router {
     // is the navigation's until it is attached to the route at settle
     const run = { kind, route, changed, latest: null, attached: signal === route.abortSignal };
     // what data() gets as parent(): the data of the routes above, from the page once the run is attached. a run that
-    // called it reruns when that data changes, also when the call came after an await
+    // called it is woken when that data changes, also when the call came after an await
     const getParentData = () => {
       run.usesParentData = true;
       if (!run.attached) {
@@ -422,11 +422,11 @@ export class ReactiveRouter extends Router {
         .filter((activeRoute) => activeRoute.route !== route && inArray(activeRoute.route, route.ancestors));
       return Promise.resolve(this.getData(above));
     };
-    const reruns = parent && this.createSignal(0, { equals: Object.is });
+    const calls = parent && this.createSignal(0, { equals: Object.is });
     run.isLoad = Boolean(parent);
-    run.rerun = () => reruns.set(reruns.peek() + 1);
+    run.wake = () => calls.set(calls.peek() + 1);
     run.stop = this.createReaction((isFirst) => {
-      reruns?.get();
+      calls?.get();
       if (isFirst) {
         first = fn(createHookContext({}));
         return;

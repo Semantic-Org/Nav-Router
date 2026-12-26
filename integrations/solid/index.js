@@ -228,7 +228,7 @@ const nameNotReady = (fn, name) => (context) => {
     : answer;
 };
 
-// solid's resolve() isn't there on a server, so a hook that read a loading memo is asked again once it has loaded
+// solid's resolve() isn't there on a server, so a hook that read a loading memo runs again once it has loaded
 const retryWhenLoaded = (fn) => {
   try {
     return fn();
