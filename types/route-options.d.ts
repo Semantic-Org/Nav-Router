@@ -171,8 +171,12 @@ type DataObject = object & { readonly [Symbol.iterator]?: never; readonly [Symbo
  */
 export type DataResult = DataObject | NotFound | null | undefined | void;
 
+// a function that returns nothing but `notFound()` gives no data, and so an empty object. `never` would make
+// the whole route's data `never`, and that of the routes below
+type DataReturned<Returned> = [DataOfEach<Returned>] extends [never] ? {} : DataOfEach<Returned>;
+
 // a function that returns `any` gives data that is `any`, and not the two halves `any` would be split into below
-type DataReturned<Returned> = 0 extends 1 & Returned ? Returned
+type DataOfEach<Returned> = 0 extends 1 & Returned ? Returned
   : Returned extends NotFound ? never
   : Returned extends object ? { -readonly [Key in keyof Returned]: Awaited<Returned[Key]> }
   : {};
@@ -220,6 +224,8 @@ export interface HookContextWith<Read extends Reads = AnyReads> extends Context<
   data: {};
 }
 
+// the symbol alone would be widened to any `symbol` where a function returns nothing else, as in
+// `load().then(...).catch(() => notFound())`, and its data would then be read as an empty object
 declare const NOT_FOUND: unique symbol;
 
 /**
@@ -235,7 +241,7 @@ declare const NOT_FOUND: unique symbol;
  *
  * @see {@link https://navrouter.dev/guides/loading-data/#missing-pages-and-errors Missing pages and errors}
  */
-export type NotFound = typeof NOT_FOUND;
+export type NotFound = typeof NOT_FOUND & { readonly [NOT_FOUND]?: never };
 
 /**
  * What a `data` function is called with.
@@ -702,7 +708,9 @@ type IsDataObject<Value> = unknown extends Value ? false
   : false;
 
 interface Hooks<Read extends Reads, Tree> {
-  data: DataObject | ((context: Contexts<Read>['data']) => DataResult | Promise<DataResult>);
+  // `| Promise<DataResult>` is left out on purpose. a promise is an object, so `DataResult` takes it. with the word
+  // there, `load().then(...)` would read from it what a failure turns into, and lose the type of what it gives
+  data: DataObject | ((context: Contexts<Read>['data']) => DataResult);
   permission: boolean | ((context: Contexts<Read>['hook']) => boolean | Promise<boolean>);
   redirect:
     | Target<Tree>
