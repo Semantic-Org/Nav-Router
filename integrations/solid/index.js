@@ -314,9 +314,9 @@ export class SolidRouter extends ReactiveRouter {
     return createCell(value, equals);
   }
 
-  defineCell(key, equals) {
-    const cell = this.createSignal(this[key], { equals });
-    Object.defineProperty(this, key, {
+  defineCell(key, equals, target = this) {
+    const cell = this.createSignal(target[key], { equals });
+    Object.defineProperty(target, key, {
       get: () => (getObserver() ? cell.get() : cell.peek()),
       set: cell.set,
       enumerable: true,
@@ -324,7 +324,9 @@ export class SolidRouter extends ReactiveRouter {
     });
     // the first signals are the router's own, defined before this class's constructor runs
     this.screen ??= new Screen();
-    this.screen.cells[key] = cell;
+    if (target === this) {
+      this.screen.cells[key] = cell;
+    }
   }
 
   // a click handler runs outside any reaction, so its props read what is on screen here
