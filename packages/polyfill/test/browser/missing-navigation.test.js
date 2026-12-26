@@ -14,12 +14,9 @@ browser.addEventListener('navigate', (event) => {
   }
 });
 
-// taller than the window, so that a page has somewhere to scroll to
-const tall = '<p style="height: 3000px"></p>';
-
 const routes = {
-  home: { path: '/', view: () => `<h1>Home</h1>${tall}` },
-  member: { path: '/members/:id', view: ({ params }) => `<h1>Member ${params.id}</h1>${tall}` },
+  home: { path: '/', view: () => '<h1>Home</h1>' },
+  member: { path: '/members/:id', view: ({ params }) => `<h1>Member ${params.id}</h1>` },
 };
 
 // starts an app at url, in an element of its own. the address is changed first, and the app starts when that is done
@@ -105,23 +102,5 @@ describe('@nav-router/polyfill in a browser without window.navigation', () => {
     await router.navigate('billing');
     expect(shown()).toBe('Sign in');
     expect(location.pathname).toBe('/sign-in');
-  });
-
-  // the last test of the file: in one file, which is one frame, Firefox crashes when a link is clicked while a page
-  // loads after a Back. test/browser/back-and-scroll.test.js has the whole of it
-  it('goes Back and Forward to the page and its scroll position', async () => {
-    const router = await openApp('/', { routes });
-    scrollTo(0, 500);
-    await router.navigate('member', { id: 2 });
-    scrollTo(0, 200);
-    // the polyfill keeps a page's place from its scroll event, which comes with the next frame. nobody is Back sooner
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    history.back();
-    await expect.poll(shown).toBe('Home');
-    await expect.poll(() => scrollY).toBe(500);
-
-    history.forward();
-    await expect.poll(shown).toBe('Member 2');
-    await expect.poll(() => scrollY).toBe(200);
   });
 });
