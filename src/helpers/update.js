@@ -1,5 +1,3 @@
-import { each } from '../internal-helpers/utils.js';
-
 import { getRouter } from './router.js';
 
 // changes params or query on the current route in place, i.e. a filter typed into or a tab chosen
@@ -7,28 +5,62 @@ import { getRouter } from './router.js';
 // * reads pending before current, so updates in the same tick or during a load all apply
 // * replaces, keeping the fragment, scroll and focus
 // * an update during an uncommitted push stays a push and keeps its state
+// * an update during a landing waits for the landing to finish so its scroll and focus are kept
+// * one that changes nothing does nothing
 export const update = (args = {}, options = {}) => {
-  const instance = getRouter();
-  const [pending, current] = instance.untrack(() => [instance.pending, instance.current]);
-  const base = pending ?? current;
-  if (!base?.route) {
-    return instance.navigator.catchNavigation();
-  }
-  const merged = { ...base.params, ...instance.wholeQuery(base), ...args };
-  each(merged, (value, key) => {
-    if (value === undefined) {
-      delete merged[key];
+  const router = getRouter();
+  return router.untrack(() => {
+    const { navigator, pending, current } = router;
+    const { transition } = navigator;
+    const base = pending ?? current;
+    if (!base?.route) {
+      return navigator.catchNavigation();
     }
-  });
-  const transition = pending && !pending.committed ? instance.navigator.transition : null;
-  const isPush = transition?.navigationType === 'push';
-  return instance.navigate(base.route, merged, {
-    hash: new URL(base.url).hash.slice(1) || undefined,
-    state: transition?.destination?.getState?.(),
-    ...options,
-    history: isPush ? 'push' : 'replace',
-    // the push it joins decides for itself, as a new page or as the next one of a list
-    resetScroll: isPush ? undefined : false,
-    resetFocus: isPush ? undefined : false,
+    const url = router.href(
+      base.route,
+      { ...base.params, ...router.wholeQuery(base), ...args },
+      { hash: new URL(base.url).hash.slice(1) || undefined, ...options },
+    );
+    if (new URL(url, base.url).href === base.url && options.state === undefined && options.info === undefined) {
+      return transition?.result ?? navigator.catchNavigation();
+    }
+    const uncommitted = pending && !pending.committed;
+    const isPush = uncommitted && transition?.navigationType === 'push';
+    // a new page that is still loading has not scrolled yet, so replacing it keeps its scroll and focus reset
+    const reset = transition?.reset && !transition.page ? undefined : false;
+    const next = {
+      state: uncommitted ? transition?.destination?.getState?.() : transition?.next?.state,
+      info: transition?.next?.info,
+      ...options,
+      history: isPush ? 'push' : 'replace',
+      resetScroll: reset,
+      resetFocus: reset,
+    };
+    if (!transition?.page) {
+      return navigator.navigate(url, next);
+    }
+    transition.next = next;
+    router.pending = { ...pending, ...router.match(url) };
+    router.notify();
+    if (!transition.result) {
+      const done = new Promise((resolve) => {
+        transition.after = (error) => {
+          const to = router.pending.url;
+          const opts = transition.next;
+          resolve(
+            error
+              ? Promise.reject(error)
+              : (to === router.current.url && opts.state === undefined && opts.info === undefined
+                ? null
+                : navigator.navigate(to, opts)),
+          );
+        };
+      });
+      transition.result = navigator.catchNavigation({
+        committed: done.then((nav) => nav?.committed),
+        finished: done.then((nav) => nav?.finished),
+      });
+    }
+    return transition.result;
   });
 };

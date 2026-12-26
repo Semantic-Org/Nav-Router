@@ -51,7 +51,7 @@ Replaces the current URL with `args` merged into the active parameters and query
 
 ```returns
 type: "{ committed: Promise<void>, finished: Promise<void> }"
-description: Promises that resolve when the URL commits and when route `data` finishes loading.
+description: Promises that resolve when the URL commits and when route `data` finishes loading. Do not `await update().finished` inside `onRender`, since `onRender` holds the landing navigation open until it returns.
 ```
 
 ```js title="filters.js"

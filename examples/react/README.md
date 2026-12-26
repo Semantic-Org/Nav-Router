@@ -62,8 +62,9 @@ is on its page or in its section, so one line of css marks it:
 
 ## the filter
 
-it lives in the url, so it can be shared and Back undoes it. `update({ filter })` writes it, and the
-field reads the address the router is on its way to with `useRouter`, so it never waits for the page.
+it lives in the url, so it can be shared and stays across a reload. `update({ filter })` writes it in
+place, and the field reads the address the router is on its way to with `useRouter`, so it never waits
+for the page.
 
 ## signing in
 

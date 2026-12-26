@@ -71,6 +71,8 @@ export class Navigator {
       globalThis.window.removeEventListener('pageshow', this.handlePageShow);
     }
     this.attached = false;
+    this.transition?.after?.(new DOMException('', 'AbortError'));
+    this.transition = null;
   }
 
   /*******************************
@@ -287,6 +289,7 @@ export class Navigator {
       from: this.entry,
       destination: event.destination,
       url: matched.url,
+      reset: resetScroll || resetFocus,
     };
     this.router.intercepted(matched, event);
 
@@ -377,13 +380,20 @@ export class Navigator {
   }
 
   onSuccess(event) {
+    const { transition } = this;
     this.transition = null;
-    this.router.settled(event);
+    transition?.after?.();
+    if (!this.transition) {
+      this.router.settled(event);
+    }
   }
 
   onError(event) {
+    const { transition } = this;
+    const error = event?.error ?? event;
     this.transition = null;
-    this.router.failed(event?.error ?? event, event);
+    transition?.after?.(error);
+    this.router.failed(error, event);
   }
 
   onPageShow(event) {
