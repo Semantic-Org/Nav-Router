@@ -1,5 +1,5 @@
 import { Navigator, Router } from 'nav-router';
-import { each, inArray, isEqual, isFunction, isPromise, isString, noop } from 'nav-router/internal/utils';
+import { each, inArray, isEqual, isFunction, isPromise, isString, noop, wait } from 'nav-router/internal/utils';
 
 import { needRouter } from './need-router.js';
 
@@ -13,9 +13,30 @@ const navProto = Navigator.prototype;
 const stayKey = Symbol('nav-router/stay');
 const answeredKey = Symbol('nav-router/answered');
 
-// in safari a back that was refused makes the next one skip a page, 27.3 on an iphone too. so there it lands with the
-// page still on screen, and staying goes forward again
-const losesEntries = () => /^Apple/.test(globalThis.navigator?.vendor);
+const isSafari = () => /^Apple/.test(globalThis.navigator?.vendor);
+
+// where somebody was on each page they left, by the key of its entry, and the entries whose own memory of it is gone:
+// a browser notes the scroll as an entry is left, and there it was the page that stayed
+const places = new Map();
+const overwritten = new Set();
+
+// takes a navigation's scroll out of the browser's hands without moving the page. safari does not restore it once
+// somebody has scrolled or a question took its time, and it shows a picture of the next page through a swipe until it
+// has, three seconds at most, which lies over any question
+const takeScroll = async (event) => {
+  // the entry is the next page's a task after the handler has begun
+  await wait(0);
+  const { history } = globalThis;
+  const { scrollRestoration } = history;
+  history.scrollRestoration = 'manual';
+  try {
+    event.scroll();
+  }
+  catch {
+    // overtaken in the meantime
+  }
+  history.scrollRestoration = scrollRestoration;
+};
 
 // the entry the page on screen belongs to, while the address is already another's
 const leftEntries = new WeakMap();
@@ -200,6 +221,9 @@ export const install = () => {
 
   navProto.onNavigate = function(event) {
     const router = this.router;
+    if (leftEntries.has(router) && this.entry) {
+      overwritten.add(this.entry.key);
+    }
     // the page is still on screen with what was typed in it, so only the address moves. drawn again, it would be empty
     const stays = event?.info?.[stayKey];
     if (stays === router) {
@@ -276,6 +300,9 @@ export const install = () => {
       focused: findFocused(),
     };
     departures.set(router, { from, answered });
+    if (from.key) {
+      places.set(from.key, from.place);
+    }
     if (!checks.length) {
       if (answered.size && !matched) {
         router.disarmBeforeUnload();
@@ -284,7 +311,9 @@ export const install = () => {
     }
 
     const isOurs = this.shouldIntercept(event) && matched;
-    const lands = isOurs && event.navigationType === 'traverse' && losesEntries();
+    // in safari a back that was refused makes the next one skip a page, 27.3 on an iphone too. so there it lands with
+    // the page still on screen, and staying goes forward again
+    const lands = isOurs && event.navigationType === 'traverse' && isSafari();
     // a guard or a confirm that throws has not said yes. it is taken as a promise that rejects, which
     // keeps the page and tells onError, where an error left to escape here would hand the browser
     // the navigation to do by itself
@@ -382,15 +411,20 @@ export const install = () => {
 
   routerProto.afterCommit = async function(work, event, options) {
     const pending = this.pendingLeave;
+    const { key } = event.destination;
+    let taken = null;
     // the page on screen is still the one they left. a first visit has left none
     if (departures.has(this)) {
       leftEntries.set(this, departures.get(this).from);
     }
     if (pending && (!event?.signal || pending.signal === event.signal)) {
       this.pendingLeave = null;
+      taken = pending.lands ? takeScroll(event) : null;
       const allowed = await pending.decision.catch((error) => {
         this.onError(error);
       });
+      // a no that comes at once would end the navigation with the picture still up
+      await taken;
       if (!allowed) {
         // somebody who has gone on before answering is asked again there
         if (!this.isAborted(event.signal)) {
@@ -399,7 +433,18 @@ export const install = () => {
         throw new DOMException('Navigation cancelled', 'AbortError');
       }
     }
-    return afterCommit.call(this, work, event, options);
+    await afterCommit.call(this, work, event, options);
+    if (this.page?.key === key && places.has(key) && (overwritten.delete(key) || taken)) {
+      const putBack = () => globalThis.scrollTo(...places.get(key));
+      if (isSafari()) {
+        await (taken ?? takeScroll(event));
+        putBack();
+      }
+      else {
+        // the others put back what they noted as the navigation finishes
+        globalThis.navigation?.transition?.finished.then(putBack, noop);
+      }
+    }
   };
 
   routerProto.applyCascade = async function(matched, resolved, event = null) {
