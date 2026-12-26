@@ -1,5 +1,14 @@
 import { createDeferred } from './internal-helpers/deferred.js';
-import { each, inArray, isFunction, isPromise, isString, noop } from './internal-helpers/utils.js';
+import {
+  each,
+  inArray,
+  isEqual,
+  isEqualData,
+  isFunction,
+  isPromise,
+  isString,
+  noop,
+} from './internal-helpers/utils.js';
 
 import { Router } from './router.js';
 
@@ -7,11 +16,11 @@ import { Router } from './router.js';
 // provider's reaction, learning its dependencies on the cascade's first pass without computing
 // twice. when something it read changes, a later run lands the way that hook lands at navigation:
 // a redirect moves the page, a refused permission redirects or shows forbidden, data updates its
-// entry, and a title updates its title. an active route's data is a store with a cell per key, and merged data
-// reads each key through its cell, so a key that changed wakes only the functions that read it, the
-// cell's own equality deciding what changed. a route holds its runs, and a run made while its
-// navigation is in flight belongs to that navigation until it is attached to the route at settle: it ends
-// with the navigation's signal before, and with the route's after. a provider supplies the four
+// entry, and a title updates its title. an active route's data is a store with a cell per key for the
+// hooks, and a view's data has cells of its own, so a key that changed wakes only what reads it. a
+// route holds its runs, and a run made while its navigation is in flight belongs to that navigation
+// until it is attached to the route at settle: it ends with the navigation's signal before, and with
+// the route's after. a provider supplies the four
 // primitives below; the fifth, the per-key store, is built from signals unless the provider has a
 // native one ($state, a store, reactive())
 export class ReactiveRouter extends Router {
@@ -245,11 +254,48 @@ export class ReactiveRouter extends Router {
     };
   }
 
+  // a view's data, a getter for each key that reads a cell, so a key that changed wakes its readers alone. a value is
+  // held in a box, since the same object may have to be told again. when a key comes or goes the data is a new object
+  createViewData(initialValue) {
+    const { dataChanged } = this.config;
+    // an app's own dataChanged has the last word
+    const isUnchanged = dataChanged === Router.defaults.dataChanged
+      ? isEqualData
+      : (before, value) => !dataChanged(before, value);
+    const cells = new Map();
+    const data = this.createSignal({}, { equals: Object.is });
+    const write = (values, loadedRoutes = []) => {
+      each(values, (value, key) => {
+        const cell = cells.get(key);
+        const isLoadedAgain = loadedRoutes.some((activeRoute) => Object.hasOwn(activeRoute.data, key));
+        if (!cell) {
+          cells.set(key, this.createSignal({ value }, { equals: Object.is }));
+        }
+        else if (!isUnchanged(cell.peek().value, value, isLoadedAgain)) {
+          cell.set({ value });
+        }
+      });
+      if (!isEqual(Object.keys(values).sort(), Object.keys(data.peek()).sort())) {
+        const live = {};
+        each(values, (_, key) => {
+          Object.defineProperty(live, key, {
+            get: () => cells.get(key).get().value,
+            enumerable: true,
+            configurable: true,
+          });
+        });
+        data.set(live);
+      }
+    };
+    write(initialValue);
+    return { get: data.get, write };
+  }
+
   // the view's context made live, for an integration to render with. params, query, user and page
-  // are the router's own cells, so a kept layout's reads stay current without the route being told;
-  // data reads through the active routes' own cells, so one key changing wakes its reader alone; the active routes are
-  // the one cell per view, and update is its write, for an integration to hang where its rendered
-  // view is told. what it hands the view, props or anything else, is its own word
+  // are the router's own cells, so a kept layout's reads stay current without the route being told.
+  // the active routes and the data are the view's own, so one that leaves keeps what it had, and
+  // update writes them, for an integration to hang where its rendered view is told. what it hands
+  // the view, props or anything else, is its own word
   liveContext(context) {
     const router = this;
     // a loading view is rendered over the standing page, which the router's cells still hold, so
@@ -268,9 +314,7 @@ export class ReactiveRouter extends Router {
     const activeRoutes = this.createSignal(context.activeRoutes, { equals: this.constructor.equality.activeRoutes });
     // one status view can stand for one route after another
     const route = this.createSignal(context.route, { equals: Object.is });
-    // the merged data is built once per active routes array, the cells inside it doing the tracking
-    let cachedRoutes = null;
-    let cachedData = null;
+    const data = this.createViewData(context.data);
     const live = {
       get route() {
         return route.get();
@@ -289,23 +333,20 @@ export class ReactiveRouter extends Router {
         return activeRoutes.get();
       },
       get data() {
-        const current = activeRoutes.get();
-        if (current !== cachedRoutes) {
-          cachedRoutes = current;
-          cachedData = router.getLiveData(current);
-        }
-        return cachedData;
+        return data.get();
       },
     };
     const update = (next) => {
+      const loadedRoutes = next.activeRoutes.filter((activeRoute) => !inArray(activeRoute, activeRoutes.peek()));
       activeRoutes.set(next.activeRoutes);
       route.set(next.route);
+      data.write(next.data, loadedRoutes);
     };
     return { context: live, update };
   }
 
   // the data of the routes given, merged behind per-key getters, so reading data.team tracks team's
-  // cell alone: what a live context holds, where a page holds the plain merge as it was written. a
+  // cell alone: what a hook is given, where a page holds the plain merge as it was written. a
   // getter exists for the keys an active route holds, so a key a run returns only sometimes is read
   // plain on the runs it is absent: a data() returns every key every run, undefined when it has none
   getLiveData(activeRoutes) {
@@ -334,8 +375,7 @@ export class ReactiveRouter extends Router {
     return activeRoute;
   }
 
-  // every key is written through its cell, whose own equality is the one compare, and what the cell
-  // holds afterwards says whether it changed. the plain mirror is written first so a synchronous
+  // every key is written through its cell. the plain mirror is written first so a synchronous
   // reaction reads the new value through either door
   setRouteData(activeRoute, data) {
     const previous = activeRoute.data;
@@ -343,9 +383,8 @@ export class ReactiveRouter extends Router {
     activeRoute.data = data;
     this.batch(() => {
       each({ ...previous, ...data }, (_, key) => {
-        const before = activeRoute.store.peek(key);
+        changed ||= this.config.dataChanged(previous[key], data[key]);
         activeRoute.store.set(key, data[key]);
-        changed ||= !Object.is(activeRoute.store.peek(key), before);
       });
     });
     if (changed) {

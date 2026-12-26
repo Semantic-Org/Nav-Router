@@ -143,7 +143,7 @@ Pass any of these settings when creating a router:
 - name: dataChanged
   type: "(previous, next) => boolean"
   default: "!isEqual(next, previous)"
-  description: Custom equality check for `user` and reactive `data` updates.
+  description: Custom equality check for `user` and reactive `data` updates. By default, a key of `data` is unchanged when its plain objects, arrays and dates hold the same values. An object that a route hands out again when it loads counts as changed, since it may have been edited.
 ```
 
 ## Properties

@@ -188,6 +188,34 @@ export const isEqual = (a, b) => {
   return true;
 };
 
+// whether data is equal to what there was: plain objects and arrays by what they hold, dates by their time, anything else
+// by being the same one
+export const isEqualData = (a, b, isLoadedAgain) => {
+  const walk = (a, b) => {
+    // an object that a route hands out again may have been edited in place
+    if (Object.is(a, b)) {
+      return !(isLoadedAgain && isObject(a));
+    }
+    if (isDate(a) && isDate(b)) {
+      return a.getTime() === b.getTime();
+    }
+    if (!(isArray(a) && isArray(b)) && !(isPlainObject(a) && isPlainObject(b))) {
+      return false;
+    }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+      && keys.every((key) => Object.hasOwn(b, key) && walk(a[key], b[key]));
+  };
+  try {
+    // a framework's live value refuses to be copied. two that are alike now will change apart from each other
+    return walk(a, b) && (Object.is(a, b) || Boolean(structuredClone([a, b])));
+  }
+  catch {
+    // it points back at itself, so there is no end to walk to
+    return false;
+  }
+};
+
 /*******************************
             Coercion
 *******************************/

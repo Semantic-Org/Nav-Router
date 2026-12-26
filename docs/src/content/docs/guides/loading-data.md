@@ -518,6 +518,8 @@ await invalidate('member'); // the new data is on screen
 
 A route on the page loads again in place, and a cached route that isn't loads again at its next visit. [Saving a form](/guides/saving-a-form/) has the whole form, with what the server refused and a dialog to close.
 
+In Solid, Svelte, Vue and Preact with signals, only what reads a changed key updates. Watch a key and not `data` itself, as in `watch(() => props.data.member, ...)`. Copy a loaded object before you edit it, as in `reactive({ ...member })`, since the next one is compared with it.
+
 ## Missing pages and errors
 
 Return `notFound()` when a matched URL has no backing record:

@@ -1516,6 +1516,7 @@ export class Router {
         this.destroyRoute(route, this.lifecycleContext(route, page, previous));
       }
     });
+    let isBelowNewData = false;
     each(after, (route) => {
       if (!inArray(route, before)) {
         route.activate(page);
@@ -1524,6 +1525,7 @@ export class Router {
       else if (findActiveRoute(page, route) !== findActiveRoute(previous, route)) {
         route.update(page);
         this.onRouteUpdated(route, this.lifecycleContext(route, page, previous));
+        isBelowNewData = true;
       }
       else {
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
@@ -1536,7 +1538,8 @@ export class Router {
         const queryChanged = route === page.route
           ? !isEqual(previous.query, page.query)
           : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
-        if (layout?.retry || view?.retry || queryChanged) {
+        // and one whose data a cache kept is told of the data above it
+        if (layout?.retry || view?.retry || queryChanged || isBelowNewData) {
           route.update(page);
         }
         else if (changedSlots.length) {
