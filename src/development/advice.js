@@ -305,6 +305,11 @@ Router.prototype.start = async function(...args) {
   if (count === 1) {
     setTimeout(() => starts.delete(this));
   }
+  if (globalThis.document && !globalThis.navigation) {
+    warnOnce(
+      '`window.navigation` is missing, so every link loads a new document. Import `@nav-router/polyfill` before your router, or `@nav-router/polyfill/sync` in a test with jsdom or happy-dom',
+    );
+  }
   if (count > 20) {
     throw new Error(
       'RouterView: it was taken away and shown again without an end, because a condition around it closes while a page loads, and a RouterView that goes away stops its router. Leave it on the page, and show that something loads with `statusViews: { loading: ... }` or beside it',
@@ -349,6 +354,17 @@ Router.prototype.commitPage = function(write, event) {
         `route '${
           nameOf(leaf)
         }' matched, and rendered nothing because it has no \`view\`. Add \`view\`, or \`view: null\` if it should render nothing`,
+      );
+    }
+    const { status } = page ?? {};
+    if (
+      rendersViews && leaf && ['forbidden', 'notFound'].includes(status)
+      && this.getStatusView(leaf, status) === undefined
+    ) {
+      warnOnce(
+        `route '${nameOf(leaf)}' ${
+          status === 'forbidden' ? 'refused this user' : 'answered `notFound()`'
+        }, and rendered nothing because there is no \`${status}\` view. Add \`statusViews: { ${status}: ... }\` to the route or one above it, or \`${status}: null\` if it should render nothing`,
       );
     }
   };
@@ -565,9 +581,49 @@ const plainShape = (route) =>
       .join('/');
 
 const shapesByRouter = new WeakMap();
+const namesByRouter = new WeakMap();
+
+// a name belongs to one route, and the last one to take it wins. an index shares its section's
+const checkNames = (router, leaf) => {
+  let names = namesByRouter.get(router);
+  if (!names) {
+    names = new Map();
+    namesByRouter.set(router, names);
+  }
+  each(leaf?.ancestors ?? [], (route) => {
+    // a section comes by once for every page in it
+    if (!route.name || route.isIndex || names.has(route)) {
+      return;
+    }
+    const prior = names.get(route.name);
+    names.set(route, true).set(route.name, route);
+    if (prior) {
+      warnOnce(
+        `two routes are named '${route.name}' ('${prior.path}' and '${route.path}'), so \`href('${route.name}')\` always gives '${route.path}'. Give one of them another \`name\``,
+      );
+    }
+  });
+};
+
+// href(), navigate() and update() take params and query in one object, where a param comes first
+const checkKeys = (leaf) => {
+  each(leaf?.ancestors ?? [], (route) => {
+    each(Object.keys(route.querySpecs), (key) => {
+      if (leaf.ancestors.some(({ paramSpecs }) => paramSpecs[key])) {
+        warnOnce(
+          `route '${
+            nameOf(route)
+          }': '${key}' is both a param and a query key, and \`href()\`, \`navigate()\` and \`update()\` always take it for the param. Rename one of them`,
+        );
+      }
+    });
+  });
+};
 
 Router.prototype.routeAdded = function() {
   const leaf = this.leaves.at(-1);
+  checkNames(this, leaf);
+  checkKeys(leaf);
   const shape = leaf && plainShape(leaf);
   if (shape != null) {
     let shapes = shapesByRouter.get(this);
@@ -598,7 +654,7 @@ Router.prototype.routeAdded = function() {
 // return promises that never settle. a real browser unloads the page. jsdom and happy-dom hang the test
 Navigator.prototype.documentLoad = function(load) {
   warnOnce(
-    '`window.navigation` is missing, so `navigate()`, `reload()` and `back()` fall back to a full page load and their promises never settle, which hangs a test in jsdom or happy-dom. Test navigation in a real browser, such as Playwright or Vitest browser mode',
+    '`window.navigation` is missing, so `navigate()`, `reload()` and `back()` fall back to a full page load and their promises never settle, which hangs a test in jsdom or happy-dom. Import `@nav-router/polyfill/sync` there, or test in a real browser, such as Playwright or Vitest browser mode',
   );
   return documentLoad.call(this, load);
 };
