@@ -11,6 +11,7 @@ const routerProto = Router.prototype;
 const navProto = Navigator.prototype;
 
 const stayKey = Symbol('nav-router/stay');
+const answeredKey = Symbol('nav-router/answered');
 
 // in safari a back that was refused makes the next one skip a page, 27.3 on an iphone too. so there it lands with the
 // page still on screen, and staying goes forward again
@@ -26,6 +27,9 @@ const keepPlace = ({ place: [x, y] }) => {
   }
 };
 
+// the entry the last navigation left from, and the routes and guards whose question was answered with a yes
+const departures = new WeakMap();
+
 // the field somebody is typing in, through any shadow root
 const findFocused = () => {
   let focused = globalThis.document?.activeElement;
@@ -37,9 +41,9 @@ const findFocused = () => {
 
 // what a guard answered. a message asks the user, false refuses, and anything else lets go, so a
 // guard that returns nothing when there is nothing to lose needs no else
-const resolveDecision = (raw, context) => {
+const resolveDecision = (raw, context, onYes) => {
   if (isPromise(raw)) {
-    return raw.then((value) => resolveDecision(value, context));
+    return raw.then((value) => resolveDecision(value, context, onYes));
   }
   if (isString(raw) && raw.length > 0) {
     // the app's own prompt is held to more: only a yes lets go, so a dialog closed without an
@@ -48,16 +52,19 @@ const resolveDecision = (raw, context) => {
     const { config, root } = context.router;
     const confirm = [config.confirm, root.confirm].find(isFunction) ?? askInBrowser;
     const answer = confirm(raw, context);
-    return isPromise(answer) ? answer.then(Boolean) : Boolean(answer);
+    const hear = (yes) => Boolean(yes && onYes());
+    return isPromise(answer) ? answer.then(hear) : hear(answer);
   }
   return raw !== false;
 };
 
-const runChecks = (checks, context, index = 0) => {
+// answered collects whose message somebody said yes to
+const runChecks = (checks, context, answered, index = 0) => {
   for (let i = index; i < checks.length; i++) {
-    const decision = resolveDecision(checks[i](), context);
+    const [asker, check] = checks[i];
+    const decision = resolveDecision(check(), context, () => answered.add(asker));
     if (isPromise(decision)) {
-      return decision.then((allowed) => (allowed ? runChecks(checks, context, i + 1) : false));
+      return decision.then((allowed) => (allowed ? runChecks(checks, context, answered, i + 1) : false));
     }
     if (!decision) {
       return false;
@@ -77,7 +84,7 @@ export const install = () => {
   Router.defaults.confirm ??= askInBrowser;
 
   const { runGuards, beforeCommit, afterCommit, applyCascade, stop } = routerProto;
-  const { onNavigate } = navProto;
+  const { onNavigate, deferNavigate } = navProto;
 
   routerProto.hasLeaveBlockers = function() {
     return Boolean(
@@ -183,6 +190,14 @@ export const install = () => {
     this.timers.add(timer);
   };
 
+  // the page they said yes to can send them on. nobody asks the same thing twice, and whoever hasn't asked still does
+  navProto.deferNavigate = function(url, options) {
+    return deferNavigate.call(this, url, {
+      ...options,
+      info: { [answeredKey]: departures.get(this.router)?.answered },
+    });
+  };
+
   navProto.onNavigate = function(event) {
     const router = this.router;
     // the page is still on screen with what was typed in it, so only the address moves. drawn again, it would be empty
@@ -209,7 +224,7 @@ export const install = () => {
       router.leaveApproved = null;
       return;
     }
-    // another router's page stayed, and this one goes back with it
+    // when it is another router's page that stayed, this one goes back with it
     if (stays || (event && this.isDownload(event))) {
       return onNavigate.call(this, event);
     }
@@ -225,6 +240,7 @@ export const install = () => {
     }
 
     const checks = [];
+    const answered = new Set(event.info?.[answeredKey]);
     const context = {
       router,
       from: router.page,
@@ -234,25 +250,24 @@ export const install = () => {
     };
 
     each([...(router.page?.activeRoutes ?? [])].reverse(), ({ route }) => {
-      if (route.canLeave === undefined) {
+      if (route.canLeave === undefined || answered.has(route)) {
         return;
       }
       const changes = matched && router.getChanges(route, router.page, matched);
       const leaving = !changes || !inArray(route, matched.routes) || changes.params || changes.query;
       if (leaving) {
-        checks.push(() => (isFunction(route.canLeave) ? route.canLeave({ ...context, route }) : route.canLeave));
+        checks.push([
+          route,
+          () => (isFunction(route.canLeave) ? route.canLeave({ ...context, route }) : route.canLeave),
+        ]);
       }
     });
     each(router.leaveGuards ?? [], (guard) => {
-      checks.push(() => guard(context));
+      if (!answered.has(guard)) {
+        checks.push([guard, () => guard(context)]);
+      }
     });
 
-    if (!checks.length) {
-      return onNavigate.call(this, event);
-    }
-
-    const isOurs = this.shouldIntercept(event) && matched;
-    const lands = isOurs && event.navigationType === 'traverse' && losesEntries();
     const from = leftEntries.get(router) ?? {
       key: this.entry?.key,
       // the address and not the entry's url, which can stand still in safari 26.x private browsing (webkit 314976)
@@ -260,12 +275,22 @@ export const install = () => {
       place: [globalThis.scrollX, globalThis.scrollY],
       focused: findFocused(),
     };
+    departures.set(router, { from, answered });
+    if (!checks.length) {
+      if (answered.size && !matched) {
+        router.disarmBeforeUnload();
+      }
+      return onNavigate.call(this, event);
+    }
+
+    const isOurs = this.shouldIntercept(event) && matched;
+    const lands = isOurs && event.navigationType === 'traverse' && losesEntries();
     // a guard or a confirm that throws has not said yes. it is taken as a promise that rejects, which
     // keeps the page and tells onError, where an error left to escape here would hand the browser
     // the navigation to do by itself
     let decision;
     try {
-      decision = runChecks(checks, context);
+      decision = runChecks(checks, context, answered);
     }
     catch (error) {
       decision = Promise.reject(error);
@@ -310,7 +335,7 @@ export const install = () => {
       return;
     }
 
-    const pending = { signal: event.signal ?? null, decision: decisionPromise, from, lands };
+    const pending = { signal: event.signal ?? null, decision: decisionPromise, lands };
     router.pendingLeave = pending;
     event.signal?.addEventListener('abort', () => {
       if (router.pendingLeave === pending) {
@@ -357,9 +382,12 @@ export const install = () => {
 
   routerProto.afterCommit = async function(work, event, options) {
     const pending = this.pendingLeave;
+    // the page on screen is still the one they left. a first visit has left none
+    if (departures.has(this)) {
+      leftEntries.set(this, departures.get(this).from);
+    }
     if (pending && (!event?.signal || pending.signal === event.signal)) {
       this.pendingLeave = null;
-      leftEntries.set(this, pending.from);
       const allowed = await pending.decision.catch((error) => {
         this.onError(error);
       });
@@ -376,6 +404,7 @@ export const install = () => {
 
   routerProto.applyCascade = async function(matched, resolved, event = null) {
     leftEntries.delete(this);
+    departures.delete(this);
     await applyCascade.call(this, matched, resolved, event);
     this.syncBeforeUnload();
   };
@@ -386,6 +415,7 @@ export const install = () => {
     this.leaveGuards = null;
     this.pendingLeave = null;
     leftEntries.delete(this);
+    departures.delete(this);
     return stop.call(this);
   };
 };
