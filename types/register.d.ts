@@ -313,8 +313,8 @@ export interface LifecycleContext<Name extends RouteName = any> extends Lifecycl
  *
  * @example
  * ```ts
- * export function freshForAMinute({ changed, previous }: CacheContext<'member'>) {
- *   return !changed && Date.now() - previous.at < 60_000;
+ * export function freshForAMinute({ previous }: CacheContext<'member'>) {
+ *   return Date.now() - previous.at < 60_000;
  * }
  * ```
  *

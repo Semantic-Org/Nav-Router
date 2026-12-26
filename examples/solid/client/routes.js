@@ -88,7 +88,7 @@ export const app = createRouter({
           path: '/team/:org/analytics',
           title: 'Analytics',
           // slow enough for the loading view. going back and forth within a minute doesn't ask again
-          cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000,
+          cache: ({ previous }) => Date.now() - previous.at < 60_000,
           data: ({ params }) => ({
             org: params.org,
             latency: slow('14ms', 1200),
