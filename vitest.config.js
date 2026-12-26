@@ -24,7 +24,6 @@ const closeNewTab = async ({ context, page }) => {
 export default defineConfig({
   test: {
     watch: false,
-    passWithNoTests: true,
     pool: 'threads',
     projects: [
       {

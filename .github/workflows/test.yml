@@ -30,8 +30,12 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run tests
-        run: npm test
+      # one at a time, since together a project that finds no test file still passes
+      - name: Run Node tests
+        run: npm test -- --project node
+
+      - name: Run browser tests
+        run: npm test -- --project browser
 
       - name: Check decisions, size budget, release lockstep, and loose types
         run: npm run decisions:check && npm run size:check && npm run release:check && npm run types:check
