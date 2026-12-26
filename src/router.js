@@ -811,66 +811,62 @@ export class Router {
   }
 
   async failed(error, event) {
-    const pending = this.pending;
+    const { page, pending } = this;
     this.pending = null;
     this.checkUser(pending);
     // a superseded, cancelled or refused navigation is not an error to show, nor is one that was sent on
-    if (!error || error.name === 'AbortError') {
-      // a loading view it showed stays up for whoever goes on to another page, until that one takes its place. the
-      // page behind it comes back when it is the one they go to, or when they go nowhere
-      const { page } = this;
-      if (pending?.loading && page) {
-        // the next navigation begins a moment after this one has ended
-        await wait(0);
-        const next = this.pending ?? page;
-        // that one has landed already, or the router has stopped
-        if (this.page !== page) {
-          return;
-        }
-        if (next.route === page.route && isEqual(next.params, page.params)) {
-          this.commitPage(() => page).catch(noop);
-          return;
-        }
-        this.pending = { ...next, loading: true };
-      }
-      this.notify();
-      return;
-    }
-    this.error = {
-      error,
-      // transition is still set inside navigateerror, and its from is the last page that settled
-      from: globalThis.navigation?.transition?.from ?? null,
-      url: pending?.url ?? this.navigator.entry?.url ?? null,
-    };
-    // a route's failed load was handed to onError as it failed, and its error page stands
-    if (this.page?.error === error) {
-      this.notify();
-      return;
-    }
-    this.onError(error, pending && this.contextFor(pending.route, pending));
-    nextLoads.delete(this);
-    // a failure before commit left the standing page in place; only a committed one is shown as an error
-    if (!pending || pending.committed) {
-      const previous = this.page;
-      // the error view nearest the route the navigation was going to
-      const route = pending?.route ?? previous?.route ?? this.root;
-      const view = await this.resolveStatusView(route, 'error').catch(() => null);
-      // the routes on screen stay active under the error page. a cold error, nothing yet shown, is
-      // framed by the root when it has no data of its own, since the data that failed may be the
-      // root's, and stands at the mount with no route active otherwise
-      const views = previous?.views ?? await this.resolveRouteView(this.root).then((v) => [v], () => []);
-      // a newer navigation began or landed while the views loaded: the error page is not this one's
-      // to write. a navigation that failed is finished, so its signal says nothing of what came after
-      if (this.pending || this.page !== previous) {
+    if (error && error.name !== 'AbortError') {
+      this.error = {
+        error,
+        // transition is still set inside navigateerror, and its from is the last page that settled
+        from: globalThis.navigation?.transition?.from ?? null,
+        url: pending?.url ?? this.navigator.entry?.url ?? null,
+      };
+      // a route's failed load was handed to onError as it failed, and its error page stands
+      if (page?.error === error) {
+        this.notify();
         return;
       }
-      const activeRoutes = previous?.activeRoutes
-        ?? (this.root.data === undefined ? [this.createActiveRoute(this.root, {})] : []);
-      // landed as every page is, at the page the navigation was going to, or the one standing
-      const matched = pending ?? { ...previous, routes: [] };
-      await this.applyCascade(matched, { status: 'error', error, view, views, activeRoutes })
-        .catch(() => this.notify());
-      return;
+      this.onError(error, pending && this.contextFor(pending.route, pending));
+      nextLoads.delete(this);
+      // a failure before commit leaves the standing page in place, where there is one. any other is shown
+      if (!page || !pending || pending.committed) {
+        // the error view nearest the route the navigation was going to
+        const route = pending?.route ?? page?.route ?? this.root;
+        const view = await this.resolveStatusView(route, 'error').catch(() => null);
+        // the routes on screen stay active under the error page. a cold error, nothing yet shown, is
+        // framed by the root when it has no data of its own, since the data that failed may be the
+        // root's, and stands at the mount with no route active otherwise
+        const views = page?.views ?? await this.resolveRouteView(this.root).then((v) => [v], () => []);
+        // a newer navigation began or landed while the views loaded: the error page is not this one's
+        // to write. a navigation that failed is finished, so its signal says nothing of what came after
+        if (this.pending || this.page !== page) {
+          return;
+        }
+        const activeRoutes = page?.activeRoutes
+          ?? (this.root.data === undefined ? [this.createActiveRoute(this.root, {})] : []);
+        // landed as every page is, at the page the navigation was going to, or the one standing
+        const matched = pending ?? { ...page, routes: [] };
+        await this.applyCascade(matched, { status: 'error', error, view, views, activeRoutes })
+          .catch(() => this.notify());
+        return;
+      }
+    }
+    // a loading view stays up for whoever goes on to another page, until that one takes its place. the page
+    // behind it comes back when it is the one they go to, or when they go nowhere
+    if (pending?.loading && page) {
+      // the next navigation begins a moment after this one has ended
+      await wait(0);
+      const next = this.pending ?? page;
+      // that one has landed already, or the router has stopped
+      if (this.page !== page) {
+        return;
+      }
+      if (next.route === page.route && isEqual(next.params, page.params)) {
+        this.commitPage(() => page).catch(noop);
+        return;
+      }
+      this.pending = { ...next, loading: true };
     }
     this.notify();
   }
