@@ -333,7 +333,7 @@ Registers a leave guard on the active router and returns a cleanup function. Gua
 
 ## Settings
 
-Pass `confirm` when creating your router to replace `window.confirm` with a custom dialog:
+Pass `confirm` when creating your router to replace `window.confirm` with a custom dialog. On iPhone, Safari stops showing `window.confirm` after its own Back or Forward until the page reloads. The default then asks in a small dialog in the page, and a `confirm` of your own needs to draw one too:
 
 ```params
 - name: confirm
