@@ -268,7 +268,8 @@ export class Navigator {
     // held against the page on screen: while another one loads, the address is already that one's
     const { page } = this.router;
     const isSameRoute = page?.route === matched.route && isEqual(page.params, matched.params);
-    const isQueryOnlyChange = isSameRoute && !isEqual(page.query, matched.query);
+    // as it is written and not as it is read: a form sent with its fields empty is no new page
+    const isQueryOnlyChange = isSameRoute && new URL(page.url).search !== matched.search;
     if (event.hashChange && isSameRoute && !isQueryOnlyChange) {
       return;
     }
