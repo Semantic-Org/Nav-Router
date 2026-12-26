@@ -38,6 +38,8 @@ const nextLoads = new WeakMap();
 
 // whether a param or a query key is another value than it was
 const keysChanged = (keys, previous, next) => keys.some((key) => !isEqual(previous?.[key], next[key]));
+const formatParam = (value) => (value instanceof Date ? value.toISOString() : String(value));
+const titleText = (value) => (value == null || value === false || value === '' ? null : String(value));
 
 export class Router {
   /*******************************
@@ -347,19 +349,15 @@ export class Router {
 
   stripBase(rawPathname) {
     if (!this.config.base) {
-      return this.normalizePathname(rawPathname);
+      return this.normalizeBase(rawPathname) || '/';
     }
     if (rawPathname === this.config.base) {
       return '/';
     }
     if (rawPathname.startsWith(`${this.config.base}/`)) {
-      return this.normalizePathname(rawPathname.slice(this.config.base.length));
+      return this.normalizeBase(rawPathname.slice(this.config.base.length)) || '/';
     }
     return null;
-  }
-
-  normalizePathname(pathname) {
-    return this.normalizeBase(pathname) || '/';
   }
 
   // a leaf as it is written, and then without an optional that has more path after it, as in /:lang?/about
@@ -554,7 +552,7 @@ export class Router {
         }
         throw new Error(`Router.href: missing required param '${paramName}' for '${route?.name ?? target}'`);
       }
-      resolvedSegments.push(encodeURIComponent(this.formatParamValue(value)));
+      resolvedSegments.push(encodeURIComponent(formatParam(value)));
     }
 
     const pathname = `/${resolvedSegments.join('/')}`;
@@ -570,7 +568,7 @@ export class Router {
       // a list is its key once for each item, and once with none where its default has some
       const items = isArray(value) ? value : [value];
       each(spec?.isList && !items.length ? [''] : items, (item) => {
-        pairs.push(isBare ? name : `${name}=${encodeURIComponent(this.formatParamValue(item))}`);
+        pairs.push(isBare ? name : `${name}=${encodeURIComponent(formatParam(item))}`);
       });
     });
     const search = pairs.join('&');
@@ -618,18 +616,7 @@ export class Router {
 
   // the args a redirect carries: the current params the target also declares
   paramsFor(target, params = {}) {
-    const route = this.routeFor(target);
-    const carried = {};
-    each(params, (value, key) => {
-      if (route && key in route.paramSpecs) {
-        carried[key] = value;
-      }
-    });
-    return carried;
-  }
-
-  formatParamValue(value) {
-    return value instanceof Date ? value.toISOString() : String(value);
+    return this.splitArgs(this.routeFor(target), params).params;
   }
 
   prependBase(path) {
@@ -1362,11 +1349,7 @@ export class Router {
       route.title,
       { ...this.contextFor(route, matched, { activeRoutes, signal }), titles },
     );
-    return this.titleText(value);
-  }
-
-  titleText(value) {
-    return value === undefined || value === null || value === false || value === '' ? null : String(value);
+    return titleText(value);
   }
 
   // the view a status shows at a route: the route's own, or the nearest above that names one, the
@@ -1647,7 +1630,7 @@ export class Router {
       return;
     }
     const version = activeRoute.titleVersion = (activeRoute.titleVersion ?? 0) + 1;
-    const title = this.titleText(await value);
+    const title = titleText(await value);
     // a navigation settled meanwhile, a newer run landed first, or nothing changed
     if (
       this.page?.activeRoutes !== activeRoutes || activeRoute.titleVersion !== version || title === activeRoute.title

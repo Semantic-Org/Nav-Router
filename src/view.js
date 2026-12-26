@@ -231,9 +231,8 @@ export class DomView extends View {
       template.innerHTML = result.trim();
       result = template.content;
     }
-    const nodes = isArray(result) ? result.flat(Infinity).filter(Boolean) : [result];
-    for (const node of nodes) {
-      target.insertBefore(node?.localName === 'template' && node.content ? node.content.cloneNode(true) : node, anchor);
+    for (const node of isArray(result) ? result.flat(Infinity).filter(Boolean) : [result]) {
+      target.insertBefore(node?.localName === 'template' ? node.content.cloneNode(true) : node, anchor);
     }
   }
 
