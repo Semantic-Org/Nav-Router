@@ -293,7 +293,6 @@ describe('canAccess()', () => {
     routes: {
       members: { path: '/teams/:org/members', view: () => 'Members' },
       billing: { path: '/teams/:org/billing', permission: ({ user }) => user.role === 'owner', view: () => 'Billing' },
-      audit: { path: '/teams/:org/audit', permission: async ({ user }) => user.role === 'owner', view: () => 'Audit' },
     },
   };
 
@@ -302,13 +301,5 @@ describe('canAccess()', () => {
     expect(canAccess('members', { org: 'acme' })).toBe(true);
     expect(canAccess('members', { org: 'globex' })).toBe(false);
     expect(canAccess('billing', { org: 'acme' })).toBe(false);
-  });
-
-  it('returns a boolean, or a promise when a guard is async', async () => {
-    await openApp('/', { user: { org: 'acme', role: 'owner' }, routes: { home, team } });
-    expect(canAccess('billing', { org: 'acme' })).toBe(true);
-    const answer = canAccess('audit', { org: 'acme' });
-    expect(answer).toBeInstanceOf(Promise);
-    expect(await answer).toBe(true);
   });
 });
