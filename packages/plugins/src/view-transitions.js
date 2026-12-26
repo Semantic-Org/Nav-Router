@@ -3,9 +3,9 @@ import { noop } from 'nav-router/internal/utils';
 
 // crosses to the page inside a view transition: settle and render are the one moment it snapshots
 // around, so what leaves animates out and what appears animates in. the handler settles on the
-// promise waitFor names: 'finished', the default, holds the platform's focus reset and scroll
-// through the animation, 'updateCallbackDone' runs them as soon as the new dom is in. its own
-// namespace on the router, router({ viewTransitions: { waitFor } })
+// promise waitFor names: 'updateCallbackDone', the default, runs the platform's focus reset and
+// scroll as soon as the new dom is in, so the page animates in at its place. 'finished' holds them
+// through the animation. its own namespace on the router, router({ viewTransitions: { waitFor } })
 Router.defaults.viewTransitions ??= {};
 // how long the browser may hold the screen for a page, in milliseconds
 const HOLD_LIMIT = 100;
@@ -39,5 +39,5 @@ proto.applyCascade = async function(matched, resolved, event = null) {
     promise.catch(noop);
   }
   event.signal.addEventListener('abort', () => transition.skipTransition(), { once: true });
-  await transition[this.config.viewTransitions.waitFor ?? 'finished'];
+  await transition[this.config.viewTransitions.waitFor ?? 'updateCallbackDone'];
 };

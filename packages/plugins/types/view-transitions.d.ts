@@ -7,18 +7,18 @@ declare module 'nav-router' {
      *
      * @example
      * ```ts
-     * router({ viewTransitions: { waitFor: 'updateCallbackDone' }, routes });
+     * router({ viewTransitions: { waitFor: 'finished' }, routes });
      * ```
      *
      * @see {@link https://navrouter.dev/plugins/view-transitions/#settings Settings}
      */
     viewTransitions?: {
       /**
-       * When the navigation is done. `'finished'`, the default, holds the browser's scroll and
-       * focus reset until the animation ends. `'updateCallbackDone'` lets them run as soon as the
-       * new page has rendered.
+       * When the navigation is done. `'updateCallbackDone'`, the default, lets the browser's scroll
+       * and focus reset run as soon as the new page has rendered. `'finished'` holds them until the
+       * animation ends.
        */
-      waitFor?: 'finished' | 'updateCallbackDone';
+      waitFor?: 'updateCallbackDone' | 'finished';
     };
   }
 }
