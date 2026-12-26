@@ -122,7 +122,6 @@ On link clicks and programmatic navigations, redirects resolve before the URL co
 - **Conditional redirects** — return `null` or `undefined` to enter the route normally
 - **Shared parameters** — named route targets inherit matching `:params`; call [`href()`](/api/router/#href) to rename parameters or add query keys
 - **Redirect chains** — redirects follow up to five hops and preserve `base`
-- **Hashes** — a route name or path takes the `#hash` along, so links into a moved page still land on their section; what a function returns is used as it is
 
 ## Resolving the current user
 

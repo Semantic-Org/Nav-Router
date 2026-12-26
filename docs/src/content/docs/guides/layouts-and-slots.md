@@ -430,7 +430,7 @@ export const router = createRouter({
 - **Clearing to fallback** — set `slots: { sidebar: null }` on a child route to restore the layout's fallback `<slot name="sidebar">` markup or `undefined` prop.
 
 :::details[Targeting an outer layout across nested sections]
-In component frameworks, a named slot renders in the nearest layout above the route that fills it. Give an outer route a default view in `slots`, or `null` for none, to anchor that slot to the outer layout, such as root breadcrumbs:
+In component frameworks, a named slot renders in the nearest layout above the route that fills it. Give an outer route a default view in `slots` to anchor that slot to the outer layout, such as root breadcrumbs:
 
 ```js for="core" title="routes.js"
 import { createRouter, href } from 'nav-router';

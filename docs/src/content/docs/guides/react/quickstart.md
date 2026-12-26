@@ -98,5 +98,4 @@ Try this setup live in the [React example](/examples/react/).
 
 - **[Components and hooks](/guides/react/components/):** read route data with `useView()`, share React Context across layouts, and subscribe with `useRouter()`.
 - **[Testing](/guides/react/testing/):** test components and routes in Vitest or plain Node.
-- **[Saving a form](/guides/saving-a-form/):** save with `fetch()` and load the page's data again.
 - **[React API reference](/api/react/):** reference for `createRouter()`, `useView()`, and `<NavLink>`.

@@ -39,7 +39,7 @@ href('issues', { org: 'acme', status: 'open', archived: true });
 ```
 
 - **Path and query splitting** — declared `:params` fill path segments and throw when missing, while remaining keys serialize as query parameters.
-- **Default omission** — query values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
+- **Default omission** — values matching their declared `default` are omitted, `Boolean` flags serialize as `?archived`, and `base` is prepended.
 - **Carry-over and hashes** — pass `{ keepQuery: true }` as the third argument to preserve current query values, or `{ hash: 'comments' }` to append `#comments`.
 
 ## Programmatic navigation
@@ -49,14 +49,13 @@ Import navigation helpers from `nav-router` or your framework package:
 ```js
 import { back, navigate, reload, replace, update } from 'nav-router';
 
-await navigate('member', { org: 'acme', id: 42 }); // the new page is on screen
+await navigate('member', { org: 'acme', id: 42 }).finished;
 replace('onboarding-complete');
 update({ status: 'closed', q: undefined });
-await reload();
+await reload().finished;
 back('projects', { org: 'acme' });
 ```
 
-- **Waiting** — `await` goes on when the page has settled, or as soon as the user goes elsewhere, and never throws. `await navigate(...).finished` throws when the page fails or the user leaves.
 - **[`update()`](/api/update/)** — merges parameter or query keys into the current URL with `history: 'replace'`, keeping scroll and focus in place; pass `undefined` to remove a key.
 - **[`reload()`](/api/router/#reload)** — re-runs `identity`, guards, and `data` for the current URL in place.
 - **[`back()`](/api/router/#back)** — steps back when `router.canGoBack` is `true`, or navigates to your fallback route when opened directly in a new tab; try the [Back and forward example](/examples/back-and-forward/).

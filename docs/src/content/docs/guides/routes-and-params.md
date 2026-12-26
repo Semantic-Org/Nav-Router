@@ -90,7 +90,7 @@ export const routes = {
 
 - **Static** — `/pricing` matches that exact segment.
 - **Dynamic `:param`** — `/blog/:slug` decodes one segment onto `params.slug`.
-- **Optional `:param?`** — matches when present or omitted at the end of `/blog/archive/:year?` or in the middle of `/:lang?/about`. A segment left out takes its `default`, which [`href()`](/api/router/#href) writes into the URL, and with no default it is `undefined` and stays out of the URL.
+- **Optional `:param?`** — matches when present or omitted at the end of `/blog/archive/:year?` or in the middle of `/:lang?/about`. Unset segments resolve to `undefined` or their `default`.
 - **Wildcard `*`** — captures zero or more trailing segments joined by `'/'` on `params['*']`, or `''` at `/files`.
 
 ## Grouping routes and index pages

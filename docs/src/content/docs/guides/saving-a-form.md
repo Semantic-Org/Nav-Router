@@ -1,16 +1,31 @@
 ---
 title: Saving a form
-lede: This guide covers how to save a form with `fetch()` and load the page's data again once it is saved.
-updated: 2026-12-26
+lede: Submit form writes with `fetch()` and refresh active route data in place.
+updated: 2026-12-25
 ---
-
-A route has no form action to declare. A save is the app's own `fetch()` in the form's submit handler. The router's part comes after it: `await` [`invalidate()`](/api/router/#invalidate) loads the page's data again.
-
-A `<form method="post">` with no handler [goes to the server](/guides/navigation/#links-and-get-forms) as a full page load.
 
 ## Submitting a form
 
-This form edits one member. The route `people` lists everyone in its layout, with the member's page inside it:
+Send form writes with `fetch()`, then call [`invalidate()`](/api/router/#invalidate) to refresh active loaders. Here each member page renders inside a team section whose layout lists [every member](/guides/loading-data/).
+
+Return `null` when the save succeeds or an object of field messages when it fails:
+
+```js title="api.js"
+// null once it's saved, or what to show beside each field
+export async function saveMember(id, body) {
+  const res = await fetch(`/api/people/${id}`, { method: 'PATCH', body })
+    .catch(() => null);
+  if (res?.ok) {
+    return null;
+  }
+  if (res?.status === 422) {
+    return res.json(); // { name: 'That name is taken' }
+  }
+  return { form: 'That was not saved. Please try again.' };
+}
+```
+
+Hold pending state on the form until the request and router refresh finish:
 
 ```js for="core" title="member-form.js"
 import { html, invalidate } from 'nav-router';
@@ -28,7 +43,7 @@ document.addEventListener('submit', async (event) => {
     line.textContent = errors?.[line.dataset.error] ?? '';
   }
   if (!errors) {
-    await invalidate('people');
+    await invalidate('people').finished.catch(() => {});
   }
   button.disabled = false;
   button.textContent = 'Save';
@@ -60,7 +75,7 @@ export function MemberForm({ member }) {
     const errors = await saveMember(member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people');
+      await invalidate('people').finished.catch(() => {});
     }
     setSaving(false);
   }
@@ -92,7 +107,7 @@ export function MemberForm({ member }) {
     const errors = await saveMember(member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people');
+      await invalidate('people').finished.catch(() => {});
     }
     setSaving(false);
   }
@@ -124,7 +139,7 @@ export function MemberForm(props) {
     const errors = await saveMember(props.member.id, new FormData(event.currentTarget));
     setErrors(errors);
     if (!errors) {
-      await invalidate('people');
+      await invalidate('people').finished.catch(() => {});
     }
     setSaving(false);
   }
@@ -156,7 +171,7 @@ async function onSubmit(event) {
   saving.value = true;
   errors.value = await saveMember(member.id, new FormData(event.currentTarget));
   if (!errors.value) {
-    await invalidate('people');
+    await invalidate('people').finished.catch(() => {});
   }
   saving.value = false;
 }
@@ -187,7 +202,7 @@ async function onSubmit(event) {
     saving = true;
     errors = await saveMember(member.id, new FormData(event.currentTarget));
     if (!errors) {
-      await invalidate('people');
+      await invalidate('people').finished.catch(() => {});
     }
     saving = false;
   }
@@ -202,51 +217,23 @@ async function onSubmit(event) {
 </form>
 ```
 
-`invalidate('people')` runs `data()` again for that route and for the member's page inside it. The page stays up while they load, and the `await` goes on once the list and the heading show the new name.
-
-The `await` never throws. It also goes on when the user has left for another page, or when the load failed and the error view is up.
-
-`saveMember()` is the app's own code. This one answers `null` once the member is saved, or the message to show beside each field:
-
-```js title="api.js"
-// null once it's saved, or what to show beside each field
-export async function saveMember(id, body) {
-  const res = await fetch(`/api/people/${id}`, { method: 'PATCH', body })
-    .catch(() => null);
-  if (res?.ok) {
-    return null;
-  }
-  if (res?.status === 422) {
-    return res.json(); // { name: 'That name is taken' }
-  }
-  return { form: 'That was not saved. Please try again.' };
-}
-```
-
-When it answers a message, nothing loads again, so each field keeps what was typed.
+- **Validation errors** — rendering field errors in place preserves typed input because no route reloads until the save succeeds.
+- **Layout and page refresh** — `invalidate('people')` re-runs the parent section and active child loaders together, updating the sidebar list and heading in one pass.
+- **Pending state** — awaiting `.finished` holds `Saving…` until fresh data renders, which also works before closing an edit modal.
+- **Superseded refreshes** — `.finished` rejects with an `AbortError` if the user clicks away mid-refresh, so `.catch(() => {})` ignores the cancelled wait.
+- **Duplicate submits** — disabling the submit button blocks extra clicks and Enter presses while the request is in flight.
 
 :::note[Form actions in React 19]{for="react"}
-React 19 resets the fields when a `<form action>` ends, also after a refused save. A submit handler keeps what was typed.
+React 19 resets uncontrolled inputs after a `<form action>` finishes even when validation fails. Handling submission in `onSubmit` preserves what the user typed.
 :::
 
 :::note[Solid 1]{for="solid"}
 Use `value` instead of `defaultValue` in Solid 1. In Solid 2, a controlled value binding overwrites typed text whenever sibling state updates.
 :::
 
-## Closing a dialog
-
-Where the form is in a `<dialog>`, close it after the `await`. The list behind it is already new:
-
-```js
-await invalidate('people');
-dialog.close();
-```
-
 ## Resetting the form between records
 
-:::for[react preact solid vue svelte]
-Going from Ada to Mo keeps the member's view mounted, and the form inside it keeps its state. A message shown for Ada stays up for Mo. Key the form by the member's id, so each member gets a fresh one:
-:::
+Navigating from Ada to Mo reuses the mounted route view in place. Key the form by `data.member.id` so switching records mounts fresh inputs instead of carrying Ada's unsaved text onto Mo:
 
 ```js for="core" title="member.js"
 import { html } from 'nav-router';
@@ -327,29 +314,28 @@ defineProps(['data']);
 ```
 
 :::for[core]
-A string view is rendered anew for each page, so its form needs no key.
+String views render fresh HTML on each navigation, resetting inputs without a key.
 :::
 
 ## Navigating after a save
 
-Where the form has a page of its own, go to the member's page once it is saved. These lines take the place of the `await`, where `userId` is the id that was saved:
+On a dedicated edit route, invalidate the parent section and navigate once the save succeeds:
 
 ```js
-invalidate('people');
-if (isCurrent('editMember', { userId })) {
-  await navigate('member', { userId });
+if (!errors) {
+  invalidate('people');
+  if (isCurrent('editMember', { userId: member.id })) {
+    await navigate('member', { userId: member.id }).finished.catch(() => {});
+  }
 }
 ```
 
-`invalidate()` isn't awaited here, since `navigate()` loads the list again together with the member's page. [`isCurrent()`](/api/is-active/#iscurrent) leaves the user where they are if they went elsewhere while it saved.
-
-:::for[solid svelte]
-Read `userId` from the props before the save. Props are live, and after an `await` they can be another member's.
-:::
-
-A form that creates a record calls [`replace()`](/api/router/#replace) instead, so Back skips the empty form.
+- **Single load** — calling `invalidate('people')` right before `navigate()` refreshes the kept section alongside the destination route.
+- **Guarding late saves** — checking [`isCurrent()`](/api/is-active/#iscurrent) avoids pulling the user back if they clicked away while the request was in flight.
+- **Create forms** — call [`replace()`](/api/router/#replace) instead of `navigate()` so pressing Back skips the blank form.
 
 ## Related
 
-- [`confirm-leave`](/plugins/confirm-leave/) asks before the user leaves a form with unsaved edits.
-- [Loading data](/guides/loading-data/#when-data-re-runs) lists what else runs `data()` again.
+- Standard `<form method="post">` elements [submit through the browser](/guides/navigation/#links-and-get-forms) as a full document request.
+- [`confirm-leave`](/plugins/confirm-leave/) prompts before the user leaves a form with unsaved edits.
+- [Loading data](/guides/loading-data/#when-data-re-runs) covers which parameter, query, and user changes re-run route loaders.

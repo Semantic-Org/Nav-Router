@@ -50,8 +50,8 @@ Replaces the current URL with `args` merged into the active parameters and query
 **Returns**
 
 ```returns
-type: "PromiseLike<void> & { committed: Promise<void>, finished: Promise<void> }"
-description: "`await` it to go on when the page has settled, or at once while another page is landing. It never throws. `committed` settles with the URL and `finished` with the page. Do not `await update().finished` inside `onRender`, since `onRender` holds the landing navigation open until it returns."
+type: "{ committed: Promise<void>, finished: Promise<void> }"
+description: Promises that resolve when the URL commits and when route `data` finishes loading. Do not `await update().finished` inside `onRender`, since `onRender` holds the landing navigation open until it returns.
 ```
 
 ```js title="filters.js"

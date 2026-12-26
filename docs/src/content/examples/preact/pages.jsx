@@ -37,7 +37,7 @@ function FollowButton({ id, followers }) {
     try {
       await follow(id);
       // loads this member again, and leaves the team alone
-      await invalidate('member');
+      await invalidate('member').finished.catch(() => {});
     }
     finally {
       saving.value = false;

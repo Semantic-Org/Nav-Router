@@ -251,7 +251,7 @@ navigate(target, args?, options?)
 
 Navigates to a route name, [Route](/api/route/) instance, or path. Keys in `args` fill matching path parameters while remaining keys serialize into the query string.
 
-`await` the call to go on when the page has settled, be it the new page or its error view, or as soon as the user goes elsewhere. It never throws. The result also holds two promises, `committed` for the URL and `finished` for the page, and `finished` rejects when the navigation fails or is overtaken.
+Returns `{ committed, finished }` promises for awaiting URL commit or settled route data.
 
 **Parameters**
 
@@ -304,7 +304,7 @@ Navigates to a route name, [Route](/api/route/) instance, or path. Keys in `args
 import { navigate } from 'nav-router';
 
 navigate('member', { org: 'acme', id: 42, tab: 'activity' });
-await navigate('/settings/profile', {}, { history: 'replace' });
+await navigate('/settings/profile', {}, { history: 'replace' }).finished;
 ```
 :::
 
@@ -337,7 +337,7 @@ router.invalidate(target?)
 invalidate(target?)
 ```
 
-Clears cached data for a route name or [Route](/api/route/) instance—including nested child routes when given a section—and reloads immediately if active. Clears all routes when omitted. `await` it to go on once the fresh data is on screen. While another page is loading, `await` goes on at once, and the data loads again when that page lands. See [Refreshing data after a mutation](/guides/loading-data/#refreshing-data-after-a-mutation).
+Clears cached data for a route name or [Route](/api/route/) instance—including nested child routes when given a section—and reloads immediately if active. Clears all routes when omitted and returns `{ committed, finished }` after any in-flight navigation lands; see [Refreshing data after a mutation](/guides/loading-data/#refreshing-data-after-a-mutation).
 :::
 
 :::entry

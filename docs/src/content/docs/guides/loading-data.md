@@ -1,7 +1,7 @@
 ---
 title: Loading data
 lede: Fetch data before a page renders and share records across nested layouts.
-updated: 2026-12-26
+updated: 2026-12-25
 ---
 
 ## Page data
@@ -509,14 +509,21 @@ Pass a function receiving `{ changed, changes, previous }` to apply custom expir
 
 ## Refreshing data after a mutation
 
-Call [`invalidate()`](/api/router/#invalidate) after a write to load a route or section again by name:
+Call [`invalidate()`](/api/router/#invalidate) after a write to refresh a route or section by name:
 
-```js
-await fetch(`/api/people/${id}`, { method: 'PATCH', body });
-await invalidate('member'); // the new data is on screen
+```js title="members.js"
+import { invalidate } from 'nav-router';
+
+export async function saveMember(id, body) {
+  const res = await fetch(`/api/members/${id}`, { method: 'POST', body });
+  if (!res.ok) {
+    throw new Error(`Save failed: ${res.status}`);
+  }
+  invalidate('member');
+}
 ```
 
-A route on the page loads again in place, and a cached route that isn't loads again at its next visit. [Saving a form](/guides/saving-a-form/) has the whole form, with what the server refused and a dialog to close.
+Active routes reload in place, while cached inactive routes refresh on their next visit. See [Saving a form](/guides/saving-a-form/) for handling validation errors and pending submit state.
 
 ## Missing pages and errors
 

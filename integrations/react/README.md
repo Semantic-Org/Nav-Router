@@ -61,7 +61,7 @@ In TypeScript a page written as an arrow asks for the same with a hook, `const {
 - **Links.** A link is an `<a>` with `href()`. In a menu, `<NavLink to='member' args={{ id: 'ada' }}>` is one that has `aria-current="page"` on its page, and `aria-current="true"` on a page inside its section. `a[aria-current]` styles both.
 - **Params below a view.** A component anywhere under a view gets what the view was given: `const { params, data } = useView('member')`. A section's name works too, on every page inside it. While the next page loads, it goes on saying what this one is. With `useRouter`, `r.current` is the address, which moves on first.
 - **Layouts.** The child route's view is `children`. The layout stays mounted while the views inside it change, so it keeps its state, and context it provides reaches everything inside it. It renders once at each navigation, with the props of the page on screen.
-- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root names that slot, with a default view or `null`.
+- **Named slots.** A slot is a prop of the layout, `undefined` while nothing fills it. A route fills it with `slots: { sidebar: Menu }`, and the view goes to the nearest layout above it. A route below can clear it with `null`. A section with a layout of its own takes the slot, so a page inside it can't fill the root layout's `sidebar` unless the root gives that slot a default view.
 - **`lazy()`** loads a view's code the first time it is needed. Always wrap the import: `lazy(() => import('./member-page.jsx'))`.
 - **`useRouter(read)`** reads the router in any component, and renders it again only when what it read has changed.
 - **A search field.** Bind it to the address the router is on its way to, and write it with `update()`. The `query` prop waits for `data`, and React would put the old text back between two letters:
@@ -74,25 +74,6 @@ function Search() {
   return <input type="search" value={q} onChange={(event) => update({ q: event.target.value || undefined })} />;
 }
 ```
-
-- **Saving a form.** A route has no form action. Save with your own `fetch()` in the submit handler, then `await invalidate()`. It runs `data` again for that route and the pages inside it while the page stays up, goes on once the new data is on screen, and never throws:
-
-```jsx
-import { invalidate } from '@nav-router/react';
-
-async function onSubmit(event) {
-  event.preventDefault();
-  setSaving(true);
-  const errors = await saveMember(member.id, new FormData(event.currentTarget));
-  setErrors(errors);
-  if (!errors) {
-    await invalidate('people');
-  }
-  setSaving(false);
-}
-```
-
-  In a `<dialog>`, close it after the `await`: the list behind it is already new. [Saving a form](https://navrouter.dev/guides/saving-a-form/) has the whole component.
 
 - **Errors.** A view that throws goes to the router's `onError(error, context)`, and the layout around it stays.
 - **Suspense.** A view that suspends keeps the view before it on screen until it is ready. React 18 can't wait like that and reports an error, so there put a `<Suspense>` around `{children}` in the layout.
@@ -153,7 +134,6 @@ createRoot(document.getElementById('app')).render(
 ```
 
 - **Starting and stopping.** It starts the router when it mounts and stops it when it is removed. Create the router outside your components.
-- **Another shell.** When your app puts the same router in another `<RouterView>`, as one with a shell for phones does, the page moves there. Nothing loads again and the scroll stays, and what a component keeps for itself starts anew.
 - **Context** from your providers reaches every layout, slot and page, and the loading, error and not-found views of a first visit too.
 - **Components beside it**, like `Header`, can use `href()`, `navigate()` and `useRouter()`. `router.page` is `null` until the first page is ready.
 - **Suspense.** A page that suspends shows the nearest `<Suspense>` in your app. With none, React 19 holds back your whole app until the page is ready, so put one around `{children}` in the layout.
