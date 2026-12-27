@@ -312,7 +312,7 @@ export class Router<Routes = any> {
   settled(event: unknown): void;
   failed(error: unknown, event: unknown): Promise<void>;
   applyCascade(matched: Match, resolved: unknown, event?: RenderEvent | null): Promise<void>;
-  renderPage(page: Page, event?: RenderEvent | null): Promise<void>;
+  renderView(page: Page, event?: RenderEvent | null): Promise<void>;
   onRouteCreated(route: Route, context: LifecycleContext): void;
   onRouteUpdated(route: Route, context: LifecycleContext): void;
   onRouteDestroyed(route: Route, context: LifecycleContext): void;

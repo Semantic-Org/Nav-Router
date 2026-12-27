@@ -22,7 +22,7 @@ Router.defaults.announcer ??= {};
 const getSettings = (router) => ({ ...defaults, ...router.config.announcer });
 
 const proto = Router.prototype;
-const { start, intercepted, commitPage, settled, failed, stop } = proto;
+const { start, intercepted, renderPage, settled, failed, stop } = proto;
 
 // mounted empty ahead of time so screen readers register the live region before its text mutates
 proto.ensureAnnouncer = function() {
@@ -64,8 +64,8 @@ proto.intercepted = function(matched, event) {
   return intercepted.call(this, matched, event);
 };
 
-proto.commitPage = async function(write, event = null) {
-  const page = await commitPage.call(this, write, event);
+proto.renderPage = async function(write, event = null) {
+  const page = await renderPage.call(this, write, event);
   if (!page || page.status === 'loading') {
     return page;
   }

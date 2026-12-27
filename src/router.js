@@ -882,7 +882,7 @@ export class Router {
         return;
       }
       if (next.route === page.route && isEqual(next.params, page.params)) {
-        this.commitPage(() => page).catch(noop);
+        this.renderPage(() => page).catch(noop);
         return;
       }
       this.pending = { ...next, loading: true };
@@ -1039,7 +1039,7 @@ export class Router {
             view: loadingView,
             status: 'loading',
           };
-          await this.commitPage(() => loading, event);
+          await this.renderPage(() => loading, event);
         }
         else {
           this.notify();
@@ -1421,7 +1421,7 @@ export class Router {
     this.loads = nextLoads.get(this) ?? this.loads;
     const titles = this.getTitles(activeRoutes);
     // the page's write, its settle and its render are one moment to anything watching
-    await this.commitPage(() => {
+    await this.renderPage(() => {
       // loading ends when the page is written, before the navigation finishes
       if (this.pending?.loading) {
         this.pending = { ...this.pending, loading: false };
@@ -1585,7 +1585,7 @@ export class Router {
     }
   }
 
-  async renderPage(page, event = null) {
+  async renderView(page, event = null) {
     // the last active route shows the page's view, so a view swapped in place, a status view or
     // the loading view, is told here, once, for every path that swaps one; its layout and slots
     // stand as settle left them
@@ -1610,15 +1610,15 @@ export class Router {
 
   // every page goes on screen through here. the write, its views and notify are one batch. batch
   // returning does not mean the page has rendered, so onRender and scroll restore wait for rendered()
-  // returns null when a newer navigation took over mid-commit
-  async commitPage(write, event = null) {
+  // returns null when a newer navigation took over while it rendered
+  async renderPage(write, event = null) {
     // an error view still on its way belongs to the page this one replaces
     delete this.failing;
     let page;
     const rendered = this.whenRendered();
     await this.batch(() => {
       page = write();
-      const rendering = this.renderPage(page, event);
+      const rendering = this.renderView(page, event);
       this.notify();
       return rendering;
     });

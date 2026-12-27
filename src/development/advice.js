@@ -25,13 +25,13 @@ const { catchNavigation, documentLoad } = Navigator.prototype;
 const {
   afterCommit,
   begin,
-  commitPage,
   createView,
   evaluateData,
   getData,
   href,
   invalidate,
   loadRoute,
+  renderPage,
   resolveView,
   routeAdded,
   start,
@@ -334,7 +334,7 @@ const contentByRouter = new WeakMap();
 // most frameworks remove what is in the element they mount in, some only when the next page replaces the first.
 // `mount` is <body> by default, so that can be the page's own header
 // * looks as soon as the page has rendered, before onRender, where an app may remove its own splash screen
-Router.prototype.commitPage = function(write, event) {
+Router.prototype.renderPage = function(write, event) {
   let page;
   const checkLeafView = () => {
     const rendersViews = Boolean(this.View ?? this.constructor.View)
@@ -368,14 +368,14 @@ Router.prototype.commitPage = function(write, event) {
     }
   };
   if (this.config.mount !== 'body') {
-    const committed = commitPage.call(this, () => (page = write()), event);
+    const rendering = renderPage.call(this, () => (page = write()), event);
     checkLeafView();
-    return committed;
+    return rendering;
   }
   const content = (contentByRouter.get(this) ?? contentOf(globalThis.document?.body)).filter((node) =>
     node.isConnected
   );
-  const committed = commitPage.call(this, () => (page = write()), event);
+  const rendering = renderPage.call(this, () => (page = write()), event);
   checkLeafView();
   const removed = content.filter((node) => !node.isConnected);
   // said once for a router, though react leaves a <style> for the next page to remove
@@ -391,7 +391,7 @@ Router.prototype.commitPage = function(write, event) {
       }${more}. Set \`mount\` to an element of its own, as in \`mount: '#app'\``,
     );
   }
-  return committed;
+  return rendering;
 };
 
 /*******************************

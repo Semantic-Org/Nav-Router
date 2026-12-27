@@ -731,7 +731,7 @@ export class ReactiveRouter extends Router {
     }
     const activeRoutes = changes ? previous.activeRoutes.slice(0, index) : previous.activeRoutes;
     const titles = this.getTitles(activeRoutes);
-    await this.commitPage(() => {
+    await this.renderPage(() => {
       this.page = {
         ...previous,
         ...changes,

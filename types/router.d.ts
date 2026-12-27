@@ -653,14 +653,14 @@ export class Router<Routes = AnyRoutes> {
    */
   applyCascade(matched: Match, resolved: unknown, event?: RenderEvent | null): Promise<void>;
   /**
-   * An extension point for a plugin: a page, or its loading view, is rendered.
+   * An extension point for a plugin: the page's view, or its loading view, is rendered.
    *
    * @param page - The page to render. Its `status` is `'loading'` for a loading view
    * @param event - The navigation, or `null` when none is behind the render
    *
    * @see {@link https://navrouter.dev/guides/writing-an-integration/#plugins Plugins}
    */
-  renderPage(page: Page, event?: RenderEvent | null): Promise<void>;
+  renderView(page: Page, event?: RenderEvent | null): Promise<void>;
   /**
    * An extension point for a plugin: a route has entered the page. Calls its `onCreated`.
    *
