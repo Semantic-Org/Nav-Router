@@ -97,10 +97,9 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
   };
   clearLifecycleHooks(router.root);
   // the kind of view for this request, and a root view of that kind
-  const ViewClass = CustomView ?? (!router.View ? ServerDomView : null);
-  if (ViewClass) {
-    router.View = ViewClass;
-    router.rootView = new ViewClass({ router, view: null, placement: {} });
+  if (CustomView || !router.View) {
+    router.View = CustomView ?? ServerDomView;
+    router.rootView = new router.View({ router, view: null, placement: {} });
   }
   return () => redirectedTo ?? (router.page?.status === 'redirect' ? router.page.redirect : null);
 };
