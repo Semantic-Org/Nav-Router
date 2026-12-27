@@ -1,6 +1,7 @@
 // the docs' markdown conventions, so pages stay plain .md:
 //
 //   :::note[Title] … :::        callouts: note, tip, warning, danger (optional {for="solid"})
+//   :::details[Title] … :::     a collapsible block (optional {open} and {for="solid"})
 //   :::for[solid] … :::         prose/blocks shown only when that framework is selected
 //   :::steps  1. … :::          a numbered sequence
 //   :::entry  ### `fn()` :::    a reference entry (method or function)
@@ -198,6 +199,14 @@ function transformNode(node, nextVariantId) {
       return el('div', { className: ['callout'], dataKind: node.name, ...fwProp }, [
         html(ICONS[node.name]),
         el('div', {}, label ? [label, ...node.children] : node.children),
+      ]);
+    }
+    if (node.name === 'details') {
+      if (label) { label.data = { hName: 'summary' }; }
+      const open = node.attributes?.open !== undefined;
+      return el('details', { className: ['details'], open, ...fwProp }, [
+        ...(label ? [label] : []),
+        el('div', { className: ['details-body'] }, node.children),
       ]);
     }
     if (node.name === 'steps') {

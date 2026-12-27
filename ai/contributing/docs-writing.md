@@ -233,6 +233,7 @@ All `.md` pages live under `docs/src/content/docs/` and require `title`, `lede`,
   - `` ### `ReactRouter` :kind[class] `` -> `#reactrouter`
   - `` ### `useRouter()` :kind[function] `` -> `#userouter`
   Verify any heading targeted by `#hash` in `docs/src/lib/nav.js` produces the exact expected `id`.
+- **Collapsible blocks (`:::details[Title]`):** Fold away reference material most readers can skip. Add `{open}` to start expanded, or `{for="solid"}` to scope to one framework.
 - **Numbered steps (`:::steps`):** Wrap an ordered list (`1. **Step title.** ...`) for installation or sequential walkthroughs.
 - **Comparison truth tables (`:::truth`):** Wrap a Markdown table whose `true` / `false` cells should render as tinted badges (for example, `isActive()` vs `isCurrent()`).
 
