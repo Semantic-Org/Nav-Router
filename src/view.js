@@ -104,17 +104,15 @@ export class View {
 
 // the view for an app with no framework: a function of its context returning markup or a node, or an
 // array of either. a layout writes <slot> where the views below it go, and the router's top view has the
-// element at `mount` as its default slot. no framework is between it and the document, so it calls
-// rendered and destroyed itself, as soon as its nodes are inserted and when it is destroyed
+// element at `mount` as its default slot. nothing is created ahead of a slot: a view renders when its
+// layout fills the slot with it. no framework is between it and the document, so it calls rendered,
+// destroyed and errored itself
 export class DomView extends View {
   static remade = true;
 
-  // creates the view's nodes. its layout inserts them when the view fills a slot
-  create({ view, context }) {
-    // nothing to create: a server rendered the view, or `mount: false` leaves plain DOM nowhere to render
-    if (this.router.hydrating?.dom || this.router.config.mount === false) {
-      return;
-    }
+  // calls the view's function with its context, and inserts what it returns in target, before the anchor
+  render(target, anchor) {
+    const { view, context } = this;
     const result = isFunction(view) ? view(context) : view;
     let nodes = isArray(result) ? result.flat(Infinity).filter(Boolean) : [result];
     // markup is a string, what html`` answers with, or a number. nothing else a view may answer with can be trimmed.
@@ -124,9 +122,8 @@ export class DomView extends View {
       template.innerHTML = nodes.join('').trim();
       nodes = [template.content];
     }
-    this.content = document.createDocumentFragment();
     for (const node of nodes) {
-      this.content.appendChild(node?.localName === 'template' ? node.content.cloneNode(true) : node);
+      target.insertBefore(node?.localName === 'template' ? node.content.cloneNode(true) : node, anchor);
     }
   }
 
@@ -170,11 +167,12 @@ export class DomView extends View {
     return layout ?? this.router;
   }
 
-  // on a layout, or on the router's top view: inserts a view where the slot is, between two anchors that
+  // on a layout, or on the router's top view: renders a view where the slot is, between two anchors that
   // bound the view's nodes. a <slot>'s own children are its fallback, removed while a view fills it
   fillSlot(name, view) {
     const { mount } = this.router.config;
     const atMount = this === this.router.top && name === 'default';
+    // `mount: false` leaves plain DOM nowhere to render
     if (atMount && mount === false) {
       return;
     }
@@ -186,34 +184,42 @@ export class DomView extends View {
           : `view: no layout above has a slot${name === 'default' ? '' : ` named '${name}'`}`,
       );
     }
-    // a server rendered the page: what is in the slot is the view's, and the slot's fallback came beside it
+    // a server rendered the page: what is in the slot is the view's, and hydrate() kept the slot's fallback
     const hydrating = this.router.hydrating?.dom;
     // the element whose shadow root has the <slot> takes the views of all its slots as children
     const inShadow = !atMount && target.localName !== 'slot';
     view.target = target;
-    if (target.localName === 'slot') {
-      view.fallback = hydrating ? (target._fb ?? []) : [...target.childNodes];
-      delete target._fb;
-      if (!hydrating) {
-        target.replaceChildren();
-      }
-    }
-    // anchors are empty text nodes, which take no space and serialize to nothing
-    // in a shadow host they are comments, since any text fills the default slot and hides its fallback
-    const makeAnchor = () => inShadow ? document.createComment('') : document.createTextNode('');
-    view.startAnchor = target.insertBefore(makeAnchor(), !hydrating && view.parent ? null : target.firstChild);
-    view.endAnchor = makeAnchor();
-    hydrating ? target.append(view.endAnchor) : view.startAnchor.after(view.endAnchor);
-    if (view.content) {
-      target.insertBefore(view.content, view.endAnchor);
-    }
-    // a shadow host projects its children by their slot attribute, so the view's elements carry it
-    if (inShadow) {
-      for (const node of view.nodes) {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-          name === 'default' ? node.removeAttribute('slot') : node.setAttribute('slot', name);
+    try {
+      if (target.localName === 'slot') {
+        view.fallback = hydrating ? (target._fb ?? []) : [...target.childNodes];
+        delete target._fb;
+        if (!hydrating) {
+          target.replaceChildren();
         }
       }
+      // anchors are empty text nodes, which take no space and serialize to nothing
+      // in a shadow host they are comments, since any text fills the default slot and hides its fallback
+      const makeAnchor = () => inShadow ? document.createComment('') : document.createTextNode('');
+      view.startAnchor = target.insertBefore(makeAnchor(), !hydrating && view.parent ? null : target.firstChild);
+      view.endAnchor = makeAnchor();
+      hydrating ? target.append(view.endAnchor) : view.startAnchor.after(view.endAnchor);
+      if (!hydrating) {
+        view.render(target, view.endAnchor);
+      }
+      // a shadow host projects its children by their slot attribute, so the view's elements carry it
+      if (inShadow) {
+        for (const node of view.nodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            name === 'default' ? node.removeAttribute('slot') : node.setAttribute('slot', name);
+          }
+        }
+      }
+    }
+    catch (error) {
+      // the view threw: what it inserted is removed, and the slot shows its fallback again
+      this.emptySlot(name, view);
+      view.errored(error);
+      return;
     }
     view.rendered();
   }

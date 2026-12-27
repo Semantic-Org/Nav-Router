@@ -22,11 +22,12 @@ export interface Placement {
  * @example
  * ```js
  * class MyView extends View {
+ *   fills = {};
  *   create({ view, context }) { this.component = createComponent(view, context); }
  *   update(context) { this.component.setProps(context); }
  *   destroy() { this.component.destroy(); }
- *   fillSlot(name, view) { this.component.addToSlot(name, view); }
- *   emptySlot(name, view) { this.component.removeFromSlot(name, view); }
+ *   fillSlot(name, view) { (this.fills[name] ??= []).push(view); }
+ *   emptySlot(name, view) { this.fills[name] = this.fills[name].filter((other) => other !== view); }
  * }
  * ```
  *

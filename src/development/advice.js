@@ -37,7 +37,7 @@ const {
   start,
 } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
-const { create: createDomView, fillSlot } = DomView.prototype;
+const { fillSlot, render: renderDomView } = DomView.prototype;
 
 /*******************************
               Data
@@ -258,8 +258,8 @@ DomView.prototype.fillSlot = function(name, view) {
 
 // returning a <template>'s live .content moves its children out on the first render and leaves later visits blank
 const usedFragments = new WeakSet();
-const checkTemplateContent = (viewInstance, result) => {
-  const doc = globalThis.document;
+const checkTemplateContent = (viewInstance, target, result) => {
+  const doc = target?.ownerDocument ?? globalThis.document;
   for (const node of [result].flat(Infinity)) {
     if (typeof DocumentFragment === 'function' && node instanceof DocumentFragment) {
       const fromDocTemplate = doc
@@ -277,14 +277,17 @@ const checkTemplateContent = (viewInstance, result) => {
   return result;
 };
 
-DomView.prototype.create = function(args) {
-  const { view } = args;
-  return createDomView.call(this, {
-    ...args,
-    view: isFunction(view)
-      ? (context) => checkTemplateContent(this, view(context))
-      : checkTemplateContent(this, view),
-  });
+DomView.prototype.render = function(target, anchor) {
+  const { view } = this;
+  this.view = isFunction(view)
+    ? (context) => checkTemplateContent(this, target, view(context))
+    : checkTemplateContent(this, target, view);
+  try {
+    return renderDomView.call(this, target, anchor);
+  }
+  finally {
+    this.view = view;
+  }
 };
 
 /*******************************

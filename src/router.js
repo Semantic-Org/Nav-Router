@@ -1518,8 +1518,8 @@ export class Router {
       }
       else {
         // a kind that is updated in place is updated on every navigation, so a layout that is kept never
-        // has the context of an earlier page. a kind that an update creates again would lose what was typed
-        // in it, so for it
+        // has the context of an earlier page. the rest is for a kind that an update creates again, which
+        // would lose what was typed in it:
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
         // the page's own route also updates on any query change, so its slots and layout match its view, and so
         // does one with a key that changes without its data
@@ -1682,7 +1682,8 @@ export class Router {
         created.layout.fillSlot(created.slot, created);
       }
       catch (error) {
-        // a view that found no slot to fill is destroyed, so no error view is created in its place
+        // create threw, or the layout has no slot for the view. a view with no slot to fill is destroyed
+        // first, so no error view is created in its place
         if (created.layout) {
           this.destroyView({ rendered: created });
         }
