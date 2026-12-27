@@ -106,7 +106,7 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
 
 const hasViewError = (router) =>
   Boolean(
-    router.mountView?.retry
+    router.raw.mountView?.retry
       || router.page?.activeRoutes?.some(({ route }) =>
         route.rendered?.view?.retry
         || route.rendered?.layout?.retry
@@ -116,7 +116,7 @@ const hasViewError = (router) =>
 
 const failActiveView = (router, error) => {
   const leaf = router.page?.activeRoutes?.at(-1)?.route;
-  const target = leaf?.rendered?.view ?? leaf?.rendered?.layout ?? router.mountView;
+  const target = leaf?.rendered?.view ?? leaf?.rendered?.layout ?? router.raw.mountView;
   if (target && !target.failed) {
     target.errored(error);
   }
@@ -163,9 +163,9 @@ export const resolvePage = (url, createApp, { View: CustomView, prepare, render 
         failActiveView(router, error);
       }
       // a render that waits for something ends after the error view is made, so the views are asked as well
-      if (router.failing || hasViewError(router)) {
+      if (router.raw.failing || hasViewError(router)) {
         renderFailed = true;
-        await router.failing;
+        await router.raw.failing;
         try {
           html = await renderHtml();
         }

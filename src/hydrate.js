@@ -24,7 +24,7 @@ export const hydrate = async (router, { data = {}, url, mount } = {}) => {
       this.entry = { ...this.entry, url: String(url) };
     };
   }
-  const state = router.hydrating = {
+  const state = router.raw.hydrating = {
     data,
     dom,
     clear: dom ? () => target.replaceChildren() : null,
@@ -46,10 +46,10 @@ export const hydrate = async (router, { data = {}, url, mount } = {}) => {
   }
   finally {
     delete router.navigator.updateEntries;
-    if (router.hydrating === state) {
+    if (router.raw.hydrating === state) {
       // no page took the server's over, as when a guard sends somebody to sign in: it can't stay up
       state.clear?.();
-      delete router.hydrating;
+      delete router.raw.hydrating;
     }
   }
 };

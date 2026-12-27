@@ -185,7 +185,7 @@ export class DomView extends View {
       );
     }
     // a server rendered the page: what is in the slot is the view's, and hydrate() kept the slot's fallback
-    const isHydrating = this.router.hydrating?.dom;
+    const isHydrating = this.router.raw.hydrating?.dom;
     // the element whose shadow root has the <slot> takes the views of all its slots as children
     const isInShadow = !isAtMount && target.localName !== 'slot';
     view.target = target;

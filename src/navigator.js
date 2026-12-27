@@ -196,10 +196,10 @@ export class Navigator {
 
   deferNavigate(url, options) {
     const timer = setTimeout(() => {
-      this.router.timers.delete(timer);
+      this.router.raw.timers.delete(timer);
       this.navigate(url, options);
     }, 0);
-    this.router.timers.add(timer);
+    this.router.raw.timers.add(timer);
   }
 
   /*******************************

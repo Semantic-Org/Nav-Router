@@ -73,7 +73,7 @@ Two checks at the call site:
 A developer who logs `window.router` reads its own properties, so each one is chosen for that reader.
 
 - **At the top level:** what an app reads. `config`, `current`, `page`, `pending`, `error`, `user`, `root`, `routesByName`, `rootView`, `navigator`, `documentTitle` and the three callbacks.
-- **Under `router.raw`:** the router's bookkeeping, such as `raw.pendingRenders` and `raw.View`. It is one object, so the log shows it as one line.
+- **Under `router.raw`:** the router's bookkeeping. `View`, `leaves`, `loads`, `timers`, `listeners`, `initialAbort` and `pendingRenders`, and while they are set `mountView`, `mountPage`, `failing` and `hydrating`. It is one object, so the log shows it as one line.
 
 A new field goes under `raw` unless an app would read it.
 

@@ -340,7 +340,7 @@ export class ReactiveRouter extends Router {
 
   // a data() below that called parent() runs again, on the page, on its way there or kept by a cache
   wakeBelow(route) {
-    const routes = new Set([...this.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
+    const routes = new Set([...this.raw.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
     const runs = [...routes].flatMap(({ runs }) => [...(runs ?? [])]);
     each([...runs, ...this.pendingRuns], (run) => {
       if (run.usesParentData && run.route !== route && inArray(route, run.route.ancestors)) {
@@ -713,7 +713,7 @@ export class ReactiveRouter extends Router {
       return;
     }
     const isChanged = this.setRouteData(activeRoute, data);
-    Object.assign(this.loads.get(route) ?? {}, this.createLoad(this.page, activeRoute.data));
+    Object.assign(this.raw.loads.get(route) ?? {}, this.createLoad(this.page, activeRoute.data));
     if (isChanged) {
       await this.updatePage(route);
     }

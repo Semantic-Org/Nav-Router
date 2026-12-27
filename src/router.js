@@ -146,8 +146,23 @@ export class Router {
     this.onChange = this.config.onChange;
     this.onError = this.config.onError;
 
+    // bookkeeping, kept in one object so that a logged router shows what an app reads
+    this.raw = {
+      // the kind of view this router renders with: its class's, or the one a server sets for a request
+      View: new.target.View,
+      // the routes with no routes below them, which a url is matched against
+      leaves: [],
+      // what each route last loaded that reached the page: its data, and the params, query, user and url it was for
+      loads: new Map(),
+      timers: new Set(),
+      listeners: new Set(),
+      // aborts the first navigation, which the platform fires no event for
+      initialAbort: null,
+      // the resolvers of the navigations that wait for a render
+      pendingRenders: [],
+    };
+
     this.routesByName = new Map();
-    this.leaves = [];
     this.root = new Route({ ...routeOptions, isSection: true }, null, this);
     this.documentTitle = null;
 
@@ -156,19 +171,6 @@ export class Router {
     this.pending = null;
     this.error = null;
 
-    // what each route last loaded that reached the page: its data, and the params, query, user and url it was for
-    this.loads = new Map();
-    this.timers = new Set();
-    this.listeners = new Set();
-    this.initialAbort = null;
-
-    // bookkeeping, kept in one object so that a logged router shows what an app reads
-    this.raw = {
-      // the kind of view this router renders with: its class's, or the one a server sets for a request
-      View: new.target.View,
-      // the resolvers of the navigations that wait for a render
-      pendingRenders: [],
-    };
     // a view of the router's kind with no component. a view with no layout above it fills its default slot
     this.rootView = this.raw.View ? new this.raw.View({ router: this, view: null, placement: {} }) : null;
 
@@ -214,9 +216,9 @@ export class Router {
       ?? (this.config.base || '/');
 
     const matched = this.match(initialUrl);
-    this.initialAbort?.abort();
+    this.raw.initialAbort?.abort();
     const controller = new AbortController();
-    this.initialAbort = controller;
+    this.raw.initialAbort = controller;
     // the one navigation the platform fires no event for: the same entering flow, a stand-in event
     const event = {
       initial: true,
@@ -290,8 +292,8 @@ export class Router {
     if (this.config.attachGlobal && globalThis[this.config.attachGlobal] === this) {
       delete globalThis[this.config.attachGlobal];
     }
-    this.initialAbort?.abort();
-    this.initialAbort = null;
+    this.raw.initialAbort?.abort();
+    this.raw.initialAbort = null;
 
     this.clearTimers();
 
@@ -340,7 +342,7 @@ export class Router {
     let bestParams = null;
     let bestScores = null;
 
-    each(this.leaves, (leaf) => {
+    each(this.raw.leaves, (leaf) => {
       const candidate = this.matchLeaf(leaf, urlSegments);
       if (candidate && (!bestLeaf || this.compareScores(candidate.scores, bestScores) > 0)) {
         bestLeaf = leaf;
@@ -721,7 +723,7 @@ export class Router {
 
   // what a route and those below it loaded no longer stands
   forget(route) {
-    this.loads.delete(route);
+    this.raw.loads.delete(route);
     nextLoads.get(this)?.delete(route);
     each(route.children, (child) => this.forget(child));
   }
@@ -748,10 +750,10 @@ export class Router {
     // a redirect that still waits is for a page they have left again
     this.clearTimers();
     // the initial load is the one navigation the platform holds no signal for
-    this.initialAbort?.abort();
-    this.initialAbort = null;
-    this.hydrating?.clear?.();
-    delete this.hydrating;
+    this.raw.initialAbort?.abort();
+    this.raw.initialAbort = null;
+    this.raw.hydrating?.clear?.();
+    delete this.raw.hydrating;
     this.setPending(matched, event.navigationType, event.signal);
     this.notify();
   }
@@ -759,7 +761,7 @@ export class Router {
   // safari 26.2 and 26.3 never abort event.signal when a newer navigation starts (webkit 301883),
   // so also check that this navigation is still the latest
   isAborted(signal) {
-    return signal?.aborted || Boolean(signal && (this.pending?.signal ?? this.initialAbort?.signal) !== signal);
+    return signal?.aborted || Boolean(signal && (this.pending?.signal ?? this.raw.initialAbort?.signal) !== signal);
   }
 
   // the platform runs one navigation at a time, so pending is one match
@@ -798,14 +800,14 @@ export class Router {
   }
 
   clearTimers() {
-    each(this.timers, (timer) => clearTimeout(timer));
-    this.timers.clear();
+    each(this.raw.timers, (timer) => clearTimeout(timer));
+    this.raw.timers.clear();
   }
 
   settled(event) {
     // it landed on a page that sends them on, and that navigation is about to begin. so this one ends as one that was
     // overtaken: nothing is loaded again for it, and a loading view stays up
-    if (this.timers.size) {
+    if (this.raw.timers.size) {
       this.failed();
       return;
     }
@@ -814,7 +816,7 @@ export class Router {
     this.error = null;
     this.notify();
     // invalidate() came while the page was on its way
-    if (pending && this.page?.activeRoutes.some(({ route }) => !this.loads.has(route))) {
+    if (pending && this.page?.activeRoutes.some(({ route }) => !this.raw.loads.has(route))) {
       this.navigator.reload();
     }
     this.checkUser(pending);
@@ -1010,7 +1012,7 @@ export class Router {
     const { loadingDelay, loadingMin } = event.initial ? {} : this.config;
     let stay = null;
 
-    if (!active.settled && !this.hydrating) {
+    if (!active.settled && !this.raw.hydrating) {
       await Promise.race([
         active.ready.catch(noop),
         // where nothing was held, the clock starts when the guards have let somebody in, and the page on screen stays
@@ -1106,8 +1108,8 @@ export class Router {
   }
 
   evaluateData(route, fn, context, { changed } = {}) {
-    if (this.hydrating && Object.hasOwn(this.hydrating.data, route.id)) {
-      return this.hydrating.data[route.id];
+    if (this.raw.hydrating && Object.hasOwn(this.raw.hydrating.data, route.id)) {
+      return this.raw.hydrating.data[route.id];
     }
     return this.evaluateHook(route, fn, context, { kind: 'data', changed });
   }
@@ -1215,7 +1217,7 @@ export class Router {
   async loadRoutes(routes, matched, { signal, previous }) {
     const activeRoutes = [];
     const views = [];
-    const loads = new Map(this.loads);
+    const loads = new Map(this.raw.loads);
     nextLoads.set(this, loads);
     const loading = [];
     const chunks = [];
@@ -1421,7 +1423,7 @@ export class Router {
     const { key } = this.getEntrySnapshot();
     const previous = this.page;
     const { activeRoutes } = resolved;
-    this.loads = nextLoads.get(this) ?? this.loads;
+    this.raw.loads = nextLoads.get(this) ?? this.raw.loads;
     const titles = this.getTitles(activeRoutes);
     // the page's write, its settle and its render are one moment to anything watching
     await this.renderPage(() => {
@@ -1442,7 +1444,7 @@ export class Router {
         key,
         user: this.user,
       };
-      this.hydrating?.adopt(activeRoutes);
+      this.raw.hydrating?.adopt(activeRoutes);
       if (this.navigator.transition?.reset && resolved.status !== 'error') {
         this.navigator.transition.page = this.page;
       }
@@ -1503,7 +1505,7 @@ export class Router {
 
     // a route that refused, was not found or failed asks again at the next visit
     each(page.unresolvedRoutes, ({ route }) => {
-      this.loads.delete(route);
+      this.raw.loads.delete(route);
     });
     each([...before].reverse(), (route) => {
       if (!inArray(route, after)) {
@@ -1581,10 +1583,10 @@ export class Router {
   }
 
   clearMountView() {
-    if (this.mountView) {
-      this.destroyView({ viewInstance: this.mountView });
-      this.mountView = null;
-      this.mountPage = null;
+    if (this.raw.mountView) {
+      this.destroyView({ viewInstance: this.raw.mountView });
+      this.raw.mountView = null;
+      this.raw.mountPage = null;
     }
   }
 
@@ -1598,12 +1600,12 @@ export class Router {
     }
     // a page with no route active, refused or failed at the root or loading on a cold boot, shows
     // its view at the mount
-    if (leaf || this.mountPage?.view !== page.view) {
+    if (leaf || this.raw.mountPage?.view !== page.view) {
       this.clearMountView();
     }
-    if (!leaf && page.view && !this.mountView) {
-      this.mountPage = page;
-      this.mountView = this.createView({
+    if (!leaf && page.view && !this.raw.mountView) {
+      this.raw.mountPage = page;
+      this.raw.mountView = this.createView({
         view: page.view,
         placement: { parent: null, slot: undefined },
         context: this.root.viewContext(page),
@@ -1616,7 +1618,7 @@ export class Router {
   // returns null when a newer navigation took over while it rendered
   async renderPage(setPage, event = null) {
     // an error view still on its way belongs to the page this one replaces
-    delete this.failing;
+    delete this.raw.failing;
     let page;
     const rendered = this.whenRendered();
     await this.batch(() => {
@@ -1630,8 +1632,8 @@ export class Router {
       await rendered;
     }
     // a framework renders at the end of batch, so a view that threw there queues its error view for right after
-    while (this.failing) {
-      await this.failing;
+    while (this.raw.failing) {
+      await this.raw.failing;
     }
     const isStale = () => this.isAborted(event?.signal) || (page.status !== 'loading' && this.page !== page);
     if (isStale()) {
@@ -1754,13 +1756,13 @@ export class Router {
     if (!this.getStatusView(failed.route, 'error')) {
       return;
     }
-    const tracked = Promise.all([this.failing, this.resolveStatusView(failed.route, 'error')])
+    const tracked = Promise.all([this.raw.failing, this.resolveStatusView(failed.route, 'error')])
       .then(
         ([, view]) =>
           view && !failed.isDestroyed && this.batch(() => {
             const rendered = failed.route.rendered;
             const key = rendered?.view === failed ? 'view' : (rendered?.layout === failed ? 'layout' : null);
-            if (failed.isDestroyed || (!key && this.mountView !== failed)) {
+            if (failed.isDestroyed || (!key && this.raw.mountView !== failed)) {
               return;
             }
             this.destroyView({ viewInstance: failed });
@@ -1779,24 +1781,24 @@ export class Router {
               rendered[key] = replacement;
             }
             else {
-              this.mountView = replacement;
+              this.raw.mountView = replacement;
             }
           }),
         (cause) => this.onError(cause, failed.context),
       )
       .finally(() => {
-        if (this.failing === tracked) {
-          delete this.failing;
+        if (this.raw.failing === tracked) {
+          delete this.raw.failing;
         }
       });
-    this.failing = tracked;
+    this.raw.failing = tracked;
   }
 
   subscribe(listener) {
     if (isFunction(listener)) {
-      this.listeners.add(listener);
+      this.raw.listeners.add(listener);
     }
-    return () => this.listeners.delete(listener);
+    return () => this.raw.listeners.delete(listener);
   }
 
   // a listener that throws goes to onError and stops nothing: not the next listener, the page or the navigation
@@ -1811,7 +1813,7 @@ export class Router {
     };
     tell(this.onChange);
     // not each(), which stops at a false return
-    for (const listener of this.listeners) {
+    for (const listener of this.raw.listeners) {
       tell(listener);
     }
   }

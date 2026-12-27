@@ -264,7 +264,7 @@ export const install = () => {
     // safari keeps a picture of what is on screen as an entry is left, and shows it at the next swipe there. so a dialog
     // that has just closed gets a few frames to go
     const timer = setTimeout(() => {
-      this.timers.delete(timer);
+      this.raw.timers.delete(timer);
       const { navigator } = this;
       const info = { [stayKey]: this };
       // the platform's focus reset came with the navigation
@@ -276,7 +276,7 @@ export const install = () => {
         navigator.navigate(url, { history: 'replace', info });
       }
     }, isSafari() ? 50 : 0);
-    this.timers.add(timer);
+    this.raw.timers.add(timer);
   };
 
   // the page they said yes to can send them on. nobody asks the same thing twice, and whoever hasn't asked still does
