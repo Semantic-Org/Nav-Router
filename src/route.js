@@ -1,4 +1,4 @@
-import { each, extend, inArray, isArray, isPlainObject, isString } from './internal-helpers/utils.js';
+import { each, extend, inArray, isArray, isPlainObject, isString, toDuration } from './internal-helpers/utils.js';
 
 import { IS_ROUTE } from './internal-helpers/identity.js';
 
@@ -65,6 +65,12 @@ export class Route {
       query: { ...defaults.query, ...routeOptions.query },
       slots: { ...defaults.slots, ...routeOptions.slots },
     });
+
+    // '30m' keeps what the route loaded for that long
+    if (isString(this.cache)) {
+      const duration = toDuration(this.cache);
+      this.cache = ({ previous }) => Date.now() - previous.at < duration;
+    }
 
     this.path = this.normalizePath(routeOptions.path, parent);
     this.assertPathPrefix(this.path, parent);

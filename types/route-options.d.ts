@@ -729,7 +729,7 @@ interface Hooks<Read extends Reads, Tree> {
   onUpdated: (context: Contexts<Read>['lifecycle']) => void;
   // the page ahead is another route's, or none when the router stops, so nothing of this route's is promised
   onDestroyed: (context: Contexts<AnyReads>['lifecycle']) => void;
-  cache: boolean | ((context: Contexts<Read>['cache']) => boolean);
+  cache: boolean | string | ((context: Contexts<Read>['cache']) => boolean);
 }
 
 /**
@@ -890,12 +890,13 @@ export interface RouteOptions extends RouteExtensions<ViewContext> {
   /**
    * Whether what the route loaded may be used again without calling `data`. Left out, it is kept
    * while the route stays on the page and nothing its `data` reads has changed. `true` keeps it
-   * across Back, Forward and a later visit too, `false` never, and a function decides each time.
+   * across Back, Forward and a later visit too, a duration such as `'30m'` for that long, `false`
+   * never, and a function decides each time.
    * The routes below take it from the nearest route above that says.
    *
    * @see {@link https://navrouter.dev/guides/loading-data/#keeping-data-longer Keeping data longer}
    */
-  cache?: boolean | ((context: CacheContext) => boolean);
+  cache?: boolean | string | ((context: CacheContext) => boolean);
   /**
    * Called after the route enters the page and its views are mounted.
    *

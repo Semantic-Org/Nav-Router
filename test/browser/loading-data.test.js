@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { closeApp, openApp, shown } from './helpers/app.js';
@@ -47,5 +47,43 @@ describe('data() that throws', () => {
     await userEvent.click(page.getByRole('link', { name: 'Members' }));
     await expect.poll(shown).toBe('Sales Members Ada, Grace');
     expect(errors).toHaveLength(1);
+  });
+});
+
+describe("cache: '30m'", () => {
+  let router;
+  let loads;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    loads = 0;
+    router = await openApp('/reports', {
+      routes: {
+        home: { path: '/', view: () => 'Home' },
+        reports: {
+          path: '/reports',
+          cache: '30m',
+          data: () => ({ count: ++loads }),
+          view: ({ data }) => `Load ${data.count}`,
+        },
+      },
+    });
+    await router.navigate('/');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the same data to a visit within 30 minutes', async () => {
+    vi.advanceTimersByTime(29 * 60_000);
+    await router.navigate('/reports');
+    expect(shown()).toBe('Load 1');
+  });
+
+  it('loads again for a visit after 30 minutes', async () => {
+    vi.advanceTimersByTime(31 * 60_000);
+    await router.navigate('/reports');
+    expect(shown()).toBe('Load 2');
   });
 });
