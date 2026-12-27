@@ -205,7 +205,7 @@ export class ReactiveRouter extends Router {
   }
 
   batch(fn) {
-    return fn();
+    return super.batch(fn);
   }
 
   // { get(key), set(key, value), peek(key) }: a cell per key, made on first touch. a provider with a

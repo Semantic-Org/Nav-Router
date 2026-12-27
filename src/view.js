@@ -1,8 +1,8 @@
 import { isArray, isFunction, isNumber, isString } from './internal-helpers/utils.js';
 
 // the contract between core and a kind of view. core calls create, update and destroy, and on a layout
-// fillSlot and emptySlot. a kind calls errored when the view threw. View renders nothing: a kind extends
-// it and writes these methods for its framework
+// fillSlot and emptySlot. a kind calls rendered, destroyed and errored, and router.rendered() after each
+// render. View renders nothing: a kind extends it and writes these methods for its framework
 export class View {
   constructor({ router, view, placement }) {
     this.router = router;
@@ -46,6 +46,26 @@ export class View {
           Called by a Kind
   *******************************/
 
+  // how many places the view is rendered in: undefined before the first, 0 after the last was destroyed.
+  // a layout can render a slot in more than one place, or move it
+  renders;
+
+  get isRendered() {
+    return this.renders > 0;
+  }
+
+  // the framework rendered the view
+  rendered() {
+    this.renders = (this.renders ?? 0) + 1;
+  }
+
+  // the framework destroyed the view's component: because core destroyed the view, or because its layout
+  // stopped rendering it, and then it can be rendered again
+  destroyed() {
+    this.renders = Math.max(0, (this.renders ?? 0) - 1);
+    this.router.viewDestroyed(this);
+  }
+
   // the view threw. calls onError once, and creates the nearest error view in place of a page or a layout
   // the view stays until the error view replaces it, or the next page creates it again
   errored(error) {
@@ -81,7 +101,8 @@ export class View {
 
 // the view for an app with no framework: a function of its context returning markup or a node, or an
 // array of either. a layout writes <slot> where the views below it go, and the router's top view has the
-// element at `mount` as its default slot
+// element at `mount` as its default slot. no framework is between it and the document, so it calls
+// rendered and destroyed itself, as soon as its nodes are inserted and when it is destroyed
 export class DomView extends View {
   // creates the view's nodes. its layout inserts them when the view fills a slot
   create({ view, context }) {
@@ -122,6 +143,14 @@ export class DomView extends View {
       }
     }
     return next;
+  }
+
+  // no framework has a component to destroy first, so destroyed is called at once, and the view's layout
+  // removes its nodes
+  destroy() {
+    if (this.isRendered) {
+      this.destroyed();
+    }
   }
 
   /*******************************
@@ -181,6 +210,7 @@ export class DomView extends View {
         }
       }
     }
+    view.rendered();
   }
 
   // on a layout, or on the router's top view: removes a view's nodes and anchors, and puts the fallback

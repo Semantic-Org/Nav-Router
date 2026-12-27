@@ -56,11 +56,21 @@ export class Router {
   // and so no view
   static View = globalThis.document ? DomView : null;
 
-  // writes that belong together, one moment to anything watching: the page's write, its settle
-  // and its render. nothing here, where nothing watches. a reactive router holds its notifications
-  // to the end, and a renderer with its own schedule commits the page once
+  // groups every call core makes for one page: the page's write, its routes' settle and its views. an
+  // integration overrides it so its framework renders once, and calls rendered() after each render.
+  // plain DOM renders as each call is made, so the page has rendered when fn returns
   batch(fn) {
-    return fn();
+    const result = fn();
+    this.rendered();
+    return result;
+  }
+
+  // called by a view kind after each render. a view that is kept does not call its own rendered() again,
+  // so a navigation waits for this call
+  rendered() {
+    for (const resolve of this.pendingRenders.splice(0)) {
+      resolve();
+    }
   }
 
   // a no-op without reactivity
@@ -155,6 +165,8 @@ export class Router {
     // a view of the router's kind with no component. a view with no layout above it fills its default slot
     const { View } = new.target;
     this.top = View ? new View({ router: this, view: null, placement: {} }) : null;
+    // the resolvers of the navigations that wait for a render
+    this.pendingRenders = [];
 
     this.navigator = new Navigator(this);
   }
@@ -1592,19 +1604,21 @@ export class Router {
     }
   }
 
-  // every page goes on screen through here. the write, its views and notify are one batch, so all
-  // readers have rendered before onRender and scroll restore. awaited for renderers that commit later
+  // every page goes on screen through here. the write, its views and notify are one batch. batch
+  // returning does not mean the page has rendered, so onRender and scroll restore wait for rendered()
   // returns null when a newer navigation took over mid-commit
   async commitPage(write, event = null) {
     // an error view still on its way belongs to the page this one replaces
     delete this.failing;
     let page;
+    const rendered = this.whenRendered();
     await this.batch(() => {
       page = write();
       const rendering = this.renderPage(page, event);
       this.notify();
       return rendering;
     });
+    await rendered;
     // a framework renders at the end of batch, so a view that threw there queues its error view for right after
     while (this.failing) {
       await this.failing;
@@ -1627,6 +1641,14 @@ export class Router {
       this.navigator.restoreScroll(this.navigator.entry);
     }
     return page;
+  }
+
+  // resolves at the next render. before the top view was rendered for the first time that is its first
+  // render. after the top view was destroyed nothing can render a page, so it resolves at once
+  whenRendered() {
+    return this.top?.renders === 0
+      ? Promise.resolve()
+      : new Promise((resolve) => this.pendingRenders.push(resolve));
   }
 
   /*******************************
@@ -1677,11 +1699,29 @@ export class Router {
     return rendered.update(context) ?? rendered;
   }
 
-  // ended marks a view that core destroyed
+  // ended marks a view that core destroyed. one that was rendered stays in its slot until it calls
+  // destroyed(): a framework runs a component's cleanup after destroy() returns, and the cleanup has to
+  // run while the component is inside its layout. one that was never rendered is removed at once
   destroyView({ rendered }) {
+    const { isRendered } = rendered;
     rendered.ended = true;
     rendered.destroy();
-    rendered.layout?.emptySlot(rendered.slot, rendered);
+    if (!isRendered) {
+      rendered.layout?.emptySlot(rendered.slot, rendered);
+    }
+  }
+
+  // called by a view when its component was destroyed
+  viewDestroyed(view) {
+    if (view === this.top) {
+      // nothing renders the top view now, so a navigation that waits for a render stops waiting
+      if (!view.isRendered) {
+        this.rendered();
+      }
+    }
+    else if (view.ended && !view.isRendered) {
+      view.layout?.emptySlot(view.slot, view);
+    }
   }
 
   // a view with no layout above it fills a slot of the router, which is its top view's
