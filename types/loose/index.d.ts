@@ -288,7 +288,7 @@ export class Router<Routes = any> {
   onError: NonNullable<RouterSettings['onError']>;
   root: Route;
   View: typeof View | null;
-  top: View | null;
+  rootView: View | null;
   navigator: Navigator;
   current: (Match & { entry: unknown; key: string | null; id: string | null; state: unknown }) | null;
   page: Page | null;
@@ -359,7 +359,7 @@ export class Navigator {
 export function createNavigator(router: Router): Navigator;
 
 export class View {
-  static remade: boolean;
+  static updatesInPlace: boolean;
   constructor(options: { router: Router; view: unknown; placement: { parent: View | null; slot: string | undefined } });
   router: Router;
   view: unknown;

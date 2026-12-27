@@ -23,7 +23,7 @@ const SLOT_TAG = /<slot\b((?:[^>"']|"[^"]*"|'[^']*')*?)(?:\/>|>([\s\S]*?)<\/slot
 const SLOT_NAME = /(?:^|\s)name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'/]+))/i;
 
 export class ServerDomView extends View {
-  static remade = true;
+  static updatesInPlace = false;
 
   // the views in each slot, by slot name
   fills = {};
@@ -48,8 +48,8 @@ export class ServerDomView extends View {
   }
 
   toHtml() {
-    // the router's top view has no markup of its own, so its html is that of the views in its default slot
-    if (this === this.router.top) {
+    // the router's root view has no markup of its own, so its html is that of the views in its default slot
+    if (this === this.router.rootView) {
       return (this.fills.default ?? []).map((child) => child.toHtml()).join('');
     }
     return this.raw.replace(SLOT_TAG, (_, attrs = '', fallback = '') => {
@@ -96,11 +96,11 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
     return status === 'loading' ? null : baseGetStatusView.call(this, route, status);
   };
   clearLifecycleHooks(router.root);
-  // the kind of view for this request, and a top view of that kind
+  // the kind of view for this request, and a root view of that kind
   const ViewClass = CustomView ?? (!router.View ? ServerDomView : null);
   if (ViewClass) {
     router.View = ViewClass;
-    router.top = new ViewClass({ router, view: null, placement: {} });
+    router.rootView = new ViewClass({ router, view: null, placement: {} });
   }
   return () => redirectedTo ?? (router.page?.status === 'redirect' ? router.page.redirect : null);
 };
@@ -153,7 +153,7 @@ export const resolvePage = (url, createApp, { View: CustomView, prepare, render 
       const renderHtml = () =>
         render
           ? render(router)
-          : (router.top instanceof ServerDomView ? router.top.toHtml() : '');
+          : (router.rootView instanceof ServerDomView ? router.rootView.toHtml() : '');
       let html = '';
       let renderFailed = false;
       try {

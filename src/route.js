@@ -224,7 +224,7 @@ export class Route {
     const { rendered } = this;
     if (page.activeRoutes.at(-1)?.route === this) {
       if (rendered.view && rendered.page?.view !== page.view) {
-        this.router.destroyView({ rendered: rendered.view });
+        this.router.destroyView({ viewInstance: rendered.view });
         rendered.view = undefined;
       }
       rendered.view = this.createOrUpdateView({
@@ -235,7 +235,7 @@ export class Route {
       });
     }
     else if (rendered.view) {
-      this.router.destroyView({ rendered: rendered.view });
+      this.router.destroyView({ viewInstance: rendered.view });
       rendered.view = undefined;
     }
     rendered.page = page;
@@ -269,12 +269,12 @@ export class Route {
   createOrUpdateView({ prior, view, placement, context }) {
     if (!view) {
       if (prior) {
-        this.router.destroyView({ rendered: prior });
+        this.router.destroyView({ viewInstance: prior });
       }
       return undefined;
     }
     return prior
-      ? this.router.updateView({ rendered: prior, view, placement, context: context() })
+      ? this.router.updateView({ viewInstance: prior, view, placement, context: context() })
       : this.router.createView({ view, placement, context: context() });
   }
 
@@ -285,9 +285,9 @@ export class Route {
       return;
     }
     const { layout, slots, view } = this.rendered;
-    each([view, ...Object.values(slots), keepLayout ? null : layout], (rendered) => {
-      if (rendered) {
-        this.router.destroyView({ rendered });
+    each([view, ...Object.values(slots), keepLayout ? null : layout], (viewInstance) => {
+      if (viewInstance) {
+        this.router.destroyView({ viewInstance });
       }
     });
     extend(this.rendered, { page: null, slots: {}, view: undefined, layout: keepLayout ? layout : undefined });

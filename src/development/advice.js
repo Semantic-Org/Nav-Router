@@ -221,18 +221,18 @@ const watchMarkup = (view, route) => (context) => {
 
 Router.prototype.createView = function(options) {
   const { view, placement, context } = options;
-  const { top } = this;
+  const { rootView } = this;
   // the two kinds that take a string, the second on a server
-  const takesString = isFunction(view) && top && (top instanceof DomView || 'raw' in top);
+  const takesString = isFunction(view) && rootView && (rootView instanceof DomView || 'raw' in rootView);
   try {
-    const created = createView.call(this, {
+    const viewInstance = createView.call(this, {
       ...options,
       view: takesString ? watchMarkup(view, placement.route ?? context.route ?? this.root) : view,
     });
-    if (created) {
-      created.view = view;
+    if (viewInstance) {
+      viewInstance.view = view;
     }
-    return created;
+    return viewInstance;
   }
   catch (error) {
     if (!globalThis.document && error instanceof ReferenceError) {

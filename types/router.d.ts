@@ -497,11 +497,11 @@ export class Router<Routes = AnyRoutes> {
   /** The kind of view this router renders with: its class's `View`, or the one a server set for a request. */
   View: typeof View | null;
   /**
-   * The top view: a view of the router's kind with no component of its own. A view with no layout
+   * The root view: a view of the router's kind with no component of its own. A view with no layout
    * above it fills its `default` slot. Plain DOM has the element at `mount` there, and an
    * integration renders it at `mount` or in its `RouterView`.
    */
-  top: View | null;
+  rootView: View | null;
   /** The router's connection to the browser's Navigation API. */
   navigator: Navigator;
   /** The committed URL's match. Moves ahead of `page` while slow data loads. */
@@ -590,7 +590,7 @@ export class Router<Routes = AnyRoutes> {
    */
   rendered(): void;
   /**
-   * Adds a view with no layout above it to a slot of the top view.
+   * Adds a view with no layout above it to a slot of the root view.
    *
    * @param name - The slot's name. The page's slot is `'default'`
    * @param view - The view that fills it
@@ -599,7 +599,7 @@ export class Router<Routes = AnyRoutes> {
    */
   fillSlot(name: string, view: View): void;
   /**
-   * Removes a view from a slot of the top view.
+   * Removes a view from a slot of the root view.
    *
    * @param name - The slot's name
    * @param view - The view to remove

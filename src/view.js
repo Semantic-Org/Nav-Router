@@ -4,12 +4,12 @@ import { isArray, isFunction, isNumber, isString } from './internal-helpers/util
 // fillSlot and emptySlot. a kind calls rendered, destroyed and errored, and router.rendered() after each
 // render. View renders nothing: a kind extends it and writes these methods for its framework
 export class View {
-  // true for a kind that cannot be updated in place, so an update creates it again
-  static remade = false;
+  // false for a kind that cannot be updated in place, so an update creates it again
+  static updatesInPlace = true;
 
   constructor({ router, view, placement }) {
     this.router = router;
-    // the app's component, or its function for plain DOM. the router's top view has none
+    // the app's component, or its function for plain DOM. the router's root view has none
     this.view = view;
     this.placement = placement;
     // the layout view above it, and the name of the slot it fills
@@ -66,7 +66,7 @@ export class View {
   // stopped rendering it, and then it can be rendered again
   destroyed() {
     this.renders = Math.max(0, (this.renders ?? 0) - 1);
-    this.router.viewDestroyed(this);
+    this.router.onViewDestroyed(this);
   }
 
   // the view threw. calls onError once, and creates the nearest error view in place of a page or a layout
@@ -75,7 +75,7 @@ export class View {
     if (!this.failed) {
       this.failed = true;
       this.router.onError(error, this.context);
-      if (!this.ended && this.slot === 'default' && !['error', 'loading'].includes(this.context?.page?.status)) {
+      if (!this.isDestroyed && this.slot === 'default' && !['error', 'loading'].includes(this.context?.page?.status)) {
         this.router.showErrorView(this, error);
       }
     }
@@ -103,12 +103,12 @@ export class View {
 }
 
 // the view for an app with no framework: a function of its context returning markup or a node, or an
-// array of either. a layout writes <slot> where the views below it go, and the router's top view has the
+// array of either. a layout writes <slot> where the views below it go, and the router's root view has the
 // element at `mount` as its default slot. nothing is created ahead of a slot: a view renders when its
 // layout fills the slot with it. no framework is between it and the document, so it calls rendered,
 // destroyed and errored itself
 export class DomView extends View {
-  static remade = true;
+  static updatesInPlace = false;
 
   // calls the view's function with its context, and inserts what it returns in target, before the anchor
   render(target, anchor) {
@@ -135,7 +135,7 @@ export class DomView extends View {
     const active = document.activeElement;
     const focused = this.nodes.some((node) => node.contains(active)) ? active : null;
     const selection = focused?.selectionStart != null && [focused.selectionStart, focused.selectionEnd];
-    router.destroyView({ rendered: this });
+    router.destroyView({ viewInstance: this });
     const next = router.createView({ view, placement, context });
     const again = focused?.id && document.getElementById(focused.id);
     if (again) {
@@ -167,47 +167,47 @@ export class DomView extends View {
     return layout ?? this.router;
   }
 
-  // on a layout, or on the router's top view: renders a view where the slot is, between two anchors that
+  // on a layout, or on the router's root view: renders a view where the slot is, between two anchors that
   // bound the view's nodes. a <slot>'s own children are its fallback, removed while a view fills it
   fillSlot(name, view) {
     const { mount } = this.router.config;
-    const atMount = this === this.router.top && name === 'default';
+    const isAtMount = this === this.router.rootView && name === 'default';
     // `mount: false` leaves plain DOM nowhere to render
-    if (atMount && mount === false) {
+    if (isAtMount && mount === false) {
       return;
     }
-    const target = atMount ? (isString(mount) ? document.querySelector(mount) : mount) : this.findSlotElement(name);
+    const target = isAtMount ? (isString(mount) ? document.querySelector(mount) : mount) : this.findSlotElement(name);
     if (!target) {
       throw new Error(
-        atMount
+        isAtMount
           ? `view: nothing on the page matches the mount '${mount}'`
           : `view: no layout above has a slot${name === 'default' ? '' : ` named '${name}'`}`,
       );
     }
     // a server rendered the page: what is in the slot is the view's, and hydrate() kept the slot's fallback
-    const hydrating = this.router.hydrating?.dom;
+    const isHydrating = this.router.hydrating?.dom;
     // the element whose shadow root has the <slot> takes the views of all its slots as children
-    const inShadow = !atMount && target.localName !== 'slot';
+    const isInShadow = !isAtMount && target.localName !== 'slot';
     view.target = target;
     try {
       if (target.localName === 'slot') {
-        view.fallback = hydrating ? (target._fb ?? []) : [...target.childNodes];
+        view.fallback = isHydrating ? (target._fb ?? []) : [...target.childNodes];
         delete target._fb;
-        if (!hydrating) {
+        if (!isHydrating) {
           target.replaceChildren();
         }
       }
       // anchors are empty text nodes, which take no space and serialize to nothing
       // in a shadow host they are comments, since any text fills the default slot and hides its fallback
-      const makeAnchor = () => inShadow ? document.createComment('') : document.createTextNode('');
-      view.startAnchor = target.insertBefore(makeAnchor(), !hydrating && view.parent ? null : target.firstChild);
+      const makeAnchor = () => isInShadow ? document.createComment('') : document.createTextNode('');
+      view.startAnchor = target.insertBefore(makeAnchor(), !isHydrating && view.parent ? null : target.firstChild);
       view.endAnchor = makeAnchor();
-      hydrating ? target.append(view.endAnchor) : view.startAnchor.after(view.endAnchor);
-      if (!hydrating) {
+      isHydrating ? target.append(view.endAnchor) : view.startAnchor.after(view.endAnchor);
+      if (!isHydrating) {
         view.render(target, view.endAnchor);
       }
       // a shadow host projects its children by their slot attribute, so the view's elements carry it
-      if (inShadow) {
+      if (isInShadow) {
         for (const node of view.nodes) {
           if (node.nodeType === Node.ELEMENT_NODE) {
             name === 'default' ? node.removeAttribute('slot') : node.setAttribute('slot', name);
@@ -224,7 +224,7 @@ export class DomView extends View {
     view.rendered();
   }
 
-  // on a layout, or on the router's top view: removes a view's nodes and anchors, and puts the fallback
+  // on a layout, or on the router's root view: removes a view's nodes and anchors, and puts the fallback
   // back in the <slot>
   emptySlot(name, view) {
     for (const node of [...view.nodes, view.startAnchor, view.endAnchor]) {
@@ -243,8 +243,8 @@ export class DomView extends View {
     for (const node of this.nodes) {
       // asked for only where a layout has elements, since a server has no CSS
       const selector = name === 'default' ? 'slot:not([name])' : `slot[name="${CSS.escape(name)}"]`;
-      const inShadow = !!node.shadowRoot?.querySelector(selector);
-      const found = inShadow || node.matches?.(selector) ? node : node.querySelector?.(selector);
+      const isInShadow = !!node.shadowRoot?.querySelector(selector);
+      const found = isInShadow || node.matches?.(selector) ? node : node.querySelector?.(selector);
       if (found) {
         return found;
       }

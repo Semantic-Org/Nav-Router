@@ -45,7 +45,7 @@ export class View {
 
   /** The router the view belongs to. */
   router: Router<any>;
-  /** The view as its route gave it: a component, a function, markup or a node. The router's top view has none. */
+  /** The view as its route gave it: a component, a function, markup or a node. The router's root view has none. */
   view: unknown;
   /** Where the view goes. */
   placement: Placement;
@@ -70,10 +70,10 @@ export class View {
   */
 
   /**
-   * An extension point: `true` for a kind that cannot be updated in place, so an update creates it
+   * An extension point: `false` for a kind that cannot be updated in place, so an update creates it
    * again. The router updates such a view only when it has to, and any other on every navigation.
    */
-  static remade: boolean;
+  static updatesInPlace: boolean;
   /**
    * An extension point: creates the view. Nothing is in a slot yet.
    *
