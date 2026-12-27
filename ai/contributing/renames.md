@@ -1,6 +1,6 @@
 ---
 title: Renames
-description: Names that were changed in this repo, what replaced each and why, so the next name is chosen the same way. Local to nav-router. The general lessons are in legibility-lessons.md.
+description: The verbs this repo uses and what each is for, and the names that were changed here with the reason for each, so the next name is chosen the same way. Local to nav-router. The general lessons are in legibility-lessons.md.
 ---
 
 # Renames
@@ -20,6 +20,25 @@ Add a row when the maintainer asks for a rename or agrees to one, with the reaso
 | It threw | errored | `fail` |
 
 "Mount" is the act of attaching to an element, as in the `mount` option. Nothing in the lifecycle is mounted or unmounted.
+
+## Verbs
+
+Each verb has one job in `src/`. Use the one that fits before choosing another.
+
+| Verb | Used for | Examples |
+|---|---|---|
+| `is`, `has`, `can`, `should` | A boolean | `isRendered`, `hasSlotBelow`, `canGoBack`, `shouldIntercept` |
+| `get` | Returns a value from what the router already holds | `getData`, `getTitles`, `getStatusView` |
+| `set` | Assigns the router's own state | `setPending`, `setRouteData`, `setPage` |
+| `write` | Writes outside the router: the document or a reactive cell | `writeTitle`, `writeLive` |
+| `create`, `update`, `destroy` | The lifecycle: makes a thing, gives it new values, ends it | `createView`, `updateView`, `destroyView` |
+| `render` | Puts something on screen | `renderPage`, `renderView`, `renderSlots` |
+| `fill`, `empty` | A slot | `fillSlot`, `emptySlot` |
+| `find` | Searches for something that may not be there | `findLayout`, `findSlotElement` |
+| `resolve` | Turns a lazy, optional or async value into the final one | `resolveView`, `resolveStatusView`, `resolveIdentity` |
+| `evaluate` | Calls one of a route's hooks with its context | `evaluateData`, `evaluatePermission` |
+| A past participle | Something happened, and the level below calls this to report it | `intercepted`, `settled`, `entryChanged`, `routeAdded`, `rendered`, `destroyed` |
+| `on` | A callback run when something happened: the app's, a route's, or an event listener | `onRender`, `onRouteCreated`, `onNavigate` |
 
 ## 2026-12-27, the View Contract (#204)
 
