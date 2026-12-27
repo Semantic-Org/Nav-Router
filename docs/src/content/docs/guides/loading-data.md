@@ -1,7 +1,7 @@
 ---
 title: Loading data
 lede: Fetch data before a page renders and share records across nested layouts.
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 ## Page data
@@ -491,20 +491,34 @@ In Solid, Vue, Svelte, and Preact with signals, `data` functions track reactive 
 
 ### Keeping data longer
 
-Leaving a route discards its data by default. Set `cache: true` on [`createRouter()`](/api/router/#router), a section, or a route to reuse its latest load on return visits and Back navigation when inputs match. Child routes inherit that setting unless they override it with `cache: false` or a function.
-
-:::details[Time-based cache rules]
-Pass a function receiving `{ changed, changes, previous }` to apply custom expiration logic:
+Leaving a route discards its data by default. Set `cache` to a duration to reuse the latest load on return visits and Back navigation:
 
 ```js title="routes.js"
 {
   name: 'reports',
   path: '/reports',
-  cache: ({ previous }) => Date.now() - previous.at < 60_000,
+  cache: '30m',
   data: ({ signal }) => loadReports({ signal }),
 }
 ```
-:::
+
+After 30 minutes, the next visit loads the reports again. Use `cache: true` to keep them with no time limit. Either way, data only gets reused when its parameters, query keys, and `user` still match.
+
+Set `cache` on [`createRouter()`](/api/router/#router) or a section to cover every route inside it. A child route can set its own duration, or `cache: false` to opt out.
+
+For any other rule, pass a function. It receives the last load as `previous`:
+
+```js title="routes.js"
+{
+  name: 'report',
+  path: '/reports/:id',
+  // a published report no longer changes
+  cache: ({ previous }) => previous.data.report.isPublished,
+  async data({ params, signal }) {
+    return { report: await loadReport(params.id, { signal }) };
+  },
+}
+```
 
 ## Refreshing data after a mutation
 
