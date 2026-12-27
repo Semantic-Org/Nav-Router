@@ -1611,13 +1611,13 @@ export class Router {
   // every page goes on screen through here. the write, its views and notify are one batch. batch
   // returning does not mean the page has rendered, so onRender and scroll restore wait for rendered()
   // returns null when a newer navigation took over while it rendered
-  async renderPage(write, event = null) {
+  async renderPage(setPage, event = null) {
     // an error view still on its way belongs to the page this one replaces
     delete this.failing;
     let page;
     const rendered = this.whenRendered();
     await this.batch(() => {
-      page = write();
+      page = setPage();
       const rendering = this.renderView(page, event);
       this.notify();
       return rendering;

@@ -27,6 +27,7 @@ Add a row when the maintainer asks for a rename or agrees to one, with the reaso
 |---|---|---|
 | `router.commitPage(write, event)` | `router.renderPage(write, event)` | "Commit" means the URL is set, as in `beforeCommit`, `afterCommit` and `commitRoute`. This step renders the page, and the app's hook is `onRender` |
 | `router.renderPage(page, event)` | `router.renderView(page, event)` | It renders the page's own view, as `route.renderView(page)` does |
+| `write`, the function `renderPage` is given | `setPage` | It assigns `router.page`, and `write` read as a write to the document. `set` is the verb for the router's state, as in `setPending` |
 | `view.fail(error)` | `view.errored(error)` | It is called after the fact, as `rendered()` and `destroyed()` are |
 | `router.top` | `router.rootView` | `top` reads as a position, and is a scroll offset in `navigator.js`. The word here is root, as in `router.root` |
 | `created`, a local in `createView` | `viewInstance` | A name in the past tense implies the thing has happened, so `created.create()` reads as creating it twice |

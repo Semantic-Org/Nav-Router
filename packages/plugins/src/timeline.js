@@ -130,11 +130,11 @@ proto.runData = async function(matched, navigation) {
   }
 };
 
-proto.renderPage = async function(write, event = null) {
+proto.renderPage = async function(setPage, event = null) {
   let page = null;
   const close = measureTimeline('router:render');
   try {
-    page = await renderPage.call(this, write, event);
+    page = await renderPage.call(this, setPage, event);
     return page;
   }
   finally {

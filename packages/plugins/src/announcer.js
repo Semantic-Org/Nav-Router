@@ -64,8 +64,8 @@ proto.intercepted = function(matched, event) {
   return intercepted.call(this, matched, event);
 };
 
-proto.renderPage = async function(write, event = null) {
-  const page = await renderPage.call(this, write, event);
+proto.renderPage = async function(setPage, event = null) {
+  const page = await renderPage.call(this, setPage, event);
   if (!page || page.status === 'loading') {
     return page;
   }
