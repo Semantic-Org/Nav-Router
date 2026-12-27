@@ -60,7 +60,7 @@ export class View {
   /** The views this one hangs inside, nearest first. */
   readonly ancestors: View[];
   /** How many places the view is rendered in: `undefined` before the first, `0` after the last was destroyed. */
-  renders: number | undefined;
+  renderCount: number | undefined;
   /** Whether the view is rendered in at least one place. */
   readonly isRendered: boolean;
 

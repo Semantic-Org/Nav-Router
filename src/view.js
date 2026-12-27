@@ -51,21 +51,21 @@ export class View {
 
   // how many places the view is rendered in: undefined before the first, 0 after the last was destroyed.
   // a layout can render a slot in more than one place, or move it
-  renders;
+  renderCount;
 
   get isRendered() {
-    return this.renders > 0;
+    return this.renderCount > 0;
   }
 
   // the framework rendered the view
   rendered() {
-    this.renders = (this.renders ?? 0) + 1;
+    this.renderCount = (this.renderCount ?? 0) + 1;
   }
 
   // the framework destroyed the view's component: because core destroyed the view, or because its layout
   // stopped rendering it, and then it can be rendered again
   destroyed() {
-    this.renders = Math.max(0, (this.renders ?? 0) - 1);
+    this.renderCount = Math.max(0, (this.renderCount ?? 0) - 1);
     this.router.onViewDestroyed(this);
   }
 

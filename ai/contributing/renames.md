@@ -34,6 +34,7 @@ Add a row when the maintainer asks for a rename or agrees to one, with the reaso
 | `static remade = true` | `static updatesInPlace = false` | A flag is named for the positive case, and `remade` needed a comment to be understood |
 | `this.pendingRenders.length`, in a condition | `this.isRendering` | A condition states what is asked, not the list behind it |
 | `atMount`, `inShadow`, `hydrating` | `isAtMount`, `isInShadow`, `isHydrating` | A boolean starts with `is` |
+| `view.renders` | `view.renderCount` | It holds a count, and `renders` could be a list or a verb |
 | `ViewClass`, a local in `prepareServerRouter` | `router.View` | The kind of view already has a name, and a suffix that repeats the type adds nothing |
 
 Names that were replaced before they reached the repo:

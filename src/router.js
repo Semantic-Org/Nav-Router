@@ -1653,7 +1653,7 @@ export class Router {
   // resolves at the next render. before the root view was rendered for the first time that is its first
   // render. after the root view was destroyed nothing can render a page, so it resolves at once
   whenRendered() {
-    return this.rootView?.renders === 0
+    return this.rootView?.renderCount === 0
       ? Promise.resolve()
       : new Promise((resolve) => this.pendingRenders.push(resolve));
   }

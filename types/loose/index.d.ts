@@ -369,7 +369,7 @@ export class View {
   context: ViewContext;
   failed?: boolean;
   readonly ancestors: View[];
-  renders: number | undefined;
+  renderCount: number | undefined;
   readonly isRendered: boolean;
   create(options: { view: unknown; context: ViewContext }): void;
   update(context: ViewContext): View | void;
