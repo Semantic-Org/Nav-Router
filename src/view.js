@@ -4,6 +4,9 @@ import { isArray, isFunction, isNumber, isString } from './internal-helpers/util
 // fillSlot and emptySlot. a kind calls rendered, destroyed and errored, and router.rendered() after each
 // render. View renders nothing: a kind extends it and writes these methods for its framework
 export class View {
+  // true for a kind that cannot be updated in place, so an update creates it again
+  static remade = false;
+
   constructor({ router, view, placement }) {
     this.router = router;
     // the app's component, or its function for plain DOM. the router's top view has none
@@ -104,6 +107,8 @@ export class View {
 // element at `mount` as its default slot. no framework is between it and the document, so it calls
 // rendered and destroyed itself, as soon as its nodes are inserted and when it is destroyed
 export class DomView extends View {
+  static remade = true;
+
   // creates the view's nodes. its layout inserts them when the view fills a slot
   create({ view, context }) {
     // nothing to create: a server rendered the view, or `mount: false` leaves plain DOM nowhere to render

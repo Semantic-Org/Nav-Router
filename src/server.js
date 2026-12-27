@@ -23,6 +23,8 @@ const SLOT_TAG = /<slot\b((?:[^>"']|"[^"]*"|'[^']*')*?)(?:\/>|>([\s\S]*?)<\/slot
 const SLOT_NAME = /(?:^|\s)name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'/]+))/i;
 
 export class ServerDomView extends View {
+  static remade = true;
+
   fills = {};
   raw = '';
 

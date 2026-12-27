@@ -1489,8 +1489,8 @@ export class Router {
   }
 
   // the page's active routes are the active set. settle diffs it against the page before: destroyed in
-  // reverse, then created and updated in route order. a retained route whose entry is the one it
-  // had did not move and hears nothing
+  // reverse, then created and updated in route order. onUpdated is not called for a route that stays
+  // with the entry it had, and whether its views are updated depends on their kind
   settleRoutes(previous, page) {
     const before = (previous?.activeRoutes ?? []).map((activeRoute) => activeRoute.route);
     const after = page.activeRoutes.map((activeRoute) => activeRoute.route);
@@ -1516,6 +1516,9 @@ export class Router {
         this.onRouteUpdated(route, this.lifecycleContext(route, page, previous));
       }
       else {
+        // a kind that is updated in place is updated on every navigation, so a layout that is kept never
+        // has the context of an earlier page. a kind that an update creates again would lose what was typed
+        // in it, so for it
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
         // the page's own route also updates on any query change, so its slots and layout match its view, and so
         // does one with a key that changes without its data
@@ -1526,7 +1529,7 @@ export class Router {
         const queryChanged = route === page.route
           ? !isEqual(previous.query, page.query)
           : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
-        if (layout?.retry || view?.retry || queryChanged) {
+        if (this.constructor.View?.remade === false || layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
