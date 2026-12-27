@@ -1076,7 +1076,7 @@ export class Router {
   }
 
   // one seam per hook, each saying its kind. changed is what a later answer does to the standing page, which
-  // only a reactive router has to say: it overrides the seam and hands it in
+  // only a reactive router has to say: it overrides the seam and hands it in. whoever wraps a seam passes it on
   evaluateRedirect(route, fn, context, { changed } = {}) {
     return this.evaluateHook(route, fn, context, { kind: 'guard', changed });
   }

@@ -584,9 +584,7 @@ export class ReactiveRouter extends Router {
   *******************************/
 
   // only a reactive router hears a hook answer a second time, so what a later answer does to the standing
-  // page is here, each the same landing as at navigation. one seam per hook names its consequence: a
-  // redirect moves the page, a refused permission lands as it would at navigation, data replaces its
-  // entry, a title its title
+  // page is here, each the same landing as at navigation. one seam per hook names its consequence
   evaluateRedirect(route, fn, context) {
     return super.evaluateRedirect(route, fn, context, { changed: (target) => this.redirectChanged(route, target) });
   }
