@@ -41,6 +41,8 @@ const keysChanged = (keys, previous, next) => keys.some((key) => !isEqual(previo
 const formatParam = (value) => (value instanceof Date ? value.toISOString() : String(value));
 export const titleText = (value) => (value == null || value === false || value === '' ? null : String(value));
 
+// a plain router asks each hook once per navigation, and a hook that answers again between navigations is
+// ReactiveRouter's, with all that its later answer does
 export class Router {
   /*******************************
             Integration
@@ -1065,10 +1067,10 @@ export class Router {
               Cascade
   *******************************/
 
-  // the door a hook rides: a function is called with its context, a value is handed back as it is. that is
-  // all of it here, since a plain router asks each hook once per navigation. a reactive router runs the
-  // function again when what it read changes and hands each later answer to changed. kind is guard or data:
-  // a guard runs every navigation, data only when its route does. a plugin's own hook rides the same door
+  // the door a hook rides: a function is called with its context, a value is handed back as it is. a reactive
+  // router runs the function again when what it read changes and hands each later answer to changed. kind is
+  // guard or data: a guard runs every navigation, data only when its route does. a plugin's own hook rides
+  // the same door
   evaluateHook(route, fn, context, { kind, changed }) {
     return isFunction(fn) ? fn(context) : fn;
   }
