@@ -379,8 +379,13 @@ export class Navigator {
     this.router.entryChanged(this.entry, event);
   }
 
+  // the first page loads without an event of the browser's. so one that comes meanwhile, with no transition of ours,
+  // is about something else, such as the app's own replaceState() before start()
   onSuccess(event) {
     const { transition } = this;
+    if (!transition && this.router.pending) {
+      return;
+    }
     this.transition = null;
     transition?.after?.();
     if (!this.transition) {
@@ -390,6 +395,9 @@ export class Navigator {
 
   onError(event) {
     const { transition } = this;
+    if (!transition && this.router.pending) {
+      return;
+    }
     const error = event?.error ?? event;
     this.transition = null;
     transition?.after?.(error);
