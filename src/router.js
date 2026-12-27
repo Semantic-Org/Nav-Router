@@ -1622,7 +1622,10 @@ export class Router {
       this.notify();
       return rendering;
     });
-    await rendered;
+    // plain DOM, and a framework that renders inside batch, have rendered by now
+    if (this.isRendering) {
+      await rendered;
+    }
     // a framework renders at the end of batch, so a view that threw there queues its error view for right after
     while (this.failing) {
       await this.failing;
@@ -1653,6 +1656,11 @@ export class Router {
     return this.top?.renders === 0
       ? Promise.resolve()
       : new Promise((resolve) => this.pendingRenders.push(resolve));
+  }
+
+  // true while a navigation waits for rendered()
+  get isRendering() {
+    return this.pendingRenders.length > 0;
   }
 
   /*******************************
