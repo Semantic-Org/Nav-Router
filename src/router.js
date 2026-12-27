@@ -162,9 +162,10 @@ export class Router {
     this.listeners = new Set();
     this.initialAbort = null;
 
-    // a view of the router's kind with no component. a view with no layout above it fills its default slot
-    const { View } = new.target;
-    this.top = View ? new View({ router: this, view: null, placement: {} }) : null;
+    // the kind of view this router renders with: its class's, or the one a server sets for a request
+    this.View = new.target.View;
+    // a view of that kind with no component. a view with no layout above it fills its default slot
+    this.top = this.View ? new this.View({ router: this, view: null, placement: {} }) : null;
     // the resolvers of the navigations that wait for a render
     this.pendingRenders = [];
 
@@ -1529,7 +1530,7 @@ export class Router {
         const queryChanged = route === page.route
           ? !isEqual(previous.query, page.query)
           : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
-        if (this.constructor.View?.remade === false || layout?.retry || view?.retry || queryChanged) {
+        if (this.View?.remade === false || layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1664,7 +1665,7 @@ export class Router {
   // with, and the rendered view createView returned, which updateView returns or replaces and destroyView
   // ends. a view's life ends at destroyView, never at its route's signal
   createView({ view, placement, context }) {
-    const { View } = this.constructor;
+    const { View } = this;
     if (!View) {
       return undefined;
     }

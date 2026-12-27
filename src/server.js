@@ -25,41 +25,36 @@ const SLOT_NAME = /(?:^|\s)name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"'/]+))/i;
 export class ServerDomView extends View {
   static remade = true;
 
+  // the views in each slot, by slot name
   fills = {};
   raw = '';
-
-  findSlot() {
-    return this.parent ?? this.router;
-  }
 
   create({ view, context }) {
     const result = isFunction(view) ? view(context) : view;
     this.raw = isArray(result) ? result.flat(Infinity).filter(Boolean).join('') : String(result ?? '');
-    if (this.parent instanceof ServerDomView) {
-      (this.parent.fills[this.slot ?? ''] ??= []).push(this);
-    }
-    else {
-      this.router.top = this;
-    }
   }
 
-  destroy() {
-    if (this.parent instanceof ServerDomView) {
-      const key = this.slot ?? '';
-      if (this.parent.fills[key]) {
-        this.parent.fills[key] = this.parent.fills[key].filter((child) => child !== this);
-      }
-    }
-    else if (this.router.top === this) {
-      this.router.top = null;
-    }
-    this.destroyed = true;
+  // a slot goes to the nearest layout, whether or not its markup has it
+  findLayout() {
+    return this.parent ?? this.router;
+  }
+
+  fillSlot(name, view) {
+    (this.fills[name] ??= []).push(view);
+  }
+
+  emptySlot(name, view) {
+    this.fills[name] = (this.fills[name] ?? []).filter((child) => child !== view);
   }
 
   toHtml() {
+    // the router's top view has no markup of its own, so its html is that of the views in its default slot
+    if (this === this.router.top) {
+      return (this.fills.default ?? []).map((child) => child.toHtml()).join('');
+    }
     return this.raw.replace(SLOT_TAG, (_, attrs = '', fallback = '') => {
       const match = SLOT_NAME.exec(attrs);
-      const name = match ? (match[1] ?? match[2] ?? match[3] ?? '') : '';
+      const name = (match && (match[1] ?? match[2] ?? match[3])) || 'default';
       const filled = this.fills[name];
       if (!filled?.length) {
         return `<slot${attrs}>${fallback}</slot>`;
@@ -101,9 +96,11 @@ export const prepareServerRouter = (router, { url, View: CustomView, prepare } =
     return status === 'loading' ? null : baseGetStatusView.call(this, route, status);
   };
   clearLifecycleHooks(router.root);
-  const ViewClass = CustomView ?? (!router.constructor.View ? ServerDomView : null);
+  // the kind of view for this request, and a top view of that kind
+  const ViewClass = CustomView ?? (!router.View ? ServerDomView : null);
   if (ViewClass) {
-    router.createView = ({ view, placement, context }) => new ViewClass({ router, view, placement }).start(context);
+    router.View = ViewClass;
+    router.top = new ViewClass({ router, view: null, placement: {} });
   }
   return () => redirectedTo ?? (router.page?.status === 'redirect' ? router.page.redirect : null);
 };
@@ -122,7 +119,7 @@ const failActiveView = (router, error) => {
   const leaf = router.page?.activeRoutes?.at(-1)?.route;
   const target = leaf?.rendered?.view ?? leaf?.rendered?.layout ?? router.mountView;
   if (target && !target.failed) {
-    target.fail(error);
+    target.errored(error);
   }
   else {
     router.onError(error, leaf && router.contextFor(leaf, router.page));
