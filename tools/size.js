@@ -90,55 +90,61 @@ export const integrationSpecs = (resolveDir = root) => {
     .filter((entry) => entry.isDirectory() && existsSync(resolve(dir, entry.name, 'package.json')))
     .map((entry) => {
       const pkg = JSON.parse(readFileSync(resolve(dir, entry.name, 'package.json'), 'utf8'));
-      const peers = Object.keys(pkg.peerDependencies ?? {});
-      // externalize peer packages and subpaths (e.g. react-dom/client, solid-js/web)
-      const external = [...new Set([...peers, ...peers.map((p) => `${p}/*`), 'nav-router/reactive'])];
+      // externalize the framework and its subpaths (e.g. react-dom/client, solid-js/web)
+      const peers = Object.keys(pkg.peerDependencies ?? {}).filter((name) => name !== 'nav-router');
+      const external = [...peers, ...peers.map((name) => `${name}/*`)];
       return { name: entry.name, pkgName: pkg.name, external };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 };
 
-const CORE = 'import { router }';
-const ALL_PLUGINS = 'core + all plugins';
+const CORE = 'core';
+const ALL_PLUGINS = 'core + plugins';
 
-// shared target list printed by `npm run size` and checked by budget.js
+// shared target list printed by `npm run size`, checked by budget.js, and rendered by reporter.js
 // headline    import { router } — used for the size ceiling and headline PR delta
+// package     an entry an app imports on its own, listed on a pull request when its minified size changes
 // diagnostic  reference row shown in All bundles without failing budget checks
 // plugin      marginal bytes added when importing one plugin alongside core
 // overhead    dev-only diagnostic bytes stripped in production builds
 export const rowsFrom = (plugins, integrations = []) => [
   { label: CORE, part: 'headline', entry: routerEntryWith() },
+  // weighed by what it adds beside core, as a plugin is: ReactiveRouter extends Router, so alone it would weigh core again
   {
     label: 'nav-router/reactive',
-    part: 'diagnostic',
-    entry: `import { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
+    part: 'package',
+    entry: `${routerEntryWith()}\nimport { ReactiveRouter } from 'nav-router/reactive'; console.log(ReactiveRouter);`,
+    beside: CORE,
   },
-  {
-    label: 'nav-router/hydrate',
-    part: 'diagnostic',
-    entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
-  },
-  {
-    label: 'nav-router (full)',
-    part: 'diagnostic',
-    entry: `import * as core from 'nav-router'; console.log(core);`,
-  },
+  // what an app on that framework loads beside core, nav-router/reactive included where the integration is built on it
+  ...integrations.map(({ pkgName, external }) => ({
+    label: pkgName,
+    part: 'package',
+    entry:
+      `import { createRouter, NavLink, RouterView } from '${pkgName}'; console.log(createRouter, NavLink, RouterView);`,
+    beside: CORE,
+    external,
+  })),
   ...plugins.map((name) => ({
     label: `plugins/${name}`,
     part: 'plugin',
     entry: routerEntryWith([name]),
     beside: CORE,
   })),
+  {
+    label: 'core + helpers',
+    part: 'package',
+    entry: `import * as core from 'nav-router'; console.log(core);`,
+  },
   ...(plugins.length ? [{ label: ALL_PLUGINS, part: 'diagnostic', entry: routerEntryWith(plugins) }] : []),
-  ...integrations.map(({ pkgName, external }) => ({
-    label: pkgName,
-    part: 'diagnostic',
-    entry: `import * as mod from '${pkgName}'; console.log(mod);`,
-    external,
-  })),
+  {
+    label: 'nav-router/hydrate',
+    part: 'package',
+    entry: `import { hydrate } from 'nav-router/hydrate'; console.log(hydrate);`,
+  },
   {
     label: '@nav-router/polyfill/sync',
-    part: 'diagnostic',
+    part: 'package',
     entry: `import * as polyfill from '@nav-router/polyfill/sync'; console.log(polyfill);`,
   },
   {
@@ -195,8 +201,8 @@ export function printRows(rows) {
   const kb = (bytes, sign = '') => `${sign}${(bytes / 1000).toFixed(2)} kB`;
   console.log('\nTarget'.padEnd(32) + 'Minified'.padStart(12) + 'Brotli (q11)'.padStart(15));
   console.log('-'.repeat(59));
-  for (const { label, part, sizes, error } of rows.filter((row) => row.part !== 'overhead')) {
-    const adds = part === 'plugin';
+  for (const { label, beside, sizes, error } of rows.filter((row) => row.part !== 'overhead')) {
+    const adds = Boolean(beside);
     const name = adds ? `  + ${label}` : label;
     if (error) {
       console.log(name.padEnd(31) + 'did not build'.padStart(28));
