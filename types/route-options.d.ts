@@ -435,12 +435,14 @@ export interface LifecycleContextWith<Read extends Reads = AnyReads> {
 
 /**
  * What a `cache` function is called with, to say whether what the route loaded last time may be
- * used again. It is called only for a route that has loaded before, so `previous` is always there.
+ * used again. It is called only for a route that has loaded before, so `previous` is always there, and
+ * only when the route's params, its declared query keys and the user are what they were. A change of
+ * those always loads.
  *
  * @example
  * ```ts
  * // good for a minute, for the same params, query and user
- * cache: ({ changed, previous }) => !changed && Date.now() - previous.at < 60_000
+ * cache: ({ previous }) => Date.now() - previous.at < 60_000
  * ```
  *
  * @see {@link https://navrouter.dev/guides/loading-data/#when-data-re-runs When data re-runs}
@@ -462,17 +464,6 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
   active: boolean;
   /** How the navigation moves through history. Never `reload`: a page that loads again in place asks no `cache`. */
   navigationType: 'push' | 'replace' | 'traverse';
-  /** Whether anything the route's `data` reads has changed since it last loaded: its params, its declared query keys, or the user. */
-  changed: boolean;
-  /** Which of the three changed. */
-  changes: {
-    /** Whether a param of the route changed. */
-    params: boolean;
-    /** Whether a declared query key of the route changed. A key with `load: false` does not count. */
-    query: boolean;
-    /** Whether the user changed. */
-    user: boolean;
-  };
   /** What the route loaded last time, and what it was loaded for. */
   previous: {
     /** The params it was loaded for. */
@@ -511,9 +502,12 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
  * @see {@link https://navrouter.dev/guides/writing-an-integration/#subclassing-view Subclassing View}
  */
 export interface ViewKinds<Context> {
-  /** The DOM's kind: markup, a node, or a function of the context returning either. */
-  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
+  /** The DOM's kind: markup, a node, or a function of the context returning either, or an array of one of them. */
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | MarkupList | readonly Node[]);
 }
+
+/** An array of markup, however deep, read as one piece. What `&&` and `?.` leave behind in it shows nothing. */
+export interface MarkupList extends ReadonlyArray<string | number | Html | MarkupList | false | null | undefined> {}
 
 /**
  * Any view the installed kinds allow.

@@ -89,8 +89,6 @@ export interface CacheContext<Name extends string = string> {
   router: Router;
   active: boolean;
   navigationType: 'push' | 'replace' | 'traverse';
-  changed: boolean;
-  changes: { params: boolean; query: boolean; user: boolean };
   previous: { params: Record<string, any>; query: Record<string, any>; data: Record<string, any>; user: RegisteredUser; url: string; at: number };
 }
 
@@ -110,8 +108,10 @@ export interface Html extends String {
 }
 
 export interface ViewKinds<Context> {
-  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | MarkupList | readonly Node[]);
 }
+
+interface MarkupList extends ReadonlyArray<string | number | Html | MarkupList | false | null | undefined> {}
 
 type AnyView = ViewKinds<any>[keyof ViewKinds<any>];
 type ViewOption = AnyView | Lazy<AnyView> | Promise<AnyView | { default: AnyView }> | { default: AnyView };

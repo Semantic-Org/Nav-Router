@@ -1,4 +1,4 @@
-import { isArray, isFunction, isString } from './internal-helpers/utils.js';
+import { isArray, isFunction, isNumber, isString } from './internal-helpers/utils.js';
 
 // a view on the page, with a three-part life: it is created in its slot, updated with its context,
 // and destroyed. it renders nothing: a kind extends it and writes create, update and destroy.
@@ -219,21 +219,23 @@ export class View {
   }
 }
 
-// the view for an app with no framework: a function of its context returning markup or nodes. it
-// cannot be told, so an update makes it again, with the focus put back where it was
+// the view for an app with no framework: a function of its context returning markup or a node, or an
+// array of either. it cannot be told, so an update makes it again, with the focus put back where it was
 export class DomView extends View {
   create({ view, context, target, anchor }) {
     if (this.router.hydrating?.dom || !target?.nodeType) {
       return;
     }
-    let result = isFunction(view) ? view(context) : view;
-    // a string or what html`` answers with, and nothing else a view may answer with can be trimmed
-    if (result?.trim) {
+    const result = isFunction(view) ? view(context) : view;
+    let nodes = isArray(result) ? result.flat(Infinity).filter(Boolean) : [result];
+    // markup is a string, what html`` answers with, or a number. nothing else a view may answer with can be trimmed.
+    // an array of it is one piece, as it is inside html`` and on a server
+    if (nodes.every((node) => node?.trim || isNumber(node))) {
       const template = document.createElement('template');
-      template.innerHTML = result.trim();
-      result = template.content;
+      template.innerHTML = nodes.join('').trim();
+      nodes = [template.content];
     }
-    for (const node of isArray(result) ? result.flat(Infinity).filter(Boolean) : [result]) {
+    for (const node of nodes) {
       target.insertBefore(node?.localName === 'template' ? node.content.cloneNode(true) : node, anchor);
     }
   }
