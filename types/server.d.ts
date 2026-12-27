@@ -42,7 +42,7 @@ export interface ResolvePageOptions<AppRouter extends Router<any> = Router<any>>
  * @see {@link https://navrouter.dev/api/view/ View}
  */
 export class ServerDomView extends View {
-  /** Child views grouped by slot name (`''` for the default slot). */
+  /** Child views grouped by slot name (`'default'` for the default slot). */
   fills: Record<string, ServerDomView[]>;
   /** Raw markup returned by this view before `<slot>` composition. */
   raw: string;

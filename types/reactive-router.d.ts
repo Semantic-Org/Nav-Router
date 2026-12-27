@@ -92,7 +92,7 @@ export class ReactiveRouter<Routes = AnyRoutes> extends Router<Routes> {
   untrack<Result>(fn: () => Result): Result;
   /**
    * An extension point: runs `fn` so that everything it writes is one update. It calls `fn` and
-   * no more until the integration supplies its framework's own.
+   * then `rendered()`, as `Router` does, until the integration supplies its framework's own.
    *
    * @param fn - The writes to run as one
    *

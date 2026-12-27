@@ -11,7 +11,7 @@ import {
 import { Navigator } from '../navigator.js';
 import { Route } from '../route.js';
 import { Router } from '../router.js';
-import { DomView, View } from '../view.js';
+import { DomView } from '../view.js';
 import { warnOnce } from './warn-once.js';
 
 // development warnings for mistakes the router can see
@@ -25,19 +25,19 @@ const { catchNavigation, documentLoad } = Navigator.prototype;
 const {
   afterCommit,
   begin,
-  commitPage,
+  createView,
   evaluateData,
   getData,
   href,
   invalidate,
   loadRoute,
+  renderPage,
   resolveView,
   routeAdded,
   start,
 } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
-const { create: createDomView } = DomView.prototype;
-const { findSlot, start: startView } = View.prototype;
+const { fillSlot, render: renderDomView } = DomView.prototype;
 
 /*******************************
               Data
@@ -168,7 +168,7 @@ Router.prototype.resolveView = function(view) {
 
 // the fix to add
 const howToFind = ({ slot, ancestors }) => {
-  if (slot) {
+  if (slot !== 'default') {
     return ancestors.length
       ? `. Add \`<slot name="${slot}"></slot>\` to one`
       : '. Add a `layout` to a route above to show it in';
@@ -219,14 +219,20 @@ const watchMarkup = (view, route) => (context) => {
   return result;
 };
 
-View.prototype.start = function(context) {
-  const { view } = this;
+Router.prototype.createView = function(options) {
+  const { view, placement, context } = options;
+  const { rootView } = this;
   // the two kinds that take a string, the second on a server
-  if (isFunction(view) && (this instanceof DomView || 'raw' in this)) {
-    this.view = watchMarkup(view, this.placement.route ?? context.route ?? this.router.root);
-  }
+  const takesString = isFunction(view) && rootView && (rootView instanceof DomView || 'raw' in rootView);
   try {
-    return startView.call(this, context);
+    const viewInstance = createView.call(this, {
+      ...options,
+      view: takesString ? watchMarkup(view, placement.route ?? context.route ?? this.root) : view,
+    });
+    if (viewInstance) {
+      viewInstance.view = view;
+    }
+    return viewInstance;
   }
   catch (error) {
     if (!globalThis.document && error instanceof ReferenceError) {
@@ -235,19 +241,16 @@ View.prototype.start = function(context) {
     }
     throw error;
   }
-  finally {
-    this.view = view;
-  }
 };
 
-View.prototype.findSlot = function() {
+DomView.prototype.fillSlot = function(name, view) {
   try {
-    return findSlot.call(this);
+    return fillSlot.call(this, name, view);
   }
   catch (error) {
     // only the router's own errors get a hint. the browser's error for an invalid selector says enough
     if (error.message.startsWith('view: ')) {
-      error.message += howToFind(this);
+      error.message += howToFind(view);
     }
     throw error;
   }
@@ -274,14 +277,17 @@ const checkTemplateContent = (viewInstance, target, result) => {
   return result;
 };
 
-DomView.prototype.create = function(args) {
-  const { view, target } = args;
-  return createDomView.call(this, {
-    ...args,
-    view: isFunction(view)
-      ? (context) => checkTemplateContent(this, target, view(context))
-      : checkTemplateContent(this, target, view),
-  });
+DomView.prototype.render = function(target, anchor) {
+  const { view } = this;
+  this.view = isFunction(view)
+    ? (context) => checkTemplateContent(this, target, view(context))
+    : checkTemplateContent(this, target, view);
+  try {
+    return renderDomView.call(this, target, anchor);
+  }
+  finally {
+    this.view = view;
+  }
 };
 
 /*******************************
@@ -328,10 +334,10 @@ const contentByRouter = new WeakMap();
 // most frameworks remove what is in the element they mount in, some only when the next page replaces the first.
 // `mount` is <body> by default, so that can be the page's own header
 // * looks as soon as the page has rendered, before onRender, where an app may remove its own splash screen
-Router.prototype.commitPage = function(write, event) {
+Router.prototype.renderPage = function(setPage, event) {
   let page;
   const checkLeafView = () => {
-    const rendersViews = Boolean(this.View ?? this.constructor.View)
+    const rendersViews = Boolean(this.raw.View)
       && !(this.constructor === Router && this.config.mount === false);
     const leaf = page?.route;
     if (
@@ -362,14 +368,14 @@ Router.prototype.commitPage = function(write, event) {
     }
   };
   if (this.config.mount !== 'body') {
-    const committed = commitPage.call(this, () => (page = write()), event);
+    const rendering = renderPage.call(this, () => (page = setPage()), event);
     checkLeafView();
-    return committed;
+    return rendering;
   }
   const content = (contentByRouter.get(this) ?? contentOf(globalThis.document?.body)).filter((node) =>
     node.isConnected
   );
-  const committed = commitPage.call(this, () => (page = write()), event);
+  const rendering = renderPage.call(this, () => (page = setPage()), event);
   checkLeafView();
   const removed = content.filter((node) => !node.isConnected);
   // said once for a router, though react leaves a <style> for the next page to remove
@@ -385,7 +391,7 @@ Router.prototype.commitPage = function(write, event) {
       }${more}. Set \`mount\` to an element of its own, as in \`mount: '#app'\``,
     );
   }
-  return committed;
+  return rendering;
 };
 
 /*******************************

@@ -11,7 +11,7 @@ const PROPERTY_PREFIX = /^(og|article|profile|book|fb):/;
 Router.defaults.formatTitle ??= null;
 
 const proto = Router.prototype;
-const { renderPage, onRouteCreated, onRouteUpdated, onRouteDestroyed, stop } = proto;
+const { renderView, onRouteCreated, onRouteUpdated, onRouteDestroyed, stop } = proto;
 
 const findExistingTag = (head, key) => {
   if (key === 'canonical') {
@@ -180,9 +180,9 @@ proto.writeHead = function(page) {
   }
 };
 
-proto.renderPage = async function(page, event = null) {
+proto.renderView = async function(page, event = null) {
   this.writeHead(page);
-  return renderPage.call(this, page, event);
+  return renderView.call(this, page, event);
 };
 
 proto.stop = function() {

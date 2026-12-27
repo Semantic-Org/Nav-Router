@@ -56,11 +56,21 @@ export class Router {
   // and so no view
   static View = globalThis.document ? DomView : null;
 
-  // writes that belong together, one moment to anything watching: the page's write, its settle
-  // and its render. nothing here, where nothing watches. a reactive router holds its notifications
-  // to the end, and a renderer with its own schedule commits the page once
+  // groups every call core makes for one page: the page's write, its routes' settle and its views. an
+  // integration overrides it so its framework renders once, and calls rendered() after each render.
+  // plain DOM renders as each call is made, so the page has rendered when fn returns
   batch(fn) {
-    return fn();
+    const result = fn();
+    this.rendered();
+    return result;
+  }
+
+  // called by a view kind after each render. a view that is kept does not call its own rendered() again,
+  // so a navigation waits for this call
+  rendered() {
+    for (const resolve of this.raw.pendingRenders.splice(0)) {
+      resolve();
+    }
   }
 
   // a no-op without reactivity
@@ -151,6 +161,16 @@ export class Router {
     this.timers = new Set();
     this.listeners = new Set();
     this.initialAbort = null;
+
+    // bookkeeping, kept in one object so that a logged router shows what an app reads
+    this.raw = {
+      // the kind of view this router renders with: its class's, or the one a server sets for a request
+      View: new.target.View,
+      // the resolvers of the navigations that wait for a render
+      pendingRenders: [],
+    };
+    // a view of the router's kind with no component. a view with no layout above it fills its default slot
+    this.rootView = this.raw.View ? new this.raw.View({ router: this, view: null, placement: {} }) : null;
 
     this.navigator = new Navigator(this);
   }
@@ -865,7 +885,7 @@ export class Router {
         return;
       }
       if (next.route === page.route && isEqual(next.params, page.params)) {
-        this.commitPage(() => page).catch(noop);
+        this.renderPage(() => page).catch(noop);
         return;
       }
       this.pending = { ...next, loading: true };
@@ -1022,7 +1042,7 @@ export class Router {
             view: loadingView,
             status: 'loading',
           };
-          await this.commitPage(() => loading, event);
+          await this.renderPage(() => loading, event);
         }
         else {
           this.notify();
@@ -1404,7 +1424,7 @@ export class Router {
     this.loads = nextLoads.get(this) ?? this.loads;
     const titles = this.getTitles(activeRoutes);
     // the page's write, its settle and its render are one moment to anything watching
-    await this.commitPage(() => {
+    await this.renderPage(() => {
       // loading ends when the page is written, before the navigation finishes
       if (this.pending?.loading) {
         this.pending = { ...this.pending, loading: false };
@@ -1473,8 +1493,8 @@ export class Router {
   }
 
   // the page's active routes are the active set. settle diffs it against the page before: destroyed in
-  // reverse, then created and updated in route order. a retained route whose entry is the one it
-  // had did not move and hears nothing
+  // reverse, then created and updated in route order. onUpdated is not called for a route that stays
+  // with the entry it had, and whether its views are updated depends on their kind
   settleRoutes(previous, page) {
     const before = (previous?.activeRoutes ?? []).map((activeRoute) => activeRoute.route);
     const after = page.activeRoutes.map((activeRoute) => activeRoute.route);
@@ -1500,6 +1520,9 @@ export class Router {
         this.onRouteUpdated(route, this.lifecycleContext(route, page, previous));
       }
       else {
+        // a kind that is updated in place is updated on every navigation, so a layout that is kept never
+        // has the context of an earlier page. the rest is for a kind that an update creates again, which
+        // would lose what was typed in it:
         // a route that stays re-renders only a failed layout or view, a failed slot, or a slot taken or given back below it
         // the page's own route also updates on any query change, so its slots and layout match its view, and so
         // does one with a key that changes without its data
@@ -1510,7 +1533,7 @@ export class Router {
         const queryChanged = route === page.route
           ? !isEqual(previous.query, page.query)
           : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
-        if (layout?.retry || view?.retry || queryChanged) {
+        if (this.raw.View?.updatesInPlace || layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1559,13 +1582,13 @@ export class Router {
 
   clearMountView() {
     if (this.mountView) {
-      this.destroyView({ rendered: this.mountView });
+      this.destroyView({ viewInstance: this.mountView });
       this.mountView = null;
       this.mountPage = null;
     }
   }
 
-  async renderPage(page, event = null) {
+  async renderView(page, event = null) {
     // the last active route shows the page's view, so a view swapped in place, a status view or
     // the loading view, is told here, once, for every path that swaps one; its layout and slots
     // stand as settle left them
@@ -1588,19 +1611,24 @@ export class Router {
     }
   }
 
-  // every page goes on screen through here. the write, its views and notify are one batch, so all
-  // readers have rendered before onRender and scroll restore. awaited for renderers that commit later
-  // returns null when a newer navigation took over mid-commit
-  async commitPage(write, event = null) {
+  // every page goes on screen through here. setPage, the page's views and notify are one batch. batch
+  // returning does not mean the page has rendered, so onRender and scroll restore wait for rendered()
+  // returns null when a newer navigation took over while it rendered
+  async renderPage(setPage, event = null) {
     // an error view still on its way belongs to the page this one replaces
     delete this.failing;
     let page;
+    const rendered = this.whenRendered();
     await this.batch(() => {
-      page = write();
-      const rendering = this.renderPage(page, event);
+      page = setPage();
+      const rendering = this.renderView(page, event);
       this.notify();
       return rendering;
     });
+    // plain DOM, and a framework that renders inside batch, have rendered by now
+    if (this.isRendering) {
+      await rendered;
+    }
     // a framework renders at the end of batch, so a view that threw there queues its error view for right after
     while (this.failing) {
       await this.failing;
@@ -1625,36 +1653,100 @@ export class Router {
     return page;
   }
 
+  // resolves at the next render. before the root view was rendered for the first time that is its first
+  // render. after the root view was destroyed nothing can render a page, so it resolves at once
+  whenRendered() {
+    return this.rootView?.renderCount === 0
+      ? Promise.resolve()
+      : new Promise((resolve) => this.raw.pendingRenders.push(resolve));
+  }
+
+  // true while a navigation waits for rendered()
+  get isRendering() {
+    return this.raw.pendingRenders.length > 0;
+  }
+
   /*******************************
                 Views
   *******************************/
 
-  // the three seams of anything that appears, no-ops here: native shows nothing on its own. the dom
-  // plugin makes them the native how and an integration wraps them for its components. a route runs
-  // its own views through them as it activates, is told and deactivates. each takes one bag: the
-  // view, where it attaches as placement { parent, slot }, the parent's rendered layout and a slot
-  // name, absent for the default slot, the context the view is rendered with, and the rendered
-  // view createView returned, an element or a component, which update hands back or replaces and
-  // destroy ends. a view's life ends at destroyView, never at its route's signal
+  // a route creates, updates and destroys its views through these three, and an integration wraps them
+  // for its components. each takes one bag: the view, where it goes as placement { parent, slot }, the
+  // layout view above it and a slot name, absent for the default slot, the context the view is rendered
+  // with, and the view instance createView returned, which updateView returns or replaces and destroyView
+  // ends. a view's life ends at destroyView, never at its route's signal
   createView({ view, placement, context }) {
-    const { View } = this.constructor;
-    return View ? new View({ router: this, view, placement }).start(context) : undefined;
+    const { View } = this.raw;
+    if (!View) {
+      return undefined;
+    }
+    const viewInstance = new View({ router: this, view, placement });
+    // the route it renders for. a status view's context has the route whose status it shows
+    viewInstance.route = placement.route ?? context.route;
+    viewInstance.context = context;
+    // nothing is created inside a layout that failed, which is no failure of the view's own
+    viewInstance.failed = viewInstance.parent?.failed;
+    if (!viewInstance.failed) {
+      try {
+        viewInstance.create({ view, context });
+        viewInstance.layout = viewInstance.findLayout();
+        viewInstance.layout.fillSlot(viewInstance.slot, viewInstance);
+      }
+      catch (error) {
+        // create threw, or the layout has no slot for the view. a view with no slot to fill is destroyed
+        // first, so no error view is created in its place
+        if (viewInstance.layout) {
+          this.destroyView({ viewInstance });
+        }
+        viewInstance.errored(error);
+      }
+    }
+    return viewInstance;
   }
 
   // a view that was updated is the same view, unless it answers with the one that took its place.
   // one that failed to render, or the error view standing in for it, is made again
-  updateView({ rendered, view, placement, context }) {
-    if (rendered.retry) {
-      this.destroyView({ rendered });
+  updateView({ viewInstance, view, placement, context }) {
+    if (viewInstance.retry) {
+      this.destroyView({ viewInstance });
       return this.createView({ view, placement, context });
     }
-    rendered.context = context;
-    return rendered.update(context) ?? rendered;
+    viewInstance.context = context;
+    return viewInstance.update(context) ?? viewInstance;
   }
 
-  destroyView({ rendered }) {
-    rendered.ended = true;
-    rendered.destroy();
+  // isDestroyed marks a view that core destroyed. one that was rendered stays in its slot until it calls
+  // destroyed(): a framework runs a component's cleanup after destroy() returns, and the cleanup has to
+  // run while the component is inside its layout. one that was never rendered is removed at once
+  destroyView({ viewInstance }) {
+    const { isRendered } = viewInstance;
+    viewInstance.isDestroyed = true;
+    viewInstance.destroy();
+    if (!isRendered) {
+      viewInstance.layout?.emptySlot(viewInstance.slot, viewInstance);
+    }
+  }
+
+  // called by a view when its component was destroyed
+  viewDestroyed(view) {
+    if (view === this.rootView) {
+      // nothing renders the root view now, so a navigation that waits for a render stops waiting
+      if (!view.isRendered) {
+        this.rendered();
+      }
+    }
+    else if (view.isDestroyed && !view.isRendered) {
+      view.layout?.emptySlot(view.slot, view);
+    }
+  }
+
+  // a view with no layout above it fills a slot of the router, which is its root view's
+  fillSlot(name, view) {
+    this.rootView.fillSlot(name, view);
+  }
+
+  emptySlot(name, view) {
+    this.rootView.emptySlot(name, view);
   }
 
   // a view that threw gives its place on its route to the nearest error view, outside the handler that caught it
@@ -1665,13 +1757,13 @@ export class Router {
     const tracked = Promise.all([this.failing, this.resolveStatusView(failed.route, 'error')])
       .then(
         ([, view]) =>
-          view && !failed.ended && this.batch(() => {
+          view && !failed.isDestroyed && this.batch(() => {
             const rendered = failed.route.rendered;
             const key = rendered?.view === failed ? 'view' : (rendered?.layout === failed ? 'layout' : null);
-            if (failed.ended || (!key && this.mountView !== failed)) {
+            if (failed.isDestroyed || (!key && this.mountView !== failed)) {
               return;
             }
-            failed.destroy();
+            this.destroyView({ viewInstance: failed });
             const replacement = this.createView({
               view,
               placement: failed.placement,

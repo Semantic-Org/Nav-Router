@@ -205,7 +205,7 @@ export class ReactiveRouter extends Router {
   }
 
   batch(fn) {
-    return fn();
+    return super.batch(fn);
   }
 
   // { get(key), set(key, value), peek(key) }: a cell per key, made on first touch. a provider with a
@@ -731,7 +731,7 @@ export class ReactiveRouter extends Router {
     }
     const activeRoutes = changes ? previous.activeRoutes.slice(0, index) : previous.activeRoutes;
     const titles = this.getTitles(activeRoutes);
-    await this.commitPage(() => {
+    await this.renderPage(() => {
       this.page = {
         ...previous,
         ...changes,

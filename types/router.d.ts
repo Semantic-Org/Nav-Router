@@ -494,6 +494,12 @@ export class Router<Routes = AnyRoutes> {
 
   /** The root route, which the router's own options configure. */
   root: Route;
+  /**
+   * The root view: a view of the router's kind with no component of its own. A view with no layout
+   * above it fills its `default` slot. Plain DOM has the element at `mount` there, and an
+   * integration renders it at `mount` or in its `RouterView`.
+   */
+  rootView: View | null;
   /** The router's connection to the browser's Navigation API. */
   navigator: Navigator;
   /** The committed URL's match. Moves ahead of `page` while slow data loads. */
@@ -566,14 +572,39 @@ export class Router<Routes = AnyRoutes> {
   static defaults: Required<RouterSettings>;
   /**
    * An extension point for an integration. Runs `fn` so that everything it writes is one update.
-   * An integration whose framework renders later returns a promise, and the router waits for it
-   * before it calls `onRender` and restores scroll.
+   * Plain DOM has rendered when `fn` returns, so this calls `rendered()`. An integration that
+   * overrides it calls `rendered()` after its framework has rendered.
    *
    * @param fn - The writes to run as one
    *
    * @see {@link https://navrouter.dev/guides/writing-an-integration/#routers Routers}
    */
   batch<Result>(fn: () => Result): Result;
+  /**
+   * An integration calls it after each render. The router waits for it before it calls `onRender`
+   * and restores scroll, since a view that is kept does not call its own `rendered()` again.
+   *
+   * @see {@link https://navrouter.dev/guides/writing-an-integration/#routers Routers}
+   */
+  rendered(): void;
+  /**
+   * Adds a view with no layout above it to a slot of the root view.
+   *
+   * @param name - The slot's name. The page's slot is `'default'`
+   * @param view - The view that fills it
+   *
+   * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
+   */
+  fillSlot(name: string, view: View): void;
+  /**
+   * Removes a view from a slot of the root view.
+   *
+   * @param name - The slot's name
+   * @param view - The view to remove
+   *
+   * @see {@link https://navrouter.dev/guides/writing-an-integration/#views Views}
+   */
+  emptySlot(name: string, view: View): void;
   /**
    * An extension point for an integration. Runs `fn` with nothing it reads tracked.
    *
@@ -620,14 +651,14 @@ export class Router<Routes = AnyRoutes> {
    */
   applyCascade(matched: Match, resolved: unknown, event?: RenderEvent | null): Promise<void>;
   /**
-   * An extension point for a plugin: a page, or its loading view, is rendered.
+   * An extension point for a plugin: the page's view, or its loading view, is rendered.
    *
    * @param page - The page to render. Its `status` is `'loading'` for a loading view
    * @param event - The navigation, or `null` when none is behind the render
    *
    * @see {@link https://navrouter.dev/guides/writing-an-integration/#plugins Plugins}
    */
-  renderPage(page: Page, event?: RenderEvent | null): Promise<void>;
+  renderView(page: Page, event?: RenderEvent | null): Promise<void>;
   /**
    * An extension point for a plugin: a route has entered the page. Calls its `onCreated`.
    *

@@ -7,7 +7,7 @@ import { isDevelopment } from 'nav-router/internal/environment';
 // every entry point is throw-safe, and tooltip prose folds at the callsite in production builds
 Router.defaults.timelineGroup ??= 'router';
 const proto = Router.prototype;
-const { start, intercepted, settled, failed, runGuards, runData, commitPage, evaluateData, stop } = proto;
+const { start, intercepted, settled, failed, runGuards, runData, renderPage, evaluateData, stop } = proto;
 
 const routeLabel = (target) => target?.route?.name || target?.pathname || target?.url || 'unknown';
 
@@ -130,11 +130,11 @@ proto.runData = async function(matched, navigation) {
   }
 };
 
-proto.commitPage = async function(write, event = null) {
+proto.renderPage = async function(setPage, event = null) {
   let page = null;
   const close = measureTimeline('router:render');
   try {
-    page = await commitPage.call(this, write, event);
+    page = await renderPage.call(this, setPage, event);
     return page;
   }
   finally {
