@@ -66,7 +66,7 @@ export class View {
   // stopped rendering it, and then it can be rendered again
   destroyed() {
     this.renderCount = Math.max(0, (this.renderCount ?? 0) - 1);
-    this.router.onViewDestroyed(this);
+    this.router.viewDestroyed(this);
   }
 
   // the view threw. calls onError once, and creates the nearest error view in place of a page or a layout

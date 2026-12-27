@@ -1725,7 +1725,7 @@ export class Router {
   }
 
   // called by a view when its component was destroyed
-  onViewDestroyed(view) {
+  viewDestroyed(view) {
     if (view === this.rootView) {
       // nothing renders the root view now, so a navigation that waits for a render stops waiting
       if (!view.isRendered) {

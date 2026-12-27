@@ -52,7 +52,6 @@ Each verb has one job in `src/`. Use the one that fits before choosing another.
 | `created`, a local in `createView` | `viewInstance` | A name in the past tense implies the thing has happened, so `created.create()` reads as creating it twice |
 | `rendered`, the argument of `updateView` and `destroyView` | `viewInstance` | The same. The view may not have rendered, and `rendered.isRendered` could be false |
 | `view.ended` | `view.isDestroyed` | The lifecycle word is destroyed, and a boolean starts with `is` |
-| `router.viewDestroyed(view)` | `router.onViewDestroyed(view)` | `onRouteDestroyed` is beside it |
 | `static remade = true` | `static updatesInPlace = false` | A flag is named for the positive case, and `remade` needed a comment to be understood |
 | `this.pendingRenders.length`, in a condition | `this.isRendering` | A condition states what is asked, not the list behind it |
 | `atMount`, `inShadow`, `hydrating` | `isAtMount`, `isInShadow`, `isHydrating` | A boolean starts with `is` |
@@ -64,6 +63,7 @@ Names that were replaced before they reached the repo:
 | Proposed | Used | Reason |
 |---|---|---|
 | `router.drawn(number)` | `router.rendered()` | No framework calls a lifecycle moment drawn, and the app's hook is already `onRender`. The number duplicated the navigation's abort signal |
+| `router.onViewDestroyed(view)` | `router.viewDestroyed(view)` | `on` is for a callback. A view reporting to the router is a past participle, as `routeAdded()` and `entryChanged()` are |
 | `router.unmounted()` | `view.destroyed()` | It was the root view's destroyed moment under a second name |
 | `fill(name, view)`, `empty(name, view)` | `fillSlot`, `emptySlot` | On `View` the class is the noun, so `create` needs none. A slot is not the class, so its methods name it |
 
