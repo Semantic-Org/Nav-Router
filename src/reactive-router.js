@@ -1,7 +1,7 @@
 import { createDeferred } from './internal-helpers/deferred.js';
-import { each, inArray, isFunction, isPromise, isString, noop } from './internal-helpers/utils.js';
+import { each, inArray, isFunction, isPlainObject, isPromise, isString, noop } from './internal-helpers/utils.js';
 
-import { Router } from './router.js';
+import { NOT_FOUND, Router, titleText } from './router.js';
 
 // the scaffolding every reactive provider would otherwise repeat. each hook runs inside the
 // provider's reaction, learning its dependencies on the cascade's first pass without computing
@@ -183,22 +183,6 @@ export class ReactiveRouter extends Router {
       this.takeIdentity(user ?? null);
     }
     pending.resolve();
-  }
-
-  // signing out changes the guard and the identity both, and the app often goes elsewhere as it does.
-  // a refusal asks who the user is now, to choose between sign-in and forbidden, and is only for a
-  // page that still stands, so it waits for the identity and for a navigation already under way
-  permissionChanged(route, allowed) {
-    const settled = Promise.resolve(allowed).then(async (result) => {
-      if (!result) {
-        await this.pendingIdentity?.promise.catch(noop);
-        await globalThis.navigation?.transition?.finished.catch(noop);
-      }
-      return result;
-    });
-    // a route that has left the page leaves this unread
-    settled.catch(noop);
-    return super.permissionChanged(route, settled);
   }
 
   /*******************************
@@ -593,5 +577,180 @@ export class ReactiveRouter extends Router {
     this.changedRoutes?.add(route);
     this.attachRuns(route);
     return super.onRouteUpdated(route, context);
+  }
+
+  /*******************************
+           Later Answers
+  *******************************/
+
+  // only a reactive router hears a hook answer a second time, so what a later answer does to the standing
+  // page is here, each the same landing as at navigation. one seam per hook names its consequence: a
+  // redirect moves the page, a refused permission lands as it would at navigation, data replaces its
+  // entry, a title its title
+  evaluateRedirect(route, fn, context) {
+    return super.evaluateRedirect(route, fn, context, { changed: (target) => this.redirectChanged(route, target) });
+  }
+
+  evaluatePermission(route, fn, context) {
+    return super.evaluatePermission(route, fn, context, {
+      changed: (allowed) => this.permissionChanged(route, allowed),
+    });
+  }
+
+  evaluateData(route, fn, context) {
+    return super.evaluateData(route, fn, context, { changed: (value) => this.updateData(route, value) });
+  }
+
+  evaluateTitle(route, fn, context) {
+    return super.evaluateTitle(route, fn, context, { changed: (value) => this.updateTitle(route, value) });
+  }
+
+  async redirectChanged(route, target) {
+    const resolved = await target;
+    if (resolved && inArray(route, this.matchedRoutes(this.page))) {
+      this.navigator.navigate(this.href(resolved, this.paramsFor(resolved, this.page.params)), { history: 'replace' });
+    }
+  }
+
+  async permissionChanged(route, allowed) {
+    const page = this.page;
+    // a navigation or another answer meanwhile brings its own routes, which are not this answer's to change
+    // new data or a new title does not, so a refusal that came with one still lands
+    const stale = () => this.page?.activeRoutes !== page.activeRoutes;
+    if (!inArray(route, this.matchedRoutes(page))) {
+      return;
+    }
+    const result = await allowed;
+    // signing out changes the guard and the identity both, and the app often goes elsewhere as it does.
+    // a refusal asks who the user is now, to choose between sign-in and forbidden, and is only for a
+    // page that still stands, so it waits for the identity and for a navigation already under way
+    if (!result) {
+      await this.pendingIdentity?.promise.catch(noop);
+      await globalThis.navigation?.transition?.finished.catch(noop);
+    }
+    if (stale()) {
+      return;
+    }
+    if (result) {
+      // a forbidden page whose guard now allows enters the route, as a fresh navigation would
+      if (this.page.status === 'forbidden') {
+        this.navigator.reload();
+      }
+      return;
+    }
+    if ((!this.user || !this.getStatusView(route, 'forbidden')) && this.config.signInRoute) {
+      this.navigator.navigate(this.href(this.config.signInRoute, { returnTo: this.returnAddress(this.current) }), {
+        history: 'replace',
+      });
+      return;
+    }
+    // a route already refused has nothing more to lose
+    if (!route.active) {
+      return;
+    }
+    const view = await this.resolveStatusView(route, 'forbidden');
+    if (stale()) {
+      return;
+    }
+    await this.updatePage(route, { view, status: 'forbidden' });
+  }
+
+  async updateTitle(route, value) {
+    const activeRoutes = this.page?.activeRoutes;
+    const activeRoute = activeRoutes?.find((item) => item.route === route);
+    if (!activeRoute) {
+      return;
+    }
+    const version = activeRoute.titleVersion = (activeRoute.titleVersion ?? 0) + 1;
+    const title = titleText(await value);
+    // a navigation settled meanwhile, a newer run landed first, or nothing changed
+    if (
+      this.page?.activeRoutes !== activeRoutes || activeRoute.titleVersion !== version || title === activeRoute.title
+    ) {
+      return;
+    }
+    activeRoute.title = title;
+    await this.updatePage(route);
+  }
+
+  // a route's data recomputed outside a navigation: the entry is set, the page re-reads itself and
+  // renders, and anything that read the entry follows on its own. notFound() lands as it does at
+  // navigation: the not-found view in place, and the route's entry leaves with it, as the route
+  // that returned not-found never has one. so data arriving for a route with no entry enters it as
+  // a fresh navigation would, while an ancestor's data changing on a not-found page only keeps it current
+  async updateData(route, value) {
+    const page = this.page;
+    const activeRoutes = page?.activeRoutes;
+    const activeRoute = activeRoutes?.find((item) => item.route === route);
+    if (!activeRoute) {
+      // on a not-found page the route that returned it is the first unresolved, and its data arriving is the reload
+      const returnedNotFound = page?.status === 'notFound' && page.unresolvedRoutes?.[0]?.route === route;
+      // the standing page is known by its routes: a parent's data changing in the same tick re-reads the
+      // page from its active routes, which keeps them, while a navigation brings a new one
+      if (
+        returnedNotFound && (await value) !== NOT_FOUND && this.page?.activeRoutes === activeRoutes
+        && this.page.status === 'notFound'
+      ) {
+        this.navigator.reload();
+      }
+      return;
+    }
+    const version = activeRoute.version = (activeRoute.version ?? 0) + 1;
+    // the entry left the page, a navigation changed it, or a newer run landed first: checked after every await
+    const stale = () => !inArray(activeRoute, this.page?.activeRoutes ?? []) || activeRoute.version !== version;
+    const resolved = await value;
+    if (stale()) {
+      return;
+    }
+    if (resolved === NOT_FOUND) {
+      const view = await this.resolveStatusView(route, 'notFound');
+      if (stale()) {
+        return;
+      }
+      await this.updatePage(route, { view, status: 'notFound' });
+      return;
+    }
+    const data = isPlainObject(resolved) ? await this.resolveData(resolved) : {};
+    if (stale()) {
+      return;
+    }
+    const isChanged = this.setRouteData(activeRoute, data);
+    Object.assign(this.loads.get(route) ?? {}, this.createLoad(this.page, activeRoute.data));
+    if (isChanged) {
+      await this.updatePage(route);
+    }
+  }
+
+  // the page re-read from its active routes, which several updates in one tick share, so none of them
+  // writes over another's. new data tells its route and the routes below it at the render
+  // moment, since data flows down. a status landing at the route, a refusal or a not-found, brings
+  // its view: the route and those below are no longer on the page, and settle ends them
+  async updatePage(route, changes) {
+    const previous = this.page;
+    const index = previous.activeRoutes.findIndex((activeRoute) => activeRoute.route === route);
+    if (index < 0) {
+      return;
+    }
+    const activeRoutes = changes ? previous.activeRoutes.slice(0, index) : previous.activeRoutes;
+    const titles = this.getTitles(activeRoutes);
+    await this.commitPage(() => {
+      this.page = {
+        ...previous,
+        ...changes,
+        activeRoutes,
+        data: this.getData(activeRoutes),
+        titles,
+        title: titles[0] ?? '',
+      };
+      this.writeTitle(previous);
+      if (changes) {
+        this.page.unresolvedRoutes = this.getUnresolvedRoutes(activeRoutes, this.matchedRoutes(previous));
+        this.settleRoutes(previous, this.page, { inPlace: true });
+      }
+      else {
+        each(activeRoutes.slice(index), (activeRoute) => activeRoute.route.update(this.page));
+      }
+      return this.page;
+    });
   }
 }
