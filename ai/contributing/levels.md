@@ -26,7 +26,7 @@ React and Preact extend `Router`, and so does an app with no framework. Solid, S
 
 Where `Router` has to leave room, it has a method that `ReactiveRouter` overrides, as `createActiveRoute()` and `settleRoutes()` are.
 
-The hooks are the one place where core carries something it never uses itself: `evaluateData()` and the three beside it take a `changed` that only `ReactiveRouter` hands in. Plugins and the development warnings wrap `Router.prototype`, so a later answer has to pass through `Router` for them to see it. A wrapper passes all four arguments on.
+The hooks carry something that core never uses itself: `evaluateData()` and the three beside it take a `changed` that only `ReactiveRouter` hands in. Plugins and the development warnings wrap `Router.prototype`, so a later answer has to pass through `Router` for them to see it. A wrapper passes all four arguments on.
 
 ## ReactiveRouter or an Integration
 
