@@ -40,6 +40,34 @@ Each verb has one job in `src/`. Use the one that fits before choosing another.
 | A past participle | Something happened, and the level below calls this to report it | `intercepted`, `settled`, `entryChanged`, `routeAdded`, `rendered`, `destroyed` |
 | `on` | A callback run when something happened: the app's, a route's, or an event listener | `onRender`, `onRouteCreated`, `onNavigate` |
 
+## A Report or a Callback
+
+Both are called when something happened. One question separates them: who wrote the code that runs?
+
+**A report.** One level of core calls a method on the level above, and core wrote its body. It is named for what happened, as a past participle, with the subject first when it concerns another object.
+
+| Caller | Report |
+|---|---|
+| The navigator, on the router | `intercepted(matched, event)`, `settled(event)`, `entryChanged(entry, event)` |
+| A route, on the router | `routeAdded()` |
+| A view kind, on its view | `rendered()`, `destroyed()`, `errored(error)` |
+| A view, on the router | `viewDestroyed(view)` |
+
+**A callback.** Someone else supplied the function, and it is called when something happens. It starts with `on`.
+
+| Supplied by | Callback |
+|---|---|
+| The app | `onRender`, `onError`, `onChange` |
+| A route | `onCreated`, `onUpdated`, `onDestroyed`, which the router calls through `onRouteCreated(route, context)` and the two beside it |
+| The navigator, as an event listener | `onNavigate`, `onEntryChange` |
+
+Two checks at the call site:
+
+- **Direction.** A report goes from a lower level of core to a higher one. A callback goes to code the router does not own, or is the function handed to an event source.
+- **How it reads.** `router.settled(event)` reads as a statement: the navigation settled. `this.onRender?.(page, event)` calls whoever registered.
+
+`router.onViewDestroyed(view)` was wrong for this reason. `onRouteDestroyed` beside it calls a route's callback. A view calling the router after it was destroyed is a report.
+
 ## 2026-12-27, the View Contract (#204)
 
 | Before | After | Reason |
