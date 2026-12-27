@@ -70,6 +70,7 @@ A page under a framework's folder belongs to that framework alone: `guides/solid
 | Write | Get |
 |---|---|
 | `:::note[Title]` … `:::` | A callout. Also `tip`, `warning`, `danger`. |
+| `:::details[Title]` … `:::` | A collapsible block. Add `{open}` to start it expanded, or `{for="solid"}` to show it for one framework. |
 | `:::steps` around an ordered list | Numbered steps. Start each item with **bold** text for its title. |
 | `:::entry` … `:::` | A reference entry. Open it with ``### `navigate()` :kind[method]``. |
 | `:::truth` around a table | `true` and `false` cells become tinted words. |
