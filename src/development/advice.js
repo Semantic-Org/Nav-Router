@@ -207,15 +207,9 @@ const findUnescaped = (markup, context) => {
 
 const watchMarkup = (view, route) => (context) => {
   const result = view(context);
-  // a string or html`` is what can be trimmed. in the browser such a list fails, and on a server commas stand in it
-  if (isArray(result) && result.some((item) => item?.trim)) {
-    warnOnce(
-      `route '${
-        nameOf(route)
-      }': a view returned a list of markup, which cannot stand on its own. Put it in one html\`...\`, as in html\`\${items.map((item) => html\`<li>\${item.name}</li>\`)}\``,
-    );
-  }
-  const path = isString(result) && findUnescaped(result, context);
+  // html`` has escaped what is filled in, a plain string has not, alone or in an array
+  const plain = [result].flat(Infinity).filter(isString).join('');
+  const path = plain && findUnescaped(plain, context);
   if (path) {
     warnOnce(
       `route '${

@@ -502,9 +502,12 @@ export interface CacheContextWith<Read extends Reads = AnyReads> {
  * @see {@link https://navrouter.dev/guides/writing-an-integration/#subclassing-view Subclassing View}
  */
 export interface ViewKinds<Context> {
-  /** The DOM's kind: markup, a node, or a function of the context returning either. */
-  dom: string | Html | Node | ((context: Context) => string | Html | Node | readonly Node[]);
+  /** The DOM's kind: markup, a node, or a function of the context returning either, or an array of one of them. */
+  dom: string | Html | Node | ((context: Context) => string | Html | Node | MarkupList | readonly Node[]);
 }
+
+/** An array of markup, however deep, read as one piece. What `&&` and `?.` leave behind in it shows nothing. */
+export interface MarkupList extends ReadonlyArray<string | number | Html | MarkupList | false | null | undefined> {}
 
 /**
  * Any view the installed kinds allow.
