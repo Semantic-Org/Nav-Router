@@ -1608,7 +1608,7 @@ export class Router {
     }
   }
 
-  // every page goes on screen through here. the write, its views and notify are one batch. batch
+  // every page goes on screen through here. setPage, the page's views and notify are one batch. batch
   // returning does not mean the page has rendered, so onRender and scroll restore wait for rendered()
   // returns null when a newer navigation took over while it rendered
   async renderPage(setPage, event = null) {
