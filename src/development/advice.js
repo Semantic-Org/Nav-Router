@@ -34,7 +34,6 @@ const {
   resolveView,
   routeAdded,
   start,
-  updateData,
 } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
 const { create: createDomView } = DomView.prototype;
@@ -116,17 +115,17 @@ const watchParent = (route, fn) => {
   return Object.defineProperty(watched, 'name', { value: fn.name });
 };
 
-Router.prototype.evaluateData = function(route, fn, context) {
+// changed is what a reactive router does with a later answer, which is checked as the first one is
+Router.prototype.evaluateData = function(route, fn, context, { changed } = {}) {
   const isWatched = isFunction(fn) && context;
   const watched = isWatched ? { ...context, query: watchQuery(route, context.query) } : context;
-  const value = evaluateData.call(this, route, isWatched ? watchParent(route, fn) : fn, watched);
+  const checked = changed && ((later) => {
+    checkData(route, later);
+    return changed(later);
+  });
+  const value = evaluateData.call(this, route, isWatched ? watchParent(route, fn) : fn, watched, { changed: checked });
   checkData(route, value);
   return value;
-};
-
-Router.prototype.updateData = function(route, value) {
-  checkData(route, value);
-  return updateData.call(this, route, value);
 };
 
 // a child route's data key replaces its parent's without a word, so warn

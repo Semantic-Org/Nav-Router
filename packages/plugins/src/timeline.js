@@ -7,7 +7,7 @@ import { isDevelopment } from 'nav-router/internal/environment';
 // every entry point is throw-safe, and tooltip prose folds at the callsite in production builds
 Router.defaults.timelineGroup ??= 'router';
 const proto = Router.prototype;
-const { start, intercepted, settled, failed, runGuards, runData, commitPage, updateData, stop } = proto;
+const { start, intercepted, settled, failed, runGuards, runData, commitPage, evaluateData, stop } = proto;
 
 const routeLabel = (target) => target?.route?.name || target?.pathname || target?.url || 'unknown';
 
@@ -145,17 +145,22 @@ proto.commitPage = async function(write, event = null) {
   }
 };
 
-proto.updateData = async function(route, value) {
+// data() that ran again on a reactive router. changed is what lands its later answer, handed in at this seam
+proto.evaluateData = function(route, fn, context, { changed } = {}) {
   const label = route?.name || route?.path || 'activeRoute';
-  const close = measureTimeline('router:recompute');
-  try {
-    return await updateData.call(this, route, value);
-  }
-  finally {
-    close({
-      detail: () => detail(this, 'cascade', 'tertiary', [['route', label]], isDevelopment ? `Recompute (${label})` : 0),
-    });
-  }
+  const measured = changed && (async (value) => {
+    const close = measureTimeline('router:recompute');
+    try {
+      return await changed(value);
+    }
+    finally {
+      close({
+        detail: () =>
+          detail(this, 'cascade', 'tertiary', [['route', label]], isDevelopment ? `Recompute (${label})` : 0),
+      });
+    }
+  });
+  return evaluateData.call(this, route, fn, context, { changed: measured });
 };
 
 proto.stop = function() {
