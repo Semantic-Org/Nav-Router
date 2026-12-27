@@ -100,6 +100,7 @@
   ],
   "scripts": {
     "docs": "npm -w docs run dev",
+    "test": "vitest",
     "flat": "npm -w examples/flat run dev",
     "nested": "npm -w examples/nested run dev",
     "preact": "npm -w examples/preact run dev",
@@ -120,8 +121,12 @@
     "setup": "npx simple-git-hooks"
   },
   "devDependencies": {
+    "@vitest/browser": "^5.1.2",
+    "@vitest/browser-playwright": "^5.1.2",
     "dprint": "^0.57.1",
-    "simple-git-hooks": "^2.14.0"
+    "playwright": "^1.65.1",
+    "simple-git-hooks": "^2.14.0",
+    "vitest": "^5.1.2"
   },
   "simple-git-hooks": {
     "pre-commit": "bash tools/hooks/pre-commit",
