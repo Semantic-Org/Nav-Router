@@ -287,6 +287,8 @@ export class Router<Routes = any> {
   onChange: RouterSettings['onChange'];
   onError: NonNullable<RouterSettings['onError']>;
   root: Route;
+  View: typeof View | null;
+  top: View | null;
   navigator: Navigator;
   current: (Match & { entry: unknown; key: string | null; id: string | null; state: unknown }) | null;
   page: Page | null;
@@ -302,6 +304,9 @@ export class Router<Routes = any> {
   stop(): void;
   subscribe(listener: (router: this) => void): () => void;
   batch<Result>(fn: () => Result): Result;
+  rendered(): void;
+  fillSlot(name: string, view: View): void;
+  emptySlot(name: string, view: View): void;
   untrack<Result>(fn: () => Result): Result;
   intercepted(matched: Match, event: RenderEvent): void;
   settled(event: unknown): void;
@@ -354,25 +359,31 @@ export class Navigator {
 export function createNavigator(router: Router): Navigator;
 
 export class View {
-  static place: 'anchor' | 'element';
+  static remade: boolean;
   constructor(options: { router: Router; view: unknown; placement: { parent: View | null; slot: string | undefined } });
   router: Router;
   view: unknown;
   placement: { parent: View | null; slot: string | undefined };
   parent: View | null;
-  slot: string | undefined;
+  slot: string;
   context: ViewContext;
   failed?: boolean;
   readonly ancestors: View[];
-  readonly nodes: Node[];
-  create(options: { view: unknown; context: ViewContext; target: unknown; anchor: Node | undefined; element: unknown }): void;
+  renders: number | undefined;
+  readonly isRendered: boolean;
+  create(options: { view: unknown; context: ViewContext }): void;
   update(context: ViewContext): View | void;
   destroy(): void;
-  findSlot(): unknown;
-  fail(error: unknown): void;
-  findLayout(): this | null;
+  fillSlot(name: string, view: View): void;
+  emptySlot(name: string, view: View): void;
+  rendered(): void;
+  destroyed(): void;
+  errored(error: unknown): void;
+  findLayout(): View | Router;
 }
-export class DomView extends View {}
+export class DomView extends View {
+  readonly nodes: Node[];
+}
 
 /*******************************
             Helpers

@@ -11,7 +11,7 @@ import {
 import { Navigator } from '../navigator.js';
 import { Route } from '../route.js';
 import { Router } from '../router.js';
-import { DomView, View } from '../view.js';
+import { DomView } from '../view.js';
 import { warnOnce } from './warn-once.js';
 
 // development warnings for mistakes the router can see
@@ -26,6 +26,7 @@ const {
   afterCommit,
   begin,
   commitPage,
+  createView,
   evaluateData,
   getData,
   href,
@@ -36,8 +37,7 @@ const {
   start,
 } = Router.prototype;
 const { assertPathPrefix, normalizePath, resolveId } = Route.prototype;
-const { create: createDomView } = DomView.prototype;
-const { findSlot, start: startView } = View.prototype;
+const { create: createDomView, fillSlot } = DomView.prototype;
 
 /*******************************
               Data
@@ -168,7 +168,7 @@ Router.prototype.resolveView = function(view) {
 
 // the fix to add
 const howToFind = ({ slot, ancestors }) => {
-  if (slot) {
+  if (slot !== 'default') {
     return ancestors.length
       ? `. Add \`<slot name="${slot}"></slot>\` to one`
       : '. Add a `layout` to a route above to show it in';
@@ -219,14 +219,20 @@ const watchMarkup = (view, route) => (context) => {
   return result;
 };
 
-View.prototype.start = function(context) {
-  const { view } = this;
+Router.prototype.createView = function(options) {
+  const { view, placement, context } = options;
+  const { top } = this;
   // the two kinds that take a string, the second on a server
-  if (isFunction(view) && (this instanceof DomView || 'raw' in this)) {
-    this.view = watchMarkup(view, this.placement.route ?? context.route ?? this.router.root);
-  }
+  const takesString = isFunction(view) && top && (top instanceof DomView || 'raw' in top);
   try {
-    return startView.call(this, context);
+    const created = createView.call(this, {
+      ...options,
+      view: takesString ? watchMarkup(view, placement.route ?? context.route ?? this.root) : view,
+    });
+    if (created) {
+      created.view = view;
+    }
+    return created;
   }
   catch (error) {
     if (!globalThis.document && error instanceof ReferenceError) {
@@ -235,19 +241,16 @@ View.prototype.start = function(context) {
     }
     throw error;
   }
-  finally {
-    this.view = view;
-  }
 };
 
-View.prototype.findSlot = function() {
+DomView.prototype.fillSlot = function(name, view) {
   try {
-    return findSlot.call(this);
+    return fillSlot.call(this, name, view);
   }
   catch (error) {
     // only the router's own errors get a hint. the browser's error for an invalid selector says enough
     if (error.message.startsWith('view: ')) {
-      error.message += howToFind(this);
+      error.message += howToFind(view);
     }
     throw error;
   }
@@ -255,8 +258,8 @@ View.prototype.findSlot = function() {
 
 // returning a <template>'s live .content moves its children out on the first render and leaves later visits blank
 const usedFragments = new WeakSet();
-const checkTemplateContent = (viewInstance, target, result) => {
-  const doc = target?.ownerDocument ?? globalThis.document;
+const checkTemplateContent = (viewInstance, result) => {
+  const doc = globalThis.document;
   for (const node of [result].flat(Infinity)) {
     if (typeof DocumentFragment === 'function' && node instanceof DocumentFragment) {
       const fromDocTemplate = doc
@@ -275,12 +278,12 @@ const checkTemplateContent = (viewInstance, target, result) => {
 };
 
 DomView.prototype.create = function(args) {
-  const { view, target } = args;
+  const { view } = args;
   return createDomView.call(this, {
     ...args,
     view: isFunction(view)
-      ? (context) => checkTemplateContent(this, target, view(context))
-      : checkTemplateContent(this, target, view),
+      ? (context) => checkTemplateContent(this, view(context))
+      : checkTemplateContent(this, view),
   });
 };
 
