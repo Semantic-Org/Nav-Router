@@ -500,8 +500,7 @@ Pass a function receiving `{ changed, changes, previous }` to apply custom expir
 {
   name: 'reports',
   path: '/reports',
-  cache: ({ changed, changes, previous }) =>
-    !changed && !changes.user && Date.now() - previous.at < 60_000,
+  cache: ({ previous }) => Date.now() - previous.at < 60_000,
   data: ({ signal }) => loadReports({ signal }),
 }
 ```

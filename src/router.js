@@ -1177,28 +1177,19 @@ export class Router {
     return route.ancestors.findLast((above) => above.cache !== undefined)?.cache;
   }
 
-  // whether what a route loaded before stands for this visit. by default it does while the route stays on the
-  // page and nothing changed for it. loading in place asks only for what was forgotten, whatever a cache says
+  // whether what a route loaded before stands for this visit. never when something changed for it, and else as its
+  // cache says, by default while the route stays on the page. loading in place asks only for what was forgotten,
+  // whatever a cache says
   isReused(route, matched, previous) {
+    if (this.hasChanged(route, previous, matched) || this.config.dataChanged(previous.user, this.user)) {
+      return false;
+    }
     const { active } = route;
-    const changes = this.getChanges(route, previous, matched);
-    const changed = inArray(true, Object.values(changes));
     const { navigationType } = this.pending ?? {};
     const cache = navigationType === 'reload' || (this.getCache(route) ?? active);
-    if (!isFunction(cache)) {
-      return cache && !changed;
-    }
-    return cache({
-      ...this.pageFor(matched),
-      user: this.user,
-      route,
-      router: this,
-      active,
-      navigationType,
-      changed,
-      changes,
-      previous,
-    });
+    return isFunction(cache)
+      ? cache({ ...this.pageFor(matched), user: this.user, route, router: this, active, navigationType, previous })
+      : cache;
   }
 
   async runData(matched, navigation) {
@@ -1262,11 +1253,7 @@ export class Router {
   async loadRoute(route, matched, { signal, page, loads, above }) {
     const previous = loads.get(route);
     if (previous && this.isReused(route, matched, previous)) {
-      const activeRoute = page?.activeRoutes.find((item) => item.route === route);
-      // the same entry means that nothing changed, so a route whose url did gets a new one with the data it had
-      return activeRoute && !inArray(true, Object.values(this.getChanges(route, page, matched)))
-        ? activeRoute
-        : this.createActiveRoute(route, previous.data);
+      return page?.activeRoutes.find((item) => item.route === route) ?? this.createActiveRoute(route, previous.data);
     }
 
     const load = this.createLoad(matched, {});
@@ -1318,15 +1305,12 @@ export class Router {
     return { route, data, title: null };
   }
 
-  // what changed for a route's data: a param or a query key in its specs, ancestors' included, or the user. a
-  // query key with load: false is left out
-  getChanges({ paramSpecs, querySpecs }, previous, matched) {
+  // whether the url changed for a route: a param or a query key in its specs, ancestors' included. a query key with
+  // load: false is left out
+  hasChanged({ paramSpecs, querySpecs }, previous, matched) {
     const dataKeys = Object.keys(querySpecs).filter((key) => querySpecs[key].load !== false);
-    return {
-      params: keysChanged(Object.keys(paramSpecs), previous.params, matched.params),
-      query: keysChanged(dataKeys, previous.query, matched.query),
-      user: this.config.dataChanged(previous.user, this.user),
-    };
+    return keysChanged(Object.keys(paramSpecs), previous.params, matched.params)
+      || keysChanged(dataKeys, previous.query, matched.query);
   }
 
   // the data of the routes given, merged root first: what a route's context holds, and a page

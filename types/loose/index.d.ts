@@ -89,8 +89,6 @@ export interface CacheContext<Name extends string = string> {
   router: Router;
   active: boolean;
   navigationType: 'push' | 'replace' | 'traverse';
-  changed: boolean;
-  changes: { params: boolean; query: boolean; user: boolean };
   previous: { params: Record<string, any>; query: Record<string, any>; data: Record<string, any>; user: RegisteredUser; url: string; at: number };
 }
 
