@@ -30,9 +30,9 @@ export class ReactiveRouter extends Router {
     super(options);
 
     // the runs the navigation in flight made and not yet attached to a route
-    this.pendingRuns = [];
+    this.raw.pendingRuns = [];
     // the identity being read, or null
-    this.pendingIdentity = null;
+    this.raw.pendingIdentity = null;
     // the router's own state as cells, so whatever reads current, page, pending, error or user is live,
     // the helpers and an app's chrome among them. core writes the fields as it always has
     const { equality } = this.constructor;
@@ -40,10 +40,10 @@ export class ReactiveRouter extends Router {
     this.defineCell('user', (a, b) => !this.config.dataChanged(a, b));
     // the page's params and query, live by key: params.org tracks org alone. the page's and so the
     // router's, written once per settle, which is what keeps a kept layout's reads current
-    this.paramCells = this.createStore({});
-    this.queryCells = this.createStore({});
-    this.params = this.liveObject(this.paramCells);
-    this.query = this.liveObject(this.queryCells);
+    this.raw.paramCells = this.createStore({});
+    this.raw.queryCells = this.createStore({});
+    this.params = this.liveObject(this.raw.paramCells);
+    this.query = this.liveObject(this.raw.queryCells);
   }
 
   // the keys of a page written to their cells, and the plain object under the live one kept to
@@ -106,22 +106,22 @@ export class ReactiveRouter extends Router {
   // does at a navigation, and a guard that read it lands where the navigation's own read would
   async start(options) {
     if (isFunction(this.config.identity)) {
-      this.abortController = new AbortController();
-      this.stopIdentity = this.createReaction(() => {
-        this.readIdentity({ signal: this.abortController.signal, reload: false, previous: null });
+      this.raw.abortController = new AbortController();
+      this.raw.stopIdentity = this.createReaction(() => {
+        this.readIdentity({ signal: this.raw.abortController.signal, reload: false, previous: null });
       });
     }
     return super.start(options);
   }
 
   stop() {
-    this.stopIdentity?.();
-    this.stopIdentity = null;
-    this.pendingIdentity?.resolve();
-    this.pendingIdentity = null;
-    this.abortController?.abort();
+    this.raw.stopIdentity?.();
+    this.raw.stopIdentity = null;
+    this.raw.pendingIdentity?.resolve();
+    this.raw.pendingIdentity = null;
+    this.raw.abortController?.abort();
     // an unresolved route has no signal to end its runs, so the page's watch ends here
-    this.pageAbort?.abort();
+    this.raw.pageAbort?.abort();
     each(this.page?.unresolvedRoutes ?? [], ({ route }) => this.stopRuns(route));
     return super.stop();
   }
@@ -131,11 +131,11 @@ export class ReactiveRouter extends Router {
   // reload() always starts one. in place of the reaction's, it keeps the router's signal, so cancelling
   // the reload doesnt lose the change of user that read was for
   async resolveIdentity(navigation) {
-    if (!this.stopIdentity) {
+    if (!this.raw.stopIdentity) {
       return super.resolveIdentity(navigation);
     }
-    const { signal } = this.abortController;
-    const isReading = () => this.pendingIdentity?.context.signal === signal;
+    const { signal } = this.raw.abortController;
+    const isReading = () => this.raw.pendingIdentity?.context.signal === signal;
     // some frameworks run a reaction a microtask after the write, and that write may come just before this
     if (!isReading()) {
       await null;
@@ -146,14 +146,14 @@ export class ReactiveRouter extends Router {
     if (!isReading() || navigation.reload) {
       this.readIdentity(isReading() ? { ...navigation, signal } : navigation);
     }
-    this.pendingIdentity.navigation = navigation;
-    return this.pendingIdentity.promise;
+    this.raw.pendingIdentity.navigation = navigation;
+    return this.raw.pendingIdentity.promise;
   }
 
   // the reads in flight share one promise that only the newest settles, so a navigation never goes ahead
   // with the user of an older read
   async readIdentity(context) {
-    const pending = this.pendingIdentity ??= createDeferred();
+    const pending = this.raw.pendingIdentity ??= createDeferred();
     pending.context = context;
     let user;
     let failure;
@@ -164,13 +164,13 @@ export class ReactiveRouter extends Router {
     catch (error) {
       failure = { error };
     }
-    if (this.pendingIdentity !== pending || pending.context !== context) {
+    if (this.raw.pendingIdentity !== pending || pending.context !== context) {
       return;
     }
-    this.pendingIdentity = null;
+    this.raw.pendingIdentity = null;
     // a navigation's own read ends with the navigation
     const isWaited = pending.navigation && !this.isAborted(pending.navigation.signal);
-    const stands = isWaited || context.signal === this.abortController.signal;
+    const stands = isWaited || context.signal === this.raw.abortController.signal;
     if (failure) {
       pending.reject(failure.error);
       // a waiting navigation reports the error itself
@@ -342,7 +342,7 @@ export class ReactiveRouter extends Router {
   wakeBelow(route) {
     const routes = new Set([...this.raw.loads.keys(), ...this.untrack(() => this.matchedRoutes(this.page))]);
     const runs = [...routes].flatMap(({ runs }) => [...(runs ?? [])]);
-    each([...runs, ...this.pendingRuns], (run) => {
+    each([...runs, ...this.raw.pendingRuns], (run) => {
       if (run.usesParentData && run.route !== route && inArray(route, run.route.ancestors)) {
         run.wake();
       }
@@ -450,10 +450,10 @@ export class ReactiveRouter extends Router {
         if (!run.attached) {
           run.stop();
           // its navigation is gone, so nothing of it waits to be attached
-          this.pendingRuns = this.pendingRuns.filter((other) => other !== run);
+          this.raw.pendingRuns = this.raw.pendingRuns.filter((other) => other !== run);
         }
       }, { once: true });
-      this.pendingRuns.push(run);
+      this.raw.pendingRuns.push(run);
     }
     return first;
   }
@@ -471,8 +471,8 @@ export class ReactiveRouter extends Router {
   // route keeps its data runs and attaches only its new guard runs, which ran this navigation. so does data a
   // cache gave back, whose data() did not run
   attachRuns(route, kind = null) {
-    const routeRuns = this.pendingRuns.filter((run) => run.route === route && (kind === null || run.kind === kind));
-    this.pendingRuns = this.pendingRuns.filter((run) => !inArray(run, routeRuns));
+    const routeRuns = this.raw.pendingRuns.filter((run) => run.route === route && (kind === null || run.kind === kind));
+    this.raw.pendingRuns = this.raw.pendingRuns.filter((run) => !inArray(run, routeRuns));
     this.stopRuns(route, { kind, keepLoad: route.active && !routeRuns.some((run) => run.isLoad) });
     each(routeRuns, (run) => {
       run.attached = true;
@@ -504,8 +504,8 @@ export class ReactiveRouter extends Router {
   // after settle nothing is left pending: a run no route attached belonged to a branch this navigation
   // abandoned, a precommit redirect's first routes among them
   settleRoutes(previous, page, { inPlace = false } = {}) {
-    this.writeLive(this.params, this.paramCells, page.params ?? {});
-    this.writeLive(this.query, this.queryCells, page.query ?? {});
+    this.writeLive(this.params, this.raw.paramCells, page.params ?? {});
+    this.writeLive(this.query, this.raw.queryCells, page.query ?? {});
     // in place, the standing page settled again with a refusal or a not-found landing on it: the
     // route it landed on is no longer active, and keeps its runs across the end of its life so the
     // one that watches for the refusal lifting still does
@@ -514,16 +514,16 @@ export class ReactiveRouter extends Router {
     if (kept) {
       refused.runs = null;
     }
-    this.changedRoutes = new Set();
+    this.raw.changedRoutes = new Set();
     super.settleRoutes(previous, page);
     if (kept) {
       refused.runs = kept;
     }
     if (!inPlace) {
-      this.pageAbort?.abort();
-      this.pageAbort = new AbortController();
+      this.raw.pageAbort?.abort();
+      this.raw.pageAbort = new AbortController();
       each(page.activeRoutes ?? [], ({ route }) => {
-        if (!this.changedRoutes.has(route)) {
+        if (!this.raw.changedRoutes.has(route)) {
           this.attachRuns(route, 'guard');
         }
       });
@@ -533,8 +533,8 @@ export class ReactiveRouter extends Router {
         this.stopRuns(route);
         this.attachRuns(route, index ? 'guard' : null);
       });
-      each(this.pendingRuns, (run) => run.stop());
-      this.pendingRuns = [];
+      each(this.raw.pendingRuns, (run) => run.stop());
+      this.raw.pendingRuns = [];
     }
     else {
       each(page.unresolvedRoutes.slice(1), ({ route }) => this.stopRuns(route));
@@ -544,13 +544,13 @@ export class ReactiveRouter extends Router {
         this.stopRuns(route);
       }
     });
-    this.changedRoutes = null;
+    this.raw.changedRoutes = null;
   }
 
   // the signal a hook's later run is handed: its route's while it is active, and for an unresolved
   // route, which has no life of its own, one that lives as long as the page it waits on
   getSignal(route) {
-    return route.active ? route.abortSignal : this.pageAbort?.signal;
+    return route.active ? route.abortSignal : this.raw.pageAbort?.signal;
   }
 
   // a hook's later value lands while its route is on the standing page, active or waiting
@@ -568,13 +568,13 @@ export class ReactiveRouter extends Router {
       () => this.stopRuns(route, { keepLoad: Boolean(this.getCache(route)) }),
       { once: true },
     );
-    this.changedRoutes?.add(route);
+    this.raw.changedRoutes?.add(route);
     this.attachRuns(route);
     return super.onRouteCreated(route, context);
   }
 
   onRouteUpdated(route, context) {
-    this.changedRoutes?.add(route);
+    this.raw.changedRoutes?.add(route);
     this.attachRuns(route);
     return super.onRouteUpdated(route, context);
   }
@@ -623,7 +623,7 @@ export class ReactiveRouter extends Router {
     // a refusal asks who the user is now, to choose between sign-in and forbidden, and is only for a
     // page that still stands, so it waits for the identity and for a navigation already under way
     if (!result) {
-      await this.pendingIdentity?.promise.catch(noop);
+      await this.raw.pendingIdentity?.promise.catch(noop);
       await globalThis.navigation?.transition?.finished.catch(noop);
     }
     if (stale()) {

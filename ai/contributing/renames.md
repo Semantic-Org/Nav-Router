@@ -75,7 +75,9 @@ A developer who logs `window.router` reads its own properties, so each one is ch
 - **At the top level:** what an app reads. `config`, `current`, `page`, `pending`, `error`, `user`, `root`, `routesByName`, `rootView`, `navigator`, `documentTitle` and the three callbacks.
 - **Under `router.raw`:** the router's bookkeeping. `View`, `leaves`, `loads`, `timers`, `listeners`, `initialAbort` and `pendingRenders`, and while they are set `mountView`, `mountPage`, `failing` and `hydrating`. It is one object, so the log shows it as one line.
 
-A new field goes under `raw` unless an app would read it.
+A `ReactiveRouter` adds `params` and `query` at the top level, and keeps its own bookkeeping under `raw` as well.
+
+A new field goes under `raw` unless an app would read it. This is for the router alone, since it is the object on `window`. A view, a route and the navigator keep their fields where they are.
 
 ## 2026-12-27, the View Contract (#204)
 

@@ -944,7 +944,7 @@ export class Router {
       settled: false,
       redirected: null,
       identity: identity
-        ?? (unanswered.has(this) || this.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
+        ?? (unanswered.has(this) || this.raw.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
     };
     // overtaken, it asks nothing more
     const isAborted = () => this.isAborted(navigation.signal);
