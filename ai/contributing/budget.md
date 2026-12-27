@@ -9,13 +9,13 @@ sizes:
   small feature sized: 100
   feature sized: 250
   large feature sized: 500
-# Brotli bytes each integration may add to core: its size on 2026-12-26 plus 500, rounded to the nearest 250
+# Brotli bytes each integration may add to core: its size on 2026-12-26 with #203 in, plus 500, rounded to the nearest 250
 budgets:
   '@nav-router/preact': 2750
   '@nav-router/react': 2250
-  '@nav-router/solid': 4750
-  '@nav-router/svelte': 4750
-  '@nav-router/vue': 4250
+  '@nav-router/solid': 5250
+  '@nav-router/svelte': 5250
+  '@nav-router/vue': 4750
 prose:
   - text: "Route: path '${…}' must start with parent path '${…}'"
     why: 'runtime route tree validation error in src/route.js'
@@ -38,7 +38,7 @@ prose:
 ## Package-Specific Thresholds
 
 - **`ceiling`**: Maximum total Brotli-11 bytes allowed for `import { router }` (core with default `DomView` and everything it imports). Set to **13,100 B** (raised from 13,000 B in P5 strictly for `update()` on-open landing scroll preservation and `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of what P3 names; tightens downward at `1.0` tag freeze if `main` settles 100 B or more below 13,100 B).
-- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `nav-router (full)` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`, `invalidate`, `html`) cannot drift ungated. Set to **14,150 B** (raised from 13,900 B in P5 strictly for `update()` on-open landing scroll preservation alongside `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of `html` in P4).
+- **`fullCeiling`**: Maximum total Brotli-11 bytes allowed for `core + helpers` (`import *` without plugins), so standalone helpers (`canAccess`, `isActive`, `isCurrent`, `update`, `lazy`, `invalidate`, `html`) cannot drift ungated. Set to **14,150 B** (raised from 13,900 B in P5 strictly for `update()` on-open landing scroll preservation alongside `Navigator` Back-scroll restoration behind `statusViews.loading`, on top of `html` in P4).
 - **`sizes`**: The edge of each size band the budget gate names a pull request by, in Brotli bytes added to `import { router }`. A `Bug:` PR fails at `bug sized` (50 B), and any PR fails past `large feature sized` (500 B).
 - **`budgets`**: Maximum Brotli-11 bytes each integration may add to `core`. A budget is there to catch a regression and not to be filled. A pull request on an integration shoots for 0 bytes, however much room is left.
 - **`prose`**: Allowlist of human-readable strings permitted in production bundles (`{ text, why }`). Development error explanations are never allowlisted.
