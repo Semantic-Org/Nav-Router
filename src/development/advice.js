@@ -337,7 +337,7 @@ const contentByRouter = new WeakMap();
 Router.prototype.renderPage = function(setPage, event) {
   let page;
   const checkLeafView = () => {
-    const rendersViews = Boolean(this.View ?? this.constructor.View)
+    const rendersViews = Boolean(this.raw.View)
       && !(this.constructor === Router && this.config.mount === false);
     const leaf = page?.route;
     if (

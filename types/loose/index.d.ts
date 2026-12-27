@@ -287,7 +287,6 @@ export class Router<Routes = any> {
   onChange: RouterSettings['onChange'];
   onError: NonNullable<RouterSettings['onError']>;
   root: Route;
-  View: typeof View | null;
   rootView: View | null;
   navigator: Navigator;
   current: (Match & { entry: unknown; key: string | null; id: string | null; state: unknown }) | null;

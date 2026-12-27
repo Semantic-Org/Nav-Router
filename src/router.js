@@ -68,7 +68,7 @@ export class Router {
   // called by a view kind after each render. a view that is kept does not call its own rendered() again,
   // so a navigation waits for this call
   rendered() {
-    for (const resolve of this.pendingRenders.splice(0)) {
+    for (const resolve of this.raw.pendingRenders.splice(0)) {
       resolve();
     }
   }
@@ -162,12 +162,15 @@ export class Router {
     this.listeners = new Set();
     this.initialAbort = null;
 
-    // the kind of view this router renders with: its class's, or the one a server sets for a request
-    this.View = new.target.View;
-    // a view of that kind with no component. a view with no layout above it fills its default slot
-    this.rootView = this.View ? new this.View({ router: this, view: null, placement: {} }) : null;
-    // the resolvers of the navigations that wait for a render
-    this.pendingRenders = [];
+    // bookkeeping, kept in one object so that a logged router shows what an app reads
+    this.raw = {
+      // the kind of view this router renders with: its class's, or the one a server sets for a request
+      View: new.target.View,
+      // the resolvers of the navigations that wait for a render
+      pendingRenders: [],
+    };
+    // a view of the router's kind with no component. a view with no layout above it fills its default slot
+    this.rootView = this.raw.View ? new this.raw.View({ router: this, view: null, placement: {} }) : null;
 
     this.navigator = new Navigator(this);
   }
@@ -1530,7 +1533,7 @@ export class Router {
         const queryChanged = route === page.route
           ? !isEqual(previous.query, page.query)
           : keysChanged(Object.keys(route.querySpecs), previous.query, page.query);
-        if (this.View?.updatesInPlace || layout?.retry || view?.retry || queryChanged) {
+        if (this.raw.View?.updatesInPlace || layout?.retry || view?.retry || queryChanged) {
           route.update(page);
         }
         else if (changedSlots.length) {
@@ -1655,12 +1658,12 @@ export class Router {
   whenRendered() {
     return this.rootView?.renderCount === 0
       ? Promise.resolve()
-      : new Promise((resolve) => this.pendingRenders.push(resolve));
+      : new Promise((resolve) => this.raw.pendingRenders.push(resolve));
   }
 
   // true while a navigation waits for rendered()
   get isRendering() {
-    return this.pendingRenders.length > 0;
+    return this.raw.pendingRenders.length > 0;
   }
 
   /*******************************
@@ -1673,7 +1676,7 @@ export class Router {
   // with, and the view instance createView returned, which updateView returns or replaces and destroyView
   // ends. a view's life ends at destroyView, never at its route's signal
   createView({ view, placement, context }) {
-    const { View } = this;
+    const { View } = this.raw;
     if (!View) {
       return undefined;
     }

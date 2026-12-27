@@ -494,8 +494,6 @@ export class Router<Routes = AnyRoutes> {
 
   /** The root route, which the router's own options configure. */
   root: Route;
-  /** The kind of view this router renders with: its class's `View`, or the one a server set for a request. */
-  View: typeof View | null;
   /**
    * The root view: a view of the router's kind with no component of its own. A view with no layout
    * above it fills its `default` slot. Plain DOM has the element at `mount` there, and an
