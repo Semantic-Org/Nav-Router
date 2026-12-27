@@ -152,6 +152,10 @@ export class Router {
     this.listeners = new Set();
     this.initialAbort = null;
 
+    // a view of the router's kind with no component. a view with no layout above it fills its default slot
+    const { View } = new.target;
+    this.top = View ? new View({ router: this, view: null, placement: {} }) : null;
+
     this.navigator = new Navigator(this);
   }
 
@@ -1629,16 +1633,37 @@ export class Router {
                 Views
   *******************************/
 
-  // the three seams of anything that appears, no-ops here: native shows nothing on its own. the dom
-  // plugin makes them the native how and an integration wraps them for its components. a route runs
-  // its own views through them as it activates, is told and deactivates. each takes one bag: the
-  // view, where it attaches as placement { parent, slot }, the parent's rendered layout and a slot
-  // name, absent for the default slot, the context the view is rendered with, and the rendered
-  // view createView returned, an element or a component, which update hands back or replaces and
-  // destroy ends. a view's life ends at destroyView, never at its route's signal
+  // a route creates, updates and destroys its views through these three, and an integration wraps them
+  // for its components. each takes one bag: the view, where it goes as placement { parent, slot }, the
+  // layout view above it and a slot name, absent for the default slot, the context the view is rendered
+  // with, and the rendered view createView returned, which updateView returns or replaces and destroyView
+  // ends. a view's life ends at destroyView, never at its route's signal
   createView({ view, placement, context }) {
     const { View } = this.constructor;
-    return View ? new View({ router: this, view, placement }).start(context) : undefined;
+    if (!View) {
+      return undefined;
+    }
+    const created = new View({ router: this, view, placement });
+    // the route it renders for. a status view's context has the route whose status it shows
+    created.route = placement.route ?? context.route;
+    created.context = context;
+    // nothing is created inside a layout that failed, which is no failure of the view's own
+    created.failed = created.parent?.failed;
+    if (!created.failed) {
+      try {
+        created.create({ view, context });
+        created.layout = created.findLayout();
+        created.layout.fillSlot(created.slot, created);
+      }
+      catch (error) {
+        // a view that found no slot to fill is destroyed, so no error view is created in its place
+        if (created.layout) {
+          this.destroyView({ rendered: created });
+        }
+        created.errored(error);
+      }
+    }
+    return created;
   }
 
   // a view that was updated is the same view, unless it answers with the one that took its place.
@@ -1652,9 +1677,20 @@ export class Router {
     return rendered.update(context) ?? rendered;
   }
 
+  // ended marks a view that core destroyed
   destroyView({ rendered }) {
     rendered.ended = true;
     rendered.destroy();
+    rendered.layout?.emptySlot(rendered.slot, rendered);
+  }
+
+  // a view with no layout above it fills a slot of the router, which is its top view's
+  fillSlot(name, view) {
+    this.top.fillSlot(name, view);
+  }
+
+  emptySlot(name, view) {
+    this.top.emptySlot(name, view);
   }
 
   // a view that threw gives its place on its route to the nearest error view, outside the handler that caught it
@@ -1671,7 +1707,7 @@ export class Router {
             if (failed.ended || (!key && this.mountView !== failed)) {
               return;
             }
-            failed.destroy();
+            this.destroyView({ rendered: failed });
             const replacement = this.createView({
               view,
               placement: failed.placement,
