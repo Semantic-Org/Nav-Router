@@ -9,13 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 
-import { measureRows, printRows } from '../size.js';
+import { buildReport } from '../ci/bundle/reporter.js';
+import { integrationSpecs, measureRows, pluginNames, printRows, rowsFrom } from '../size.js';
 import { isProse, literals, sourceLocator } from './prose.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const KILOBYTE = 1000;
-const KIND = /^([A-Za-z]+(?:\/[A-Za-z]+)*)(?:\([^)]*\))?:/;
-const BAND_NAMES = ['bug sized', 'small feature sized', 'feature sized', 'large feature sized'];
 
 export const budget = parse(
   readFileSync(resolve(root, 'ai/contributing/budget.md'), 'utf8').match(/^---\n([\s\S]*?)\n---/)[1],
@@ -24,10 +22,24 @@ if (!Number.isFinite(budget.ceiling)) {
   throw new Error("ai/contributing/budget.md is missing 'ceiling' in frontmatter");
 }
 
+// `budgets` gives a package a budget of its own in Brotli bytes, by the label of its row, apart from core's ceiling and bands
+const budgets = budget.budgets ?? {};
+const packaged = rowsFrom(pluginNames(root), integrationSpecs(root)).filter((row) => row.part === 'package');
+for (const [label, limit] of Object.entries(budgets)) {
+  if (!packaged.some((row) => row.label === label)) {
+    throw new Error(
+      `ai/contributing/budget.md: 'budgets' names '${label}', which is not a package row in tools/size.js`,
+    );
+  }
+  if (!(Number.isFinite(limit) && limit > 0)) {
+    throw new Error(`ai/contributing/budget.md: the budget of '${label}' is '${limit}'. Give a number of bytes`);
+  }
+}
+
 export async function checkTree(dir = root) {
   const { rows, builds } = await measureRows(resolve(dir));
   const headline = rows.find((row) => row.part === 'headline');
-  const allPlugins = rows.find((row) => row.label === 'core + all plugins') ?? headline;
+  const allPlugins = rows.find((row) => row.label === 'core + plugins') ?? headline;
   const overhead = rows.find((row) => row.part === 'overhead');
   const allowed = new Set((budget.prose ?? []).map(({ text }) => text));
 
@@ -80,7 +92,7 @@ export async function checkTree(dir = root) {
   const stale = skipped.length ? [] : [...allowed].filter((text) => !carried.has(text));
 
   const weight = headline.sizes?.br ?? null;
-  const fullRow = rows.find((row) => row.label === 'nav-router (full)');
+  const fullRow = rows.find((row) => row.label === 'core + helpers');
   const fullWeight = fullRow?.sizes?.br ?? null;
   const fullLimit = Number.isFinite(budget.fullCeiling) ? budget.fullCeiling : null;
   return {
@@ -93,12 +105,14 @@ export async function checkTree(dir = root) {
     fullCeiling: fullLimit === null
       ? null
       : {
+        label: 'core + helpers',
         limit: fullLimit,
         headline: fullWeight,
         distance: fullWeight === null ? null : fullLimit - fullWeight,
         ok: fullWeight !== null && fullWeight <= fullLimit,
       },
     sizes: budget.sizes,
+    budgets,
     strip,
     prose: {
       ok: leaked.length === 0 && skipped.length === 0,
@@ -108,109 +122,6 @@ export async function checkTree(dir = root) {
       skipped,
     },
     rows,
-  };
-}
-
-const kb = (bytes) => `${(bytes / KILOBYTE).toFixed(2)} kB`;
-const signed = (bytes) => `${bytes > 0 ? '+' : ''}${bytes} B`;
-
-function classifyDelta(delta, sizes) {
-  if (delta < 0) { return 'shrank'; }
-  if (delta === 0) { return 'unchanged'; }
-  for (const name of BAND_NAMES) {
-    const edge = Number(sizes?.[name]);
-    if (Number.isFinite(edge) && delta < edge) { return name; }
-  }
-  return 'over the PR limit';
-}
-
-export function evaluate(head, base = null, title = '') {
-  const failures = [];
-  const brokenHead = head.rows.filter((row) => row.error);
-  const brokenBase = base ? base.rows.filter((row) => row.error) : [];
-
-  for (const row of brokenHead) {
-    failures.push(`build failed (${row.label}): ${row.error}`);
-  }
-  for (const row of brokenBase) {
-    failures.push(`base build failed (${row.label}): ${row.error}`);
-  }
-
-  const { headline, limit, distance, ok: underCeiling } = head.ceiling;
-  const ceilingLine = headline === null
-    ? `ceiling check failed: headline target did not build`
-    : underCeiling
-    ? `${kb(headline)} / ${kb(limit)} ceiling (${distance} B left)`
-    : `${kb(headline)} / ${kb(limit)} ceiling (${-distance} B over)`;
-  if (!underCeiling) {
-    failures.push(
-      headline === null
-        ? 'headline bundle did not build'
-        : `core is ${-distance} B over the ${kb(limit)} ceiling`,
-    );
-  }
-
-  let fullCeilingLine = '';
-  if (head.fullCeiling) {
-    const { headline: fullWt, limit: fullLim, distance: fullDist, ok: fullOk } = head.fullCeiling;
-    fullCeilingLine = fullWt === null
-      ? `full ceiling check failed: nav-router (full) did not build`
-      : fullOk
-      ? `${kb(fullWt)} / ${kb(fullLim)} full ceiling (${fullDist} B left)`
-      : `${kb(fullWt)} / ${kb(fullLim)} full ceiling (${-fullDist} B over)`;
-    if (!fullOk) {
-      failures.push(
-        fullWt === null
-          ? 'nav-router (full) bundle did not build'
-          : `nav-router (full) is ${-fullDist} B over the ${kb(fullLim)} ceiling`,
-      );
-    }
-  }
-
-  let deltaLine = '';
-  if (base && headline !== null && base.ceiling.headline !== null) {
-    const delta = headline - base.ceiling.headline;
-    const band = classifyDelta(delta, head.sizes);
-    const kind = KIND.exec(title)?.[1] ?? '';
-    const bugLimit = Number(head.sizes?.['bug sized']);
-    const maxLimit = Number(head.sizes?.['large feature sized']);
-    deltaLine = `core delta: ${signed(delta)} Brotli (${band}, ${kb(base.ceiling.headline)} -> ${kb(headline)})`;
-    if (Number.isFinite(maxLimit) && delta >= maxLimit) {
-      failures.push(`core grew ${delta} B Brotli (over the ${maxLimit} B PR limit)`);
-    }
-    else if (kind === 'Bug' && Number.isFinite(bugLimit) && delta >= bugLimit) {
-      failures.push(`Bug PR grew core ${delta} B Brotli (over the ${bugLimit} B bug fix limit)`);
-    }
-  }
-
-  const stripNote = head.strip.ok
-    ? 'strip check passed'
-    : head.strip.error
-    ? `strip check failed (${head.strip.error})`
-    : head.strip.unstrippedDevFlag?.length
-    ? `strip check failed (unstripped __DEV__ in ${
-      head.strip.unstrippedDevFlag.join(', ')
-    }; use src/internal-helpers/environment.js)`
-    : !head.strip.present
-    ? 'strip check failed (no dev messages found in development build)'
-    : 'strip check failed (dev messages survived in production build)';
-  if (!head.strip.ok) { failures.push(stripNote); }
-
-  const proseNote = head.prose.ok
-    ? 'no prose outside the allowlist'
-    : `${head.prose.leaked.length} prose literal(s) outside the allowlist`;
-  if (!head.prose.ok) {
-    const items = head.prose.leaked.map((item) => `  - "${item.text}" (${item.at}) [${item.bundles.join(', ')}]`);
-    failures.push([proseNote, ...items].join('\n'));
-  }
-
-  return {
-    ok: failures.length === 0,
-    ceilingLine,
-    fullCeilingLine,
-    checksLine: `${stripNote} · ${proseNote}`,
-    deltaLine,
-    failures,
   };
 }
 
@@ -231,19 +142,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (base) { writeFileSync(resolve(args.json, 'base.json'), `${JSON.stringify(base)}\n`); }
   }
 
-  const result = evaluate(head, base, args.title);
+  // evaluate through buildReport() so local runs and CI status checks match the PR comment verdict
+  const report = buildReport({ measurements: { head, base: base ?? head, changed: {} }, head: { msg: args.title } });
+  const red = report.state === 'red';
   printRows(head.rows);
-  console.log(result.ceilingLine);
-  if (result.fullCeilingLine) { console.log(result.fullCeilingLine); }
-  console.log(result.checksLine);
-  if (result.deltaLine) { console.log(result.deltaLine); }
+  console.log(report.summary.ceiling);
+  for (const line of report.summary.packages) { console.log(line); }
+  console.log(report.summary.checks);
   for (const text of head.prose.stale) { console.warn(`stale prose entry in ai/contributing/budget.md: "${text}"`); }
-  if (!result.ok) {
-    console.error(`\nBudget gate failed:\n${result.failures.map((item) => `- ${item}`).join('\n')}\n`);
-    console.error('See ai/contributing/budget.md for budget rules and ceiling policy.\n');
-    process.exitCode = 1;
+  if (red) {
+    console.error(`\n${report.title}\n\n${report.body}\n`);
+    if (report.reason.startsWith('over')) {
+      console.error('See ai/contributing/budget.md for budget rules and ceiling policy.\n');
+    }
+    if (process.env.GITHUB_ACTIONS) { console.log(`::error::${report.sentence}`); }
   }
   else {
-    console.log('\nWithin budget.\n');
+    const moved = base && report.rows.some((row) => row.changed);
+    console.log(`\n${moved ? `${report.sentence}\n` : ''}Within budget.\n`);
   }
+  process.exitCode = red ? 1 : 0;
 }
