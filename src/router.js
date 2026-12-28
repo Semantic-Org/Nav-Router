@@ -27,15 +27,6 @@ import { DomView } from './view.js';
 // what a data() returns through notFound(), at navigation or on the standing page
 export const NOT_FOUND = Symbol('notFound');
 
-// the routers waiting to hear who the user is. kept apart, so a logged router does not show it
-const unanswered = new WeakSet();
-
-// the routers whose user no guard has seen yet
-const unseen = new WeakSet();
-
-// what the navigation on its way has asked of each route, the router's loads once it lands
-const nextLoads = new WeakMap();
-
 // whether a param or a query key is another value than it was
 const keysChanged = (keys, previous, next) => keys.some((key) => !isEqual(previous?.[key], next[key]));
 const formatParam = (value) => (value instanceof Date ? value.toISOString() : String(value));
@@ -135,7 +126,7 @@ export class Router {
         const isChanged = this.config.dataChanged(user, next);
         user = next;
         if (isChanged) {
-          unseen.add(this);
+          this.raw.userChanged = true;
           this.checkUser();
         }
       },
@@ -154,10 +145,16 @@ export class Router {
       leaves: [],
       // what each route last loaded that reached the page: its data, and the params, query, user and url it was for
       loads: new Map(),
+      // what the navigation in progress loaded for each route. it becomes `loads` when its page renders
+      pendingLoads: null,
       timers: new Set(),
       listeners: new Set(),
       // aborts the first navigation, which the platform fires no event for
       initialAbort: null,
+      // false while a navigation still has to resolve the identity
+      identityResolved: true,
+      // true from a change of `user` until guards have run for the new user
+      userChanged: false,
       // the resolvers of the navigations that wait for a render
       pendingRenders: [],
     };
@@ -724,7 +721,7 @@ export class Router {
   // what a route and those below it loaded no longer stands
   forget(route) {
     this.raw.loads.delete(route);
-    nextLoads.get(this)?.delete(route);
+    this.raw.pendingLoads?.delete(route);
     each(route.children, (child) => this.forget(child));
   }
 
@@ -822,12 +819,14 @@ export class Router {
     this.checkUser(pending);
   }
 
-  // loads the page again for a user its guards haven't seen. a moment later, since an app that signs somebody
-  // out often goes elsewhere in the same breath, and that navigation's guards see them. one on its way lands first
+  // loads the page again when the user changed and no guards have run for the new one. a moment later, since
+  // an app that signs somebody out often navigates right after, and that navigation's guards run for them. a
+  // navigation in progress finishes first
   async checkUser(landed) {
     await null;
     // not after a reload, or a guard or data() that sets another user each time would go on for ever
-    if (!this.pending && landed?.navigationType !== 'reload' && unseen.delete(this)) {
+    if (!this.pending && landed?.navigationType !== 'reload' && this.raw.userChanged) {
+      this.raw.userChanged = false;
       // without a route or the Navigation API a reload is the document's, and an app that sets the user as it
       // starts would do it again
       this.current && globalThis.navigation ? this.navigator.reload() : this.notify();
@@ -852,7 +851,7 @@ export class Router {
         return;
       }
       this.onError(error, pending && this.contextFor(pending.route, pending));
-      nextLoads.delete(this);
+      this.raw.pendingLoads = null;
       // a failure before commit leaves the standing page in place, where there is one. any other is shown
       if (!page || !pending || pending.committed) {
         // the error view nearest the route the navigation was going to
@@ -933,10 +932,10 @@ export class Router {
   begin(matched, event, isQueryOnly, isSamePage, identity) {
     // what the cascade knows of the navigation: its signal, whether it is a reload, the page it leaves
     const navigation = { signal: event.signal, reload: event.navigationType === 'reload', previous: this.page };
-    // a change of the query alone does not ask again who the user is, unless the last to ask was overtaken
-    // before the answer came, as a reload() after signing out can be. it waits for an answer on its way
+    // a change of the query alone does not resolve the identity again, unless an earlier navigation was aborted
+    // before it resolved, as a reload() after signing out can be
     if (!isQueryOnly) {
-      unanswered.add(this);
+      this.raw.identityResolved = false;
     }
     const work = {
       matched,
@@ -944,7 +943,9 @@ export class Router {
       settled: false,
       redirected: null,
       identity: identity
-        ?? (unanswered.has(this) || this.raw.pendingIdentity ? this.resolveIdentity(navigation) : Promise.resolve()),
+        ?? (!this.raw.identityResolved || this.raw.pendingIdentity
+          ? this.resolveIdentity(navigation)
+          : Promise.resolve()),
     };
     // overtaken, it asks nothing more
     const isAborted = () => this.isAborted(navigation.signal);
@@ -952,8 +953,8 @@ export class Router {
       if (isAborted()) {
         return {};
       }
-      unanswered.delete(this);
-      unseen.delete(this);
+      this.raw.identityResolved = true;
+      this.raw.userChanged = false;
       return this.runGuards(matched, navigation);
     });
     work.ready = work.guards.then((guard) => guard ?? (isAborted() ? {} : this.runData(matched, navigation)));
@@ -1218,7 +1219,7 @@ export class Router {
     const activeRoutes = [];
     const views = [];
     const loads = new Map(this.raw.loads);
-    nextLoads.set(this, loads);
+    this.raw.pendingLoads = loads;
     const loading = [];
     const chunks = [];
     each(routes, (route) => {
@@ -1423,7 +1424,7 @@ export class Router {
     const { key } = this.getEntrySnapshot();
     const previous = this.page;
     const { activeRoutes } = resolved;
-    this.raw.loads = nextLoads.get(this) ?? this.raw.loads;
+    this.raw.loads = this.raw.pendingLoads ?? this.raw.loads;
     const titles = this.getTitles(activeRoutes);
     // the page's write, its settle and its render are one moment to anything watching
     await this.renderPage(() => {
