@@ -73,9 +73,11 @@ Two checks at the call site:
 A developer who logs `window.router` reads its own properties, so each one is chosen for that reader.
 
 - **At the top level:** what an app reads. `config`, `current`, `page`, `pending`, `error`, `user`, `root`, `routesByName`, `rootView`, `navigator`, `documentTitle` and the three callbacks.
-- **Under `router.raw`:** the router's bookkeeping, such as `raw.pendingRenders` and `raw.View`. It is one object, so the log shows it as one line.
+- **Under `router.raw`:** the router's bookkeeping. `View`, `leaves`, `loads`, `pendingLoads`, `timers`, `listeners`, `initialAbort`, `identityResolved`, `userChanged` and `pendingRenders`, and while they are set `mountView`, `mountPage`, `failing` and `hydrating`. It is one object, so the log shows it as one line.
 
-A new field goes under `raw` unless an app would read it.
+A `ReactiveRouter` adds `params` and `query` at the top level, and keeps its own bookkeeping under `raw` as well.
+
+A new field goes under `raw` unless an app would read it. This is for the router alone, since it is the object on `window`. A view, a route and the navigator keep their fields where they are.
 
 ## 2026-12-27, the View Contract (#204)
 
@@ -95,6 +97,14 @@ A new field goes under `raw` unless an app would read it.
 | `view.renders` | `view.renderCount` | It holds a count, and `renders` could be a list or a verb |
 | `ViewClass`, a local in `prepareServerRouter` | `router.View` | The kind of view already has a name, and a suffix that repeats the type adds nothing |
 
+## 2026-12-27, the Router's Bookkeeping (#205)
+
+| Before | After | Reason |
+|---|---|---|
+| `unanswered`, a set of routers | `router.raw.identityResolved` | It is false while a navigation still has to resolve the identity. "Answered" spoke of the code as if it had been asked a question, and the method is `resolveIdentity` |
+| `unseen`, a set of routers | `router.raw.userChanged` | It is true from a change of `user` until guards have run for the new one. The fact that sets it is that the user changed |
+| `nextLoads`, a map by router | `router.raw.pendingLoads` | `pending` is the word for the navigation in progress |
+
 Names that were replaced before they reached the repo:
 
 | Proposed | Used | Reason |
@@ -108,6 +118,6 @@ Names that were replaced before they reached the repo:
 
 - **Use the word that is already here.** When a thing has a name in this codebase, the next method, field or comment about it uses that name. A second word for the same thing reads as a second thing. Most of the rows above replace a synonym.
 - **A name in the past tense implies the thing has happened.** Name an instance for what it is.
-- **A boolean starts with `is` or `has`.**
+- **A boolean that describes a state starts with `is`:** `isActive`, `isRendered`. A fact that happened reads better as its subject and a participle: `identityResolved`, `pending.committed`. After applying the rule, read the condition aloud, `if (router.raw.identityResolved)`. If there is a plainer way to say it, use that.
 - **A condition states what is asked.** `if (this.isRendering)`, not the length of a list.
 - **An instance of `View` is `viewInstance`** wherever `view` already names the app's component.

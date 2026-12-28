@@ -638,7 +638,7 @@ const checkKeys = (leaf) => {
 };
 
 Router.prototype.routeAdded = function() {
-  const leaf = this.leaves.at(-1);
+  const leaf = this.raw.leaves.at(-1);
   checkNames(this, leaf);
   checkKeys(leaf);
   const shape = leaf && plainShape(leaf);
@@ -776,7 +776,7 @@ const warnSlowOnce = (router, message) => {
 Router.prototype.begin = function(matched, event, isQueryOnly, isSamePage, identity) {
   const startedAt = now();
   const work = begin.call(this, matched, event, isQueryOnly, isSamePage, identity);
-  if (!event?.initial && !isSamePage && !this.hydrating) {
+  if (!event?.initial && !isSamePage && !this.raw.hydrating) {
     const timing = { startedAt, readyAt: null };
     navTimings.set(work, timing);
     work.ready.then(
@@ -793,7 +793,7 @@ Router.prototype.begin = function(matched, event, isQueryOnly, isSamePage, ident
 
 // measure data() alone so a dev server compiling a lazy view chunk never triggers a slow-data warning
 Router.prototype.loadRoute = async function(route, matched, options) {
-  if (route.data === undefined || this.hydrating || !options?.page) {
+  if (route.data === undefined || this.raw.hydrating || !options?.page) {
     return loadRoute.call(this, route, matched, options);
   }
   const startedAt = now();
