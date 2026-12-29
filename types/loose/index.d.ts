@@ -145,7 +145,7 @@ export interface RouteOptions extends RouteExtensions<ViewContext> {
     | Route
     | ((context: HookContext) => string | Route | null | undefined | Promise<string | Route | null | undefined>);
   permission?: boolean | ((context: HookContext) => boolean | Promise<boolean>);
-  cache?: boolean | ((context: CacheContext) => boolean);
+  cache?: boolean | string | ((context: CacheContext) => boolean);
   onCreated?: (context: LifecycleContext) => void;
   onUpdated?: (context: LifecycleContext) => void;
   onDestroyed?: (context: LifecycleContext) => void;

@@ -1,7 +1,7 @@
 ---
 title: Route options
 lede: Configures URL matching and page rendering for any route or section in your route tree.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 Pass these options when defining a route or section in [`createRouter()`](/api/router/#router) or [`route()`](/api/route/#route). Top-level route options configure the root route alongside [router settings](/api/router/#settings).
@@ -117,15 +117,9 @@ View options accept a component, DOM render function, [`lazy()`](/api/lazy/) loa
   type: "object | ((context) => object | Promise<object>)"
   description: Loads route data in parallel before rendering, with ancestor data available via `await context.parent()`. Return `context.notFound()` to render the not-found view; see [Loading data](/guides/loading-data/).
 - name: cache
-  type: "boolean | ((context) => boolean)"
-  description: Controls data reuse across navigations. Omit to reuse while active with unchanged inputs, set `true` to keep across history visits, or see [Keeping data longer](/guides/loading-data/#keeping-data-longer).
+  type: "boolean | string | ((context) => boolean)"
+  description: Controls data reuse across navigations. Omit to reuse while active with unchanged inputs, set `true` to keep across history visits, or pass a duration like `'30m'` to keep it that long. See [Keeping data longer](/guides/loading-data/#keeping-data-longer).
   options:
-    - name: changed
-      type: boolean
-      description: True when the route's parameters, declared query keys, or `user` changed since the last load.
-    - name: changes
-      type: "{ params, query, user }"
-      description: Boolean flags indicating whether parameters, query keys, or `user` changed.
     - name: previous
       type: "{ params, query, data, user, url, at }"
       description: Snapshot from the last load, including `data`, inputs, URL, and the `at` timestamp.
